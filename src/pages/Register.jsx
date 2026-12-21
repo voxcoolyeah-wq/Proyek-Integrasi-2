@@ -2,6 +2,10 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import '../Auth.css'
+import {
+  addAdminUserFromAccount,
+  addPartnerFromAccount,
+} from '../utils/calmmindData'
 
 function Register() {
   const navigate = useNavigate()
@@ -64,6 +68,13 @@ function Register() {
       'calmmindAccounts',
       JSON.stringify(registeredAccounts)
     )
+
+    // Sambungkan akun baru ke data Admin.
+    if (role === 'mitra') {
+      addPartnerFromAccount(newAccount)
+    } else {
+      addAdminUserFromAccount(newAccount)
+    }
 
     alert(
       `Registrasi berhasil sebagai ${

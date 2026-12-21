@@ -2,75 +2,13 @@
 import { useEffect, useState } from 'react'
 import UserLayout from '../User/UserLayout'
 import './Konsultasi.css'
-
-const counselors = [
-  {
-    id: 'KSL001',
-    name: 'Dr. Nadia Putri',
-    initials: 'NP',
-    specialty: 'Psikolog Klinis',
-    experience: '5 tahun pengalaman',
-    rating: '4.9',
-    sessions: '120+ sesi',
-    price: 75000,
-    color: 'purple',
-    description:
-      'Berfokus pada pendampingan pengelolaan stres, kecemasan, pengembangan diri, dan kesejahteraan emosional.',
-    availableDays: ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'],
-  },
-  {
-    id: 'KSL002',
-    name: 'Psikolog Raka Pratama',
-    initials: 'RP',
-    specialty: 'Psikolog Klinis',
-    experience: '4 tahun pengalaman',
-    rating: '4.8',
-    sessions: '100+ sesi',
-    price: 65000,
-    color: 'blue',
-    description:
-      'Memiliki fokus pendampingan pada manajemen emosi, masalah akademik, relasi sosial, dan adaptasi kehidupan.',
-    availableDays: ['Senin', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'],
-  },
-  {
-    id: 'KSL003',
-    name: 'Psikolog Anisa Rahma',
-    initials: 'AR',
-    specialty: 'Konselor Keluarga',
-    experience: '6 tahun pengalaman',
-    rating: '4.9',
-    sessions: '150+ sesi',
-    price: 80000,
-    color: 'pink',
-    description:
-      'Berfokus pada komunikasi interpersonal, hubungan keluarga, hubungan sosial, dan pengembangan kepercayaan diri.',
-    availableDays: ['Selasa', 'Rabu', 'Kamis', 'Sabtu'],
-  },
-  {
-    id: 'KSL004',
-    name: 'Psikolog Dimas Saputra',
-    initials: 'DS',
-    specialty: 'Konselor Remaja',
-    experience: '3 tahun pengalaman',
-    rating: '4.7',
-    sessions: '80+ sesi',
-    price: 60000,
-    color: 'green',
-    description:
-      'Mendampingi remaja dan dewasa muda dalam menghadapi tantangan pendidikan, pertemanan, dan pengembangan diri.',
-    availableDays: ['Senin', 'Selasa', 'Jumat', 'Sabtu'],
-  },
-]
-
-const timeOptions = [
-  '09:00',
-  '10:00',
-  '11:00',
-  '13:00',
-  '14:00',
-  '15:00',
-  '16:00',
-]
+import {
+  USER_PENDING_STATUS,
+  getActiveCounselors,
+  getAllConsultations,
+  getAvailableTimes,
+  saveAllConsultations,
+} from '../utils/calmmindData'
 
 const formatRupiah = (value) =>
   new Intl.NumberFormat('id-ID', {
@@ -88,6 +26,9 @@ const formatDate = (value) =>
   })
 
 function Konsultasi() {
+  const userEmail = (localStorage.getItem('calmmindUserEmail') || '').toLowerCase()
+  const userName = localStorage.getItem('calmmindUserName') || 'Pengguna CalmMind'
+  const [counselors] = useState(getActiveCounselors)
   const [selectedCounselor, setSelectedCounselor] = useState(null)
   const [detailCounselor, setDetailCounselor] = useState(null)
   const [consultations, setConsultations] = useState([])
@@ -103,18 +44,24 @@ function Konsultasi() {
     description: '',
   })
 
+  // Riwayat diambil dari data bersama, sehingga status dari Mitra ikut terlihat.
   useEffect(() => {
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem('calmmindUserConsultations') || '[]'
+    const syncConsultations = () => {
+      setConsultations(
+        getAllConsultations().filter(
+          (item) => !item.userEmail || item.userEmail === userEmail
+        )
       )
-      setConsultations(Array.isArray(saved) ? saved : [])
-    } catch {
-      setConsultations([])
     }
-  }, [])
+
+    syncConsultations()
+    window.addEventListener('storage', syncConsultations)
+    return () => window.removeEventListener('storage', syncConsultations)
+  }, [userEmail])
 
   const today = new Date().toLocaleDateString('en-CA')
+
+  const availableTimes = getAvailableTimes(selectedCounselor, form.date)
 
   const specialties = [
     'Semua',
@@ -169,22 +116,17 @@ function Konsultasi() {
       return
     }
 
-    const duplicate = consultations.some(
-      (item) =>
-        item.counselorId === selectedCounselor.id &&
-        item.date === form.date &&
-        item.time === form.time &&
-        item.status !== 'Dibatalkan'
-    )
-
-    if (duplicate) {
-      setNotice('Kamu sudah memiliki pengajuan pada jadwal tersebut.')
+    if (!getAvailableTimes(selectedCounselor, form.date).includes(form.time)) {
+      setNotice('Jadwal tersebut sudah tidak tersedia. Pilih waktu lain.')
       return
     }
 
     const newConsultation = {
       id: `KNS-${Date.now()}`,
       counselorId: selectedCounselor.id,
+      counselorEmail: selectedCounselor.email,
+      userEmail,
+      userName,
       counselorName: selectedCounselor.name,
       specialty: selectedCounselor.specialty,
       date: form.date,
@@ -193,18 +135,12 @@ function Konsultasi() {
       topic: form.topic.trim(),
       description: form.description.trim(),
       price: selectedCounselor.price,
-      status: 'Menunggu Konfirmasi',
+      status: USER_PENDING_STATUS,
       createdAt: new Date().toISOString(),
     }
 
-    const updated = [newConsultation, ...consultations]
-
-    localStorage.setItem(
-      'calmmindUserConsultations',
-      JSON.stringify(updated)
-    )
-
-    setConsultations(updated)
+    saveAllConsultations([newConsultation, ...getAllConsultations()])
+    setConsultations([newConsultation, ...consultations])
     setSelectedCounselor(null)
     setActiveTab('history')
     setNotice('')
@@ -217,18 +153,13 @@ function Konsultasi() {
 
     if (!confirmed) return
 
-    const updated = consultations.map((item) =>
-      item.id === id && item.status === 'Menunggu Konfirmasi'
+    const cancel = (item) =>
+      item.id === id && item.status === USER_PENDING_STATUS
         ? { ...item, status: 'Dibatalkan' }
         : item
-    )
 
-    localStorage.setItem(
-      'calmmindUserConsultations',
-      JSON.stringify(updated)
-    )
-
-    setConsultations(updated)
+    saveAllConsultations(getAllConsultations().map(cancel))
+    setConsultations(consultations.map(cancel))
   }
 
   return (
@@ -435,9 +366,9 @@ function Konsultasi() {
         <div className="consultation-disclaimer">
           <strong>Informasi layanan</strong>
           <p>
-            Data konselor dan harga pada halaman ini masih berupa data
-            demonstrasi. Pengajuan konsultasi belum dikirimkan kepada
-            konselor. Untuk kebutuhan darurat atau ketika keselamatanmu
+            Daftar konselor mengikuti data Manajemen Konselor admin, dan
+            pengajuanmu dikirim ke halaman Konsultasi milik konselor. Harga
+            dan rating masih berupa data demonstrasi. Untuk kebutuhan darurat atau ketika keselamatanmu
             terancam, segera hubungi layanan darurat setempat atau
             fasilitas kesehatan terdekat.
           </p>
@@ -479,11 +410,15 @@ function Konsultasi() {
               <h3>Tentang Konselor</h3>
               <p>{detailCounselor.description}</p>
 
-              <h3>Hari Layanan Contoh</h3>
+              <h3>Hari Layanan</h3>
               <div className="counselor-day-list">
-                {detailCounselor.availableDays.map((day) => (
-                  <span key={day}>{day}</span>
-                ))}
+                {detailCounselor.availableDays.length > 0 ? (
+                  detailCounselor.availableDays.map((day) => (
+                    <span key={day}>{day}</span>
+                  ))
+                ) : (
+                  <span>Mengikuti jadwal praktik konselor</span>
+                )}
               </div>
 
               <div className="counselor-detail-price">
@@ -527,7 +462,7 @@ function Konsultasi() {
                   min={today}
                   value={form.date}
                   onChange={(event) =>
-                    setForm({ ...form, date: event.target.value })
+                    setForm({ ...form, date: event.target.value, time: '' })
                   }
                   required
                 />
@@ -541,8 +476,14 @@ function Konsultasi() {
                   }
                   required
                 >
-                  <option value="">Pilih waktu</option>
-                  {timeOptions.map((time) => (
+                  <option value="">
+                    {!form.date
+                      ? 'Pilih tanggal terlebih dahulu'
+                      : availableTimes.length === 0
+                        ? 'Tidak ada jadwal di tanggal ini'
+                        : 'Pilih waktu'}
+                  </option>
+                  {availableTimes.map((time) => (
                     <option key={time} value={time}>
                       {time} WIB
                     </option>
