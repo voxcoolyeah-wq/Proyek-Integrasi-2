@@ -1,7 +1,10 @@
 
 import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import UserLayout from '../User/UserLayout'
+import ConsultationChat from '../components/ConsultationChat'
 import './Konsultasi.css'
+import '../styles/Premium.css'
 import {
   USER_PENDING_STATUS,
   getActiveCounselors,
@@ -9,6 +12,7 @@ import {
   getAvailableTimes,
   saveAllConsultations,
 } from '../utils/calmmindData'
+import { getSubscriptions, updateSubscription } from '../utils/subscriptionData'
 
 const formatRupiah = (value) =>
   new Intl.NumberFormat('id-ID', {
@@ -32,7 +36,11 @@ function Konsultasi() {
   const [selectedCounselor, setSelectedCounselor] = useState(null)
   const [detailCounselor, setDetailCounselor] = useState(null)
   const [consultations, setConsultations] = useState([])
-  const [activeTab, setActiveTab] = useState('counselors')
+  const [searchParams] = useSearchParams()
+  const [activeTab, setActiveTab] = useState(
+    searchParams.get('tab') === 'history' ? 'history' : 'counselors'
+  )
+  const [chatConsultation, setChatConsultation] = useState(null)
   const [search, setSearch] = useState('')
   const [filterSpecialty, setFilterSpecialty] = useState('Semua')
   const [notice, setNotice] = useState('')
@@ -160,6 +168,19 @@ function Konsultasi() {
 
     saveAllConsultations(getAllConsultations().map(cancel))
     setConsultations(consultations.map(cancel))
+
+    // Kembalikan kuota langganan bila sesi Konsultasi Khusus dibayar dengan kuota.
+    const booking = consultations.find((item) => item.id === id)
+    if (booking?.usesQuota && booking.subscriptionId) {
+      const subscription = getSubscriptions().find(
+        (item) => item.id === booking.subscriptionId
+      )
+      if (subscription) {
+        updateSubscription(subscription.id, {
+          quotaUsed: Math.max(0, (subscription.quotaUsed || 0) - 1),
+        })
+      }
+    }
   }
 
   return (
@@ -189,6 +210,22 @@ function Konsultasi() {
             </p>
           </div>
           <div className="consultation-banner-icon">♡</div>
+        </div>
+
+        <div className="pm-status-card">
+          <div>
+            <span className="pm-badge khusus">Baru</span>
+            <h3>Konsultasi Khusus dengan psikolog</h3>
+            <p>
+              Pilih chat, voice call, atau video call, ceritakan keluhanmu, dan
+              dapatkan psikolog yang cocok dengan topikmu.
+            </p>
+          </div>
+          <div className="pm-status-actions">
+            <Link to="/konsultasi-khusus" className="pm-btn pm-btn-primary">
+              Mulai Konsultasi Khusus
+            </Link>
+          </div>
         </div>
 
         <div className="consultation-tabs">
@@ -326,8 +363,18 @@ function Konsultasi() {
                     </div>
 
                     <div className="history-consultation-info">
-                      <strong>{item.counselorName}</strong>
-                      <span>{item.specialty}</span>
+                      <strong>
+                        {item.counselorName}
+                        {item.category === 'Khusus' && (
+                          <span className="pm-badge khusus" style={{ marginLeft: 8 }}>
+                            Khusus
+                          </span>
+                        )}
+                      </strong>
+                      <span>
+                        {item.serviceName ? `${item.serviceName} · ` : ''}
+                        {item.specialty}
+                      </span>
                       <p>
                         {formatDate(item.date)} · {item.time}
                       </p>
@@ -346,6 +393,15 @@ function Konsultasi() {
                         {item.status}
                       </span>
                       <strong>{formatRupiah(item.price)}</strong>
+
+                      {item.method === 'Chat' && item.status === 'Dikonfirmasi' && (
+                        <button
+                          className="counselor-book-button"
+                          onClick={() => setChatConsultation(item)}
+                        >
+                          Buka Chat
+                        </button>
+                      )}
 
                       {item.status === 'Menunggu Konfirmasi' && (
                         <button
@@ -373,6 +429,16 @@ function Konsultasi() {
             fasilitas kesehatan terdekat.
           </p>
         </div>
+
+        {chatConsultation && (
+          <ConsultationChat
+            consultation={chatConsultation}
+            role="user"
+            senderName={userName}
+            partnerName={chatConsultation.counselorName}
+            onClose={() => setChatConsultation(null)}
+          />
+        )}
 
         {detailCounselor && (
           <div

@@ -104,6 +104,12 @@ function AdminDashboard() {
           <Link to="/admin/content" className="admin-nav-link">
             <span>▤</span> Manajemen Konten
           </Link>
+
+          <Link to="/admin/langganan" className="admin-nav-link">
+
+            <span>✦</span> Langganan & Layanan
+
+          </Link>
         </nav>
 
         <div className="admin-sidebar-bottom">
@@ -218,6 +224,15 @@ function AdminDashboard() {
               <span>
                 <strong>Data Konselor</strong>
                 <small>Kelola mitra konselor</small>
+              </span>
+              <span className="quick-arrow">→</span>
+            </Link>
+
+            <Link to="/admin/langganan" className="admin-quick-link">
+              <span className="quick-icon quick-purple">✦</span>
+              <span>
+                <strong>Langganan & Layanan</strong>
+                <small>Kelola paket dan Konsultasi Khusus</small>
               </span>
               <span className="quick-arrow">→</span>
             </Link>

@@ -5,6 +5,7 @@ import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import ForgotPassword from './pages/ForgotPassword'
 
 // Halaman pengguna
 import Dashboard from './pages/Dashboard'
@@ -14,35 +15,21 @@ import Konsultasi from './pages/Konsultasi'
 import Artikel from './pages/Artikel'
 import Profile from './pages/Profile'
 import Community from './pages/Community'
+import Berlangganan from './pages/Berlangganan'
+import KonsultasiKhusus from './pages/KonsultasiKhusus'
 
 // Halaman admin
 import AdminDashboard from './admin/AdminDashboard'
 import AdminUsers from './admin/AdminUsers'
 import AdminPartners from './admin/AdminPartners'
 import AdminContent from './admin/AdminContent'
+import AdminSubscriptions from './admin/AdminSubscriptions'
 
 // Halaman mitra
 import MitraDashboard from './Mitra/MitraDashboard'
 import MitraConsultation from './Mitra/MitraConsultation'
 import MitraSchedule from './Mitra/MitraSchedule'
 import MitraProfile from './Mitra/MitraProfile'
-
-function ComingSoon({ title }) {
-  return (
-    <main className="cm-status-page">
-      <div className="cm-status-card">
-        <div className="cm-status-icon">✦</div>
-        <span className="cm-status-code">SEGERA HADIR</span>
-        <h1>{title}</h1>
-        <p>Fitur ini sedang dalam tahap pengembangan. Terima kasih sudah bersabar.</p>
-        <div className="cm-status-actions">
-          <Link to="/login" className="cm-btn cm-btn-primary">Kembali ke Masuk</Link>
-          <Link to="/" className="cm-btn cm-btn-ghost">Beranda</Link>
-        </div>
-      </div>
-    </main>
-  )
-}
 
 function NotFound() {
   return (
@@ -71,10 +58,7 @@ function App() {
         <Route path="/admin/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-        <Route
-          path="/forgot-password"
-          element={<ComingSoon title="Lupa Password" />}
-        />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
 
         {/* HALAMAN PENGGUNA */}
         <Route path="/dashboard" element={<Dashboard />} />
@@ -84,6 +68,8 @@ function App() {
         <Route path="/artikel" element={<Artikel />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/community" element={<Community />} />
+        <Route path="/berlangganan" element={<Berlangganan />} />
+        <Route path="/konsultasi-khusus" element={<KonsultasiKhusus />} />
 
         {/* HALAMAN MITRA */}
         <Route
@@ -125,6 +111,11 @@ function App() {
         <Route
           path="/admin/content"
           element={<AdminContent />}
+        />
+
+        <Route
+          path="/admin/langganan"
+          element={<AdminSubscriptions />}
         />
 
         {/* HALAMAN TIDAK DITEMUKAN */}

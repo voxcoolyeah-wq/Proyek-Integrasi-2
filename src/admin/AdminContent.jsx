@@ -215,6 +215,9 @@ function AdminContent() {
           >
             <span>▤</span> Manajemen Konten
           </Link>
+          <Link to="/admin/langganan" className="admin-nav-link">
+            <span>✦</span> Langganan & Layanan
+          </Link>
         </nav>
 
         <div className="admin-sidebar-bottom">

@@ -36,8 +36,10 @@ function UserLayout({ children }) {
     { path: '/mood-tracker', icon: '♡', label: 'Mood Tracker' },
     { path: '/self-assessment', icon: '☑', label: 'Self Assessment' },
     { path: '/konsultasi', icon: '☏', label: 'Konsultasi' },
+    { path: '/konsultasi-khusus', icon: '✚', label: 'Konsultasi Khusus' },
     { path: '/artikel', icon: '▤', label: 'Artikel & Edukasi' },
     { path: '/community', icon: '♧', label: 'Community Support' },
+    { path: '/berlangganan', icon: '✦', label: 'Berlangganan' },
     { path: '/profile', icon: '♙', label: 'Profil Saya' },
   ]
 

@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import '../styles/Home.css'
+import { getActivePlans } from '../utils/subscriptionData'
 
 const services = [
   {
@@ -61,33 +62,15 @@ const benefits = [
   ['◎', 'Berpusat pada Pengguna', 'Pengalaman yang dirancang untuk menemani perjalananmu.'],
 ]
 
-const plans = [
-  {
-    name: 'CalmMind Grow',
-    price: 'Rp49.000',
-    period: '/bulan',
-    description: 'Untuk memulai perjalanan memahami diri.',
-    features: [
-      'Akses artikel edukasi',
-      'Self Assessment',
-      'Mood Tracker',
-      'Penelusuran konselor',
-    ],
-  },
-  {
-    name: 'CalmMind Thrive',
-    price: 'Rp150.000',
-    period: '/tahun',
-    description: 'Untuk pengalaman dukungan yang lebih lengkap.',
-    features: [
-      'Semua fitur CalmMind Grow',
-      'Akses seminar dan edukasi',
-      'Fitur konsultasi lanjutan',
-      'Program pendampingan personal',
-    ],
-    recommended: true,
-  },
-]
+// Paket mengikuti data yang dikelola Admin di menu Langganan & Layanan.
+const formatPrice = (value) =>
+  value === 0
+    ? 'Gratis'
+    : new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        maximumFractionDigits: 0,
+      }).format(value)
 
 function SectionTitle({ eyebrow, title, description }) {
   return (
@@ -101,6 +84,7 @@ function SectionTitle({ eyebrow, title, description }) {
 
 function Home() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [plans] = useState(getActivePlans)
 
   const closeMenu = () => setMenuOpen(false)
 
@@ -380,7 +364,7 @@ function Home() {
             {plans.map((plan) => (
               <article
                 className={`cm-plan-card ${plan.recommended ? 'cm-plan-featured' : ''}`}
-                key={plan.name}
+                key={plan.id}
               >
                 {plan.recommended && (
                   <span className="cm-plan-recommended">Pilihan populer</span>
@@ -390,8 +374,8 @@ function Home() {
                 <p>{plan.description}</p>
 
                 <div className="cm-plan-price">
-                  <strong>{plan.price}</strong>
-                  <span>{plan.period}</span>
+                  <strong>{formatPrice(plan.price)}</strong>
+                  {plan.price > 0 && <span>{plan.periodLabel}</span>}
                 </div>
 
                 <ul>
@@ -402,15 +386,15 @@ function Home() {
                   ))}
                 </ul>
 
-                <Link to="/login" className="cm-plan-button">
-                  Pilih Paket
+                <Link to="/berlangganan" className="cm-plan-button">
+                  {plan.price === 0 ? 'Mulai Gratis' : 'Pilih Paket'}
                 </Link>
               </article>
             ))}
           </div>
 
           <p className="cm-demo-note">
-            Harga dan fitur merupakan rancangan contoh. Konfirmasi fasilitas
+            Harga dan fitur paket diatur Admin CalmMind. Konfirmasi fasilitas
             dan harga sebelum layanan diluncurkan.
           </p>
         </section>

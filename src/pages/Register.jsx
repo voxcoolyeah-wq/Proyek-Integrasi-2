@@ -6,6 +6,14 @@ import {
   addAdminUserFromAccount,
   addPartnerFromAccount,
 } from '../utils/calmmindData'
+import {
+  passwordStrength,
+  validateEmail,
+  validateName,
+  validatePassword,
+} from '../utils/validation'
+
+const STRENGTH_LABELS = ['Lemah', 'Cukup', 'Baik', 'Kuat']
 
 function Register() {
   const navigate = useNavigate()
@@ -27,8 +35,11 @@ function Register() {
       return
     }
 
-    if (password.length < 8) {
-      setError('Password minimal harus terdiri dari 8 karakter.')
+    const fieldError =
+      validateName(name) || validateEmail(email) || validatePassword(password)
+
+    if (fieldError) {
+      setError(fieldError)
       return
     }
 
@@ -259,6 +270,18 @@ function Register() {
                     {showPassword ? 'Sembunyikan' : 'Lihat'}
                   </button>
                 </div>
+                {password && (
+                  <div
+                    className={`auth-strength level-${passwordStrength(password)}`}
+                    aria-live="polite"
+                  >
+                    <span className="auth-strength-bar"><i /></span>
+                    <small>
+                      Kekuatan password: {STRENGTH_LABELS[passwordStrength(password)]}.
+                      Gunakan huruf besar, angka, dan simbol.
+                    </small>
+                  </div>
+                )}
               </div>
 
               <div className="auth-field">
@@ -277,6 +300,11 @@ function Register() {
                     required
                   />
                 </div>
+                {confirmPassword && confirmPassword !== password && (
+                  <small className="auth-field-error">
+                    Konfirmasi password belum sama.
+                  </small>
+                )}
               </div>
 
               <button type="submit" className="auth-submit">
