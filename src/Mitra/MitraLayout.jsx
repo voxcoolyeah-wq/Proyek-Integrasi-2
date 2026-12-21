@@ -32,8 +32,11 @@ function MitraLayout({ children }) {
     <div className="mitra-shell">
       <aside className="mitra-sidebar">
         <Link to="/" className="mitra-brand">
-          <span className="mitra-brand-icon">✦</span>
-          <span>CalmMind</span>
+          <span className="mitra-brand-icon">C</span>
+          <span className="mitra-brand-text">
+            <strong>CalmMind</strong>
+            <small>Portal Mitra</small>
+          </span>
         </Link>
 
         <div className="mitra-sidebar-label">MENU MITRA</div>

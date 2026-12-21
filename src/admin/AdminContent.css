@@ -86,8 +86,8 @@
 }
 
 .content-stat-card .admin-stat-icon.purple {
-  background: #f1e6fa;
-  color: #9b59c8;
+  background: var(--cm-purple-100);
+  color: var(--cm-purple-500);
 }
 
 .content-stat-card .admin-stat-icon.green {
@@ -210,12 +210,12 @@
 }
 
 .content-primary-btn {
-  background: var(--admin-purple, #9670c9);
+  background: var(--admin-purple, var(--cm-purple-500));
   color: #fff;
 }
 
 .content-primary-btn:hover {
-  background: var(--admin-purple-dark, #69449c);
+  background: var(--admin-purple-dark, var(--cm-purple-700));
 }
 
 .content-secondary-btn {
@@ -229,12 +229,12 @@
 }
 
 .content-edit-btn {
-  background: #f0e5fa;
-  color: #8058ac;
+  background: var(--cm-purple-100);
+  color: var(--cm-purple-600);
 }
 
 .content-edit-btn:hover {
-  background: #e6d5f7;
+  background: var(--cm-purple-200);
 }
 
 .content-delete-btn {
@@ -321,14 +321,14 @@
   height: 32px;
   border: none;
   border-radius: 8px;
-  background: #f0e8fa;
-  color: #8058ac;
+  background: var(--cm-purple-100);
+  color: var(--cm-purple-600);
   font-size: 22px;
   cursor: pointer;
 }
 
 .content-close-btn:hover {
-  background: #e6d5f7;
+  background: var(--cm-purple-200);
 }
 
 .content-form label {
