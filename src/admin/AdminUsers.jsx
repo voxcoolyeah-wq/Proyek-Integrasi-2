@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import './AdminDashboard.css'
 import './AdminUsers.css'
+import { validateEmail, validateName, validatePhone } from '../utils/validation'
 
 const STORAGE_KEY = 'calmmindAdminUsers'
 
@@ -119,6 +120,14 @@ function AdminUsers() {
     event.preventDefault()
     setFormError('')
 
+    const fieldError =
+      validateName(form.name) || validateEmail(form.email) || validatePhone(form.phone)
+
+    if (fieldError) {
+      setFormError(fieldError)
+      return
+    }
+
     const normalizedEmail = form.email.trim().toLowerCase()
 
     const duplicateEmail = users.some(
@@ -202,6 +211,12 @@ function AdminUsers() {
 
           <Link to="/admin/content" className="admin-nav-link">
             <span>▤</span> Manajemen Konten
+          </Link>
+
+          <Link to="/admin/langganan" className="admin-nav-link">
+
+            <span>✦</span> Langganan & Layanan
+
           </Link>
         </nav>
 

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import UserLayout from '../User/UserLayout'
 import './Profile.css'
+import { validateEmail, validateName, validatePhone } from '../utils/validation'
 
 const STORAGE_KEY = 'calmmindUserProfile'
 
@@ -110,6 +111,17 @@ function Profile() {
     if (!profile.name.trim() || !profile.email.trim()) {
       setNoticeType('error')
       setNotice('Nama dan email wajib diisi.')
+      return
+    }
+
+    const fieldError =
+      validateName(profile.name) ||
+      validateEmail(profile.email) ||
+      validatePhone(profile.phone)
+
+    if (fieldError) {
+      setNoticeType('error')
+      setNotice(fieldError)
       return
     }
 

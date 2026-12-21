@@ -2,6 +2,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import MitraLayout from './MitraLayout'
 import './MitraConsultation.css'
+import '../styles/Premium.css'
+import ConsultationChat from '../components/ConsultationChat'
 import {
   getConsultationsForMitra,
   updateConsultationStatus,
@@ -99,6 +101,7 @@ function MitraConsultation() {
   const [activeFilter, setActiveFilter] = useState('Semua')
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState(null)
+  const [chatConsultation, setChatConsultation] = useState(null)
 
   useEffect(() => {
     localStorage.setItem(
@@ -292,6 +295,11 @@ function MitraConsultation() {
 
                     <td>
                       <span className="mc-topic">{item.topic}</span>
+                      {item.category === 'Khusus' && (
+                        <span className="pm-badge khusus" style={{ marginLeft: 6 }}>
+                          Khusus
+                        </span>
+                      )}
                     </td>
 
                     <td>
@@ -396,10 +404,56 @@ function MitraConsultation() {
                 </div>
               </div>
 
+              {selected.category === 'Khusus' && (
+                <div className="mc-detail-list">
+                  <div>
+                    <span>Layanan Khusus</span>
+                    <strong>{selected.serviceName}</strong>
+                  </div>
+                  <div>
+                    <span>Pembayaran</span>
+                    <strong>{selected.paymentStatus || '-'}</strong>
+                  </div>
+                  {selected.screening && (
+                    <>
+                      <div>
+                        <span>Lama dirasakan</span>
+                        <strong>{selected.screening.duration}</strong>
+                      </div>
+                      <div>
+                        <span>Tingkat beban</span>
+                        <strong>{selected.screening.intensity} dari 5</strong>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {selected.screening && selected.screening.selfHarm !== 'Tidak' && (
+                <div className="ks-crisis">
+                  <strong>Perlu perhatian.</strong> Pengguna menjawab
+                  &quot;{selected.screening.selfHarm}&quot; untuk pertanyaan pikiran
+                  menyakiti diri. Prioritaskan sesi ini dan lakukan penilaian risiko.
+                </div>
+              )}
+
               <div className="mc-note">
                 <strong>Catatan dari Pengguna</strong>
                 <p>{selected.note}</p>
               </div>
+
+              {selected.source === 'user' &&
+                selected.method === 'Chat' &&
+                selected.status === 'Dikonfirmasi' && (
+                  <button
+                    type="button"
+                    className="mc-accept-button"
+                    style={{ width: '100%', marginBottom: 10 }}
+                    onClick={() => setChatConsultation(selected)}
+                  >
+                    Buka Ruang Chat
+                  </button>
+                )}
 
               {selected.status === 'Menunggu' && (
                 <div className="mc-modal-actions">
@@ -432,6 +486,16 @@ function MitraConsultation() {
               )}
             </div>
           </div>
+        )}
+
+        {chatConsultation && (
+          <ConsultationChat
+            consultation={chatConsultation}
+            role="mitra"
+            senderName={localStorage.getItem('calmmindUserName') || 'Psikolog'}
+            partnerName={chatConsultation.name}
+            onClose={() => setChatConsultation(null)}
+          />
         )}
       </div>
     </MitraLayout>

@@ -253,6 +253,11 @@ export function toMitraConsultation(booking) {
         ? MITRA_PENDING_STATUS
         : booking.status,
     note: booking.description || '-',
+    category: booking.category || 'Reguler',
+    serviceName: booking.serviceName || '',
+    serviceDuration: booking.serviceDuration || '',
+    screening: booking.screening || null,
+    paymentStatus: booking.paymentStatus || '',
   }
 }
 

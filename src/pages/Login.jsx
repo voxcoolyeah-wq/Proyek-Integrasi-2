@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import '../Auth.css'
+import { isValidEmail } from '../utils/validation'
 
 function Login() {
   const navigate = useNavigate()
@@ -18,6 +19,11 @@ function Login() {
 
     if (!email.trim() || !password) {
       setError('Email dan password wajib diisi.')
+      return
+    }
+
+    if (!isValidEmail(email)) {
+      setError('Format email belum benar, contoh: nama@email.com.')
       return
     }
 
