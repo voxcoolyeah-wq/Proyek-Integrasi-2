@@ -2,6 +2,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import MitraLayout from './MitraLayout'
 import './MitraConsultation.css'
+import {
+  getConsultationsForMitra,
+  updateConsultationStatus,
+} from '../utils/calmmindData'
 
 const initialConsultations = [
   {
@@ -75,7 +79,15 @@ const statusOptions = [
 ]
 
 function MitraConsultation() {
-  const [consultations, setConsultations] = useState(() => {
+  const mitraEmail = localStorage.getItem('calmmindUserEmail') || ''
+
+  // Pengajuan nyata dari halaman Konsultasi User untuk mitra ini.
+  const [userBookings, setUserBookings] = useState(() =>
+    getConsultationsForMitra(mitraEmail)
+  )
+
+  // Data contoh milik halaman Mitra.
+  const [demoConsultations, setDemoConsultations] = useState(() => {
     try {
       const saved = localStorage.getItem('calmmindMitraConsultations')
       return saved ? JSON.parse(saved) : initialConsultations
@@ -91,9 +103,22 @@ function MitraConsultation() {
   useEffect(() => {
     localStorage.setItem(
       'calmmindMitraConsultations',
-      JSON.stringify(consultations)
+      JSON.stringify(demoConsultations)
     )
-  }, [consultations])
+  }, [demoConsultations])
+
+  useEffect(() => {
+    const syncBookings = () =>
+      setUserBookings(getConsultationsForMitra(mitraEmail))
+
+    window.addEventListener('storage', syncBookings)
+    return () => window.removeEventListener('storage', syncBookings)
+  }, [mitraEmail])
+
+  const consultations = useMemo(
+    () => [...userBookings, ...demoConsultations],
+    [userBookings, demoConsultations]
+  )
 
   const filteredConsultations = useMemo(() => {
     return consultations.filter((item) => {
@@ -120,11 +145,17 @@ function MitraConsultation() {
   }
 
   const updateStatus = (id, status) => {
-    setConsultations((previous) =>
-      previous.map((item) =>
-        item.id === id ? { ...item, status } : item
+    if (userBookings.some((item) => item.id === id)) {
+      // Simpan ke data bersama agar status terlihat di riwayat User.
+      updateConsultationStatus(id, status)
+      setUserBookings(getConsultationsForMitra(mitraEmail))
+    } else {
+      setDemoConsultations((previous) =>
+        previous.map((item) =>
+          item.id === id ? { ...item, status } : item
+        )
       )
-    )
+    }
 
     setSelected((previous) =>
       previous?.id === id ? { ...previous, status } : previous

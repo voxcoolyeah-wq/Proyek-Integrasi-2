@@ -3,35 +3,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import './AdminDashboard.css'
 import './AdminPartners.css'
+import { initialPartners } from '../utils/calmmindData'
 
 const STORAGE_KEY = 'calmmindAdminPartners'
-
-const initialPartners = [
-  {
-    id: 1,
-    name: 'Dr. Maya Putri',
-    email: 'maya@example.com',
-    specialization: 'Psikologi Klinis',
-    phone: '081234567801',
-    status: 'Aktif',
-  },
-  {
-    id: 2,
-    name: 'Andi Pratama, M.Psi.',
-    email: 'andi@example.com',
-    specialization: 'Konseling Remaja',
-    phone: '081234567802',
-    status: 'Aktif',
-  },
-  {
-    id: 3,
-    name: 'Sinta Maharani, M.Psi.',
-    email: 'sinta@example.com',
-    specialization: 'Kesehatan Mental',
-    phone: '081234567803',
-    status: 'Nonaktif',
-  },
-]
 
 const emptyForm = {
   name: '',

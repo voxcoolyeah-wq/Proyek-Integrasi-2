@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import MitraLayout from './MitraLayout'
 import './MitraSchedule.css'
+import { getMissingConfirmedSessions } from '../utils/calmmindData'
 
 const initialSchedules = [
   {
@@ -66,14 +67,25 @@ const formatDate = (dateString) => {
 }
 
 function MitraSchedule() {
+  const mitraEmail = (localStorage.getItem('calmmindUserEmail') || '').toLowerCase()
+
   const [schedules, setSchedules] = useState(() => {
+    let saved = initialSchedules
     try {
-      const saved = localStorage.getItem('calmmindMitraSchedules')
-      return saved ? JSON.parse(saved) : initialSchedules
+      const stored = localStorage.getItem('calmmindMitraSchedules')
+      saved = stored ? JSON.parse(stored) : initialSchedules
     } catch {
-      return initialSchedules
+      saved = initialSchedules
     }
+
+    // Konsultasi User yang sudah dikonfirmasi otomatis masuk ke jadwal.
+    return [...saved, ...getMissingConfirmedSessions(mitraEmail, saved)]
   })
+
+  // Jadwal tanpa pemilik adalah data contoh dan ditampilkan untuk semua mitra.
+  const mySchedules = schedules.filter(
+    (item) => !item.mitraEmail || item.mitraEmail === mitraEmail
+  )
 
   const [filter, setFilter] = useState('Semua')
   const [search, setSearch] = useState('')
@@ -91,7 +103,7 @@ function MitraSchedule() {
 
   const today = new Date().toLocaleDateString('en-CA')
 
-  const upcomingSchedules = schedules.filter(
+  const upcomingSchedules = mySchedules.filter(
     (item) => item.date >= today && item.status !== 'Dibatalkan'
   )
 
@@ -103,13 +115,13 @@ function MitraSchedule() {
     available: upcomingSchedules.filter(
       (item) => item.type === 'Ketersediaan'
     ).length,
-    cancelled: schedules.filter(
+    cancelled: mySchedules.filter(
       (item) => item.status === 'Dibatalkan'
     ).length,
   }
 
   const filteredSchedules = useMemo(() => {
-    return schedules
+    return mySchedules
       .filter((item) => {
         const matchesFilter =
           filter === 'Semua' ||
@@ -127,7 +139,7 @@ function MitraSchedule() {
       .sort((a, b) =>
         `${a.date} ${a.start}`.localeCompare(`${b.date} ${b.start}`)
       )
-  }, [schedules, filter, search])
+  }, [mySchedules, filter, search])
 
   const openAddForm = () => {
     setEditingId(null)
@@ -179,7 +191,7 @@ function MitraSchedule() {
       return
     }
 
-    const hasConflict = schedules.some((item) => {
+    const hasConflict = mySchedules.some((item) => {
       if (item.id === editingId || item.date !== form.date) return false
       if (item.status === 'Dibatalkan') return false
 
@@ -210,6 +222,7 @@ function MitraSchedule() {
         {
           ...form,
           id: Date.now(),
+          mitraEmail,
           title: form.title.trim(),
           note: form.note.trim(),
           status: form.type === 'Konsultasi' ? 'Terjadwal' : 'Tersedia',
@@ -416,7 +429,7 @@ function MitraSchedule() {
           </div>
 
           <div className="ms-table-footer">
-            Menampilkan {filteredSchedules.length} dari {schedules.length} jadwal
+            Menampilkan {filteredSchedules.length} dari {mySchedules.length} jadwal
           </div>
         </section>
 

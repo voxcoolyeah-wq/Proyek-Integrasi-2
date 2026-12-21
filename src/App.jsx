@@ -22,10 +22,10 @@ import AdminPartners from './admin/AdminPartners'
 import AdminContent from './admin/AdminContent'
 
 // Halaman mitra
-import MitraDashboard from './mitra/MitraDashboard'
-import MitraConsultation from './mitra/MitraConsultation'
-import MitraSchedule from './mitra/MitraSchedule'
-import MitraProfile from './mitra/MitraProfile'
+import MitraDashboard from './Mitra/MitraDashboard'
+import MitraConsultation from './Mitra/MitraConsultation'
+import MitraSchedule from './Mitra/MitraSchedule'
+import MitraProfile from './Mitra/MitraProfile'
 
 function ComingSoon({ title }) {
   return (

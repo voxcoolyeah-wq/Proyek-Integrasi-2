@@ -738,3 +738,18 @@
     padding: 23px 18px;
   }
 }
+/* Status dari konselor (tersambung dengan halaman Mitra) */
+.consultation-status.dikonfirmasi {
+  background: #e8f1fd;
+  color: #4f74a8;
+}
+
+.consultation-status.selesai {
+  background: #e8f6ee;
+  color: #3f8a5d;
+}
+
+.consultation-status.ditolak {
+  background: #fcebf0;
+  color: #b46c83;
+}
