@@ -1,0 +1,292 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap');
+
+.user-layout {
+  min-height: 100vh;
+  display: flex;
+  background: #faf8fc;
+  color: #373044;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.user-sidebar {
+  width: 255px;
+  min-width: 255px;
+  min-height: 100vh;
+  padding: 28px 18px;
+  background: #fff;
+  border-right: 1px solid #eee8f2;
+  display: flex;
+  flex-direction: column;
+}
+
+.user-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 8px;
+  margin-bottom: 42px;
+}
+
+.user-brand-icon {
+  width: 43px;
+  height: 43px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: linear-gradient(135deg, #c77ce0, #9870c9);
+  font-family: 'Poppins', sans-serif;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.user-brand h2 {
+  margin: 0;
+  color: #65447d;
+  font-family: 'Poppins', sans-serif;
+  font-size: 19px;
+}
+
+.user-brand span {
+  color: #a49aaa;
+  font-size: 11px;
+}
+
+.user-menu-label {
+  margin: 0 10px 13px;
+  color: #aaa0b2;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.user-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.user-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 13px 14px;
+  border-radius: 11px;
+  color: #777080;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: 0.2s;
+}
+
+.user-nav-link:hover {
+  background: #f8f1fb;
+  color: #8d59a8;
+}
+
+.user-nav-link.active {
+  background: #f2e7f8;
+  color: #8956a5;
+  font-weight: 700;
+}
+
+.user-nav-icon {
+  width: 20px;
+  text-align: center;
+  font-size: 19px;
+}
+
+.user-sidebar-bottom {
+  margin-top: auto;
+}
+
+.user-help-card {
+  padding: 17px;
+  margin: 25px 0 18px;
+  border-radius: 15px;
+  background: #f8f0fb;
+}
+
+.user-help-icon {
+  color: #a56bc0;
+  font-size: 22px;
+}
+
+.user-help-card strong {
+  display: block;
+  margin-top: 8px;
+  color: #65447d;
+  font-size: 13px;
+}
+
+.user-help-card p {
+  color: #8d8295;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.user-help-card button {
+  width: 100%;
+  padding: 9px;
+  border: none;
+  border-radius: 8px;
+  background: #a56bc0;
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.user-logout-button {
+  width: 100%;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #a05d79;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.user-logout-button:hover {
+  background: #fff0f4;
+}
+
+.user-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.user-topbar {
+  min-height: 83px;
+  padding: 17px 35px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: white;
+  border-bottom: 1px solid #eee8f2;
+}
+
+.user-topbar-caption {
+  color: #a56bc0;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+}
+
+.user-topbar p {
+  margin: 5px 0 0;
+  color: #8c8492;
+  font-size: 12px;
+}
+
+.user-account {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.user-avatar {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #eee0f5;
+  color: #85549f;
+  font-weight: 700;
+}
+
+.user-account-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.user-account-info strong {
+  color: #51445c;
+  font-size: 12px;
+}
+
+.user-account-info span {
+  color: #a49aaa;
+  font-size: 10px;
+}
+
+.user-page-content {
+  padding: 30px 35px;
+}
+
+@media (max-width: 850px) {
+  .user-sidebar {
+    width: 205px;
+    min-width: 205px;
+    padding: 22px 12px;
+  }
+
+  .user-topbar,
+  .user-page-content {
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+}
+
+@media (max-width: 600px) {
+  .user-layout {
+    display: block;
+  }
+
+  .user-sidebar {
+    width: 100%;
+    min-width: 0;
+    min-height: auto;
+    padding: 15px;
+    border-right: none;
+    border-bottom: 1px solid #eee8f2;
+  }
+
+  .user-brand {
+    margin-bottom: 18px;
+  }
+
+  .user-menu-label,
+  .user-help-card,
+  .user-sidebar-bottom {
+    display: none;
+  }
+
+  .user-navigation {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 5px;
+  }
+
+  .user-nav-link {
+    flex: 0 0 auto;
+    padding: 10px;
+    font-size: 11px;
+  }
+
+  .user-nav-icon {
+    display: none;
+  }
+
+  .user-topbar {
+    min-height: 70px;
+    padding: 13px 16px;
+  }
+
+  .user-account-info span {
+    display: none;
+  }
+
+  .user-page-content {
+    padding: 22px 15px;
+  }
+}

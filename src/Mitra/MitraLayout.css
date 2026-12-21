@@ -1,0 +1,221 @@
+
+.mitra-shell {
+  min-height: 100vh;
+  display: flex;
+  background: #faf8fc;
+  color: #392b43;
+  font-family: 'DM Sans', Arial, sans-serif;
+}
+
+.mitra-sidebar {
+  width: 255px;
+  min-height: 100vh;
+  padding: 27px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  background: #fff;
+  border-right: 1px solid #eee7f2;
+}
+
+.mitra-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  margin-bottom: 48px;
+  color: #765095;
+  text-decoration: none;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.mitra-brand-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #f1e5f8;
+  color: #9566b4;
+  font-size: 23px;
+}
+
+.mitra-sidebar-label {
+  padding: 0 12px;
+  margin-bottom: 13px;
+  color: #a69aac;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.mitra-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.mitra-nav-link {
+  min-height: 46px;
+  padding: 0 13px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  border-radius: 10px;
+  color: #817489;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  transition: 0.2s ease;
+}
+
+.mitra-nav-link > span {
+  width: 20px;
+  text-align: center;
+  font-size: 18px;
+}
+
+.mitra-nav-link:hover,
+.mitra-nav-link.active {
+  background: #f3eafa;
+  color: #8758a7;
+}
+
+.mitra-sidebar-bottom {
+  margin-top: auto;
+  padding-top: 20px;
+  border-top: 1px solid #f0eaf2;
+}
+
+.mitra-profile-mini {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 5px 17px;
+}
+
+.mitra-avatar {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #eadcf3;
+  color: #81569e;
+  font-weight: 800;
+}
+
+.mitra-profile-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mitra-profile-info strong {
+  overflow: hidden;
+  color: #493b51;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mitra-profile-info span {
+  overflow: hidden;
+  color: #a096a7;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mitra-logout {
+  width: 100%;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 13px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #b66d83;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mitra-logout:hover {
+  background: #fff0f3;
+}
+
+.mitra-logout span {
+  font-size: 18px;
+}
+
+.mitra-main {
+  min-width: 0;
+  flex: 1;
+  padding: 35px 40px;
+}
+
+@media (max-width: 760px) {
+  .mitra-shell {
+    flex-direction: column;
+  }
+
+  .mitra-sidebar {
+    width: 100%;
+    min-height: auto;
+    padding: 15px;
+    border-right: none;
+    border-bottom: 1px solid #eee7f2;
+  }
+
+  .mitra-brand {
+    margin-bottom: 18px;
+  }
+
+  .mitra-sidebar-label {
+    display: none;
+  }
+
+  .mitra-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 5px;
+  }
+
+  .mitra-nav-link {
+    min-width: max-content;
+    min-height: 40px;
+    padding: 0 11px;
+    font-size: 11px;
+  }
+
+  .mitra-sidebar-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+
+  .mitra-profile-mini {
+    min-width: 0;
+    padding: 0;
+  }
+
+  .mitra-logout {
+    width: auto;
+    flex-shrink: 0;
+  }
+
+  .mitra-main {
+    padding: 24px 17px;
+  }
+}
