@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import '../Auth.css'
 import { readJSON, writeJSON, STORAGE_KEYS } from '../utils/calmmindData'
+import CalmMindLogo from '../components/CalmMindLogo'
 import {
   passwordStrength,
   validateEmail,
@@ -147,9 +148,8 @@ function ForgotPassword() {
 
       <div className="auth-container">
         <div className="auth-left">
-          <Link to="/" className="auth-brand">
-            <span className="auth-brand-icon">✦</span>
-            <span>CalmMind</span>
+          <Link to="/" className="auth-brand" aria-label="CalmMind beranda">
+            <CalmMindLogo size={42} tone="light" />
           </Link>
 
           <div className="auth-left-content">
@@ -190,9 +190,8 @@ function ForgotPassword() {
         <div className="auth-right">
           <div className="auth-form-wrapper">
             <div className="auth-mobile-brand">
-              <Link to="/" className="auth-brand">
-                <span className="auth-brand-icon">✦</span>
-                <span>CalmMind</span>
+              <Link to="/" className="auth-brand" aria-label="CalmMind beranda">
+                <CalmMindLogo size={40} />
               </Link>
             </div>
 

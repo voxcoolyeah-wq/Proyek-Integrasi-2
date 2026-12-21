@@ -1,5 +1,6 @@
 
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
+import { CalmMindMark } from './components/CalmMindLogo'
 
 // Halaman utama dan autentikasi
 import Home from './pages/Home'
@@ -31,11 +32,14 @@ import MitraConsultation from './Mitra/MitraConsultation'
 import MitraSchedule from './Mitra/MitraSchedule'
 import MitraProfile from './Mitra/MitraProfile'
 
+// Tata letak bersama dimuat terakhir agar menyeragamkan semua halaman
+import './styles/layout.css'
+
 function NotFound() {
   return (
     <main className="cm-status-page">
       <div className="cm-status-card">
-        <div className="cm-status-icon">♡</div>
+        <div className="cm-status-icon"><CalmMindMark size={72} /></div>
         <span className="cm-status-code">ERROR 404</span>
         <h1>Halaman tidak ditemukan</h1>
         <p>Sepertinya halaman yang kamu cari sudah dipindahkan atau tidak tersedia.</p>

@@ -2,6 +2,7 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import './UserLayout.css'
+import CalmMindLogo from '../components/CalmMindLogo'
 
 function UserLayout({ children }) {
   const navigate = useNavigate()
@@ -47,11 +48,7 @@ function UserLayout({ children }) {
     <div className="user-layout">
       <aside className="user-sidebar">
         <div className="user-brand">
-          <div className="user-brand-icon">C</div>
-          <div>
-            <h2>CalmMind</h2>
-            <span>Mindful Living</span>
-          </div>
+          <CalmMindLogo size={40} subtitle="Mindful Living" />
         </div>
 
         <div className="user-menu-label">MENU UTAMA</div>

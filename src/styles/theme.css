@@ -154,6 +154,7 @@ textarea:focus {
 ===================================== */
 
 .cm-status-page {
+  box-sizing: border-box;
   min-height: 100vh;
   display: grid;
   place-items: center;
@@ -165,6 +166,7 @@ textarea:focus {
 }
 
 .cm-status-card {
+  box-sizing: border-box;
   width: 100%;
   max-width: 460px;
   padding: 44px 36px;
@@ -186,6 +188,12 @@ textarea:focus {
   color: #fff;
   font-size: 30px;
   box-shadow: 0 12px 28px rgba(140, 95, 174, 0.35);
+}
+
+.cm-status-icon .cm-logo-mark {
+  width: 72px;
+  height: 72px;
+  box-shadow: none;
 }
 
 .cm-status-code {

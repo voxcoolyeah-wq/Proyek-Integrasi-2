@@ -4,6 +4,8 @@
 ===================================== */
 
 .cm-home {
+  --cm-container: 1200px;
+  --cm-gutter: max(20px, calc((100% - var(--cm-container)) / 2));
   --purple: var(--cm-purple-600);
   --purple-dark: var(--cm-purple-700);
   --purple-light: var(--cm-purple-100);
@@ -44,14 +46,14 @@
   position: sticky;
   top: 0;
   z-index: 100;
-  padding: 12px 5%;
-  background: rgba(255,255,255,.92);
+  padding: 10px 5%;
+  background: rgba(255,255,255,.86);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--cm-purple-100);
 }
 
 .cm-navbar-inner {
-  max-width: 1250px;
+  max-width: var(--cm-container);
   min-height: 62px;
   margin: auto;
   display: flex;
@@ -61,21 +63,9 @@
 }
 
 .cm-nav-logo {
-  width: 92px;
-  height: 50px;
-  padding: 6px 10px;
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  border-radius: 14px;
-  background: var(--cm-gradient);
-  box-shadow: 0 6px 16px rgba(140, 95, 174, 0.28);
-}
-
-.cm-nav-logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
 }
 
 .cm-nav {
@@ -137,10 +127,10 @@
   grid-template-columns: 1.05fr .95fr;
   align-items: center;
   gap: 35px;
-  max-width: 1250px;
-  min-height: 540px;
+  width: min(var(--cm-container), 90%);
+  min-height: 560px;
   margin: auto;
-  padding: 65px 55px;
+  padding: 72px 0 80px;
 }
 
 .cm-hero-content {
@@ -275,10 +265,32 @@
   backdrop-filter: blur(10px);
 }
 
-.cm-hero-logo-card > img {
-  width: 90%;
-  max-height: 200px;
-  object-fit: contain;
+.cm-hero-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 0 6px;
+}
+
+.cm-hero-brand .cm-logo-mark {
+  width: clamp(72px, 9vw, 104px);
+  height: auto;
+  border-radius: 30px;
+  box-shadow: 0 22px 44px rgba(112, 69, 147, 0.3);
+}
+
+.cm-hero-brand-word {
+  color: var(--cm-purple-800);
+  font-family: var(--cm-font-heading);
+  font-size: clamp(30px, 3.4vw, 42px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.cm-hero-brand-word span {
+  color: var(--cm-purple-600);
 }
 
 .cm-hero-note {
@@ -371,7 +383,7 @@
 /* SHARED SECTION */
 
 .cm-section {
-  padding: 75px 5%;
+  padding: 88px var(--cm-gutter);
 }
 
 .cm-section-heading {
@@ -740,7 +752,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit,minmax(250px,1fr));
   gap: 25px;
-  max-width: 1100px;
+  max-width: var(--cm-container);
   margin: auto;
 }
 
@@ -842,8 +854,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 25px;
+  gap: 32px;
   background: var(--cm-purple-100);
+}
+
+.cm-section.cm-partner {
+  padding-top: 64px;
+  padding-bottom: 64px;
 }
 
 .cm-partner > div {
@@ -897,7 +914,7 @@
 /* FOOTER */
 
 .cm-footer {
-  padding: 40px 6% 0;
+  padding: 56px var(--cm-gutter) 0;
   background: #fff;
 }
 
@@ -910,17 +927,9 @@
   padding-bottom: 30px;
 }
 
-.cm-footer-brand img {
-  width: 120px;
-  height: 65px;
-  padding: 8px;
-  border-radius: 14px;
-  background: var(--cm-gradient);
-  object-fit: contain;
-}
-
 .cm-footer-brand p {
   max-width: 330px;
+  margin: 16px 0 0;
   color: #877b91;
   font-size: 11px;
   line-height: 1.9;
@@ -949,7 +958,9 @@
   display: flex;
   justify-content: space-between;
   gap: 15px;
-  padding: 17px 0;
+  max-width: var(--cm-container);
+  margin: 0 auto;
+  padding: 20px 0;
   border-top: 1px solid #eee8f2;
   color: #95899f;
   font-size: 10px;
@@ -959,8 +970,8 @@
 
 @media(max-width: 1000px) {
   .cm-hero {
-    padding: 50px 30px;
-    gap: 20px;
+    padding: 56px 0;
+    gap: 24px;
   }
 
   .cm-nav {
@@ -991,9 +1002,13 @@
     min-height: 54px;
   }
 
-  .cm-nav-logo {
-    width: 75px;
-    height: 42px;
+  .cm-nav-logo .cm-logo-mark {
+    width: 36px;
+    height: 36px;
+  }
+
+  .cm-nav-logo .cm-logo-word {
+    font-size: 17px;
   }
 
   .cm-menu-toggle {
@@ -1062,8 +1077,9 @@
   .cm-hero {
     grid-template-columns: 1fr;
     gap: 35px;
+    width: auto;
     min-height: auto;
-    padding: 55px 22px 45px;
+    padding: 48px 20px 44px;
   }
 
   .cm-hero-content {
@@ -1098,9 +1114,6 @@
     min-height: 230px;
   }
 
-  .cm-hero-logo-card > img {
-    max-height: 140px;
-  }
 
   .cm-statistics {
     padding: 20px 8px;
@@ -1118,7 +1131,7 @@
   }
 
   .cm-section {
-    padding: 48px 18px;
+    padding: 56px 20px;
   }
 
   .cm-section-heading {

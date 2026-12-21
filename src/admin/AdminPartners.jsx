@@ -5,6 +5,7 @@ import './AdminDashboard.css'
 import './AdminPartners.css'
 import { initialPartners } from '../utils/calmmindData'
 import { validateEmail, validateName, validatePhone } from '../utils/validation'
+import CalmMindLogo from '../components/CalmMindLogo'
 
 const STORAGE_KEY = 'calmmindAdminPartners'
 
@@ -164,12 +165,8 @@ function AdminPartners() {
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
-        <Link to="/admin/dashboard" className="admin-brand">
-          <span className="admin-brand-icon">C</span>
-          <span>
-            <strong>CalmMind</strong>
-            <small>Admin Panel</small>
-          </span>
+        <Link to="/admin/dashboard" className="admin-brand" aria-label="CalmMind Admin Panel">
+          <CalmMindLogo size={40} subtitle="Admin Panel" />
         </Link>
 
         <div className="admin-menu-label">MENU UTAMA</div>

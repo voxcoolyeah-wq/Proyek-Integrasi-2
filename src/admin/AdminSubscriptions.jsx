@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import './AdminDashboard.css'
 import '../styles/Premium.css'
 import { getAllConsultations } from '../utils/calmmindData'
+import CalmMindLogo from '../components/CalmMindLogo'
 import {
   formatRupiah,
   getPlans,
@@ -228,12 +229,8 @@ function AdminSubscriptions() {
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
-        <Link to="/admin/dashboard" className="admin-brand">
-          <span className="admin-brand-icon">C</span>
-          <span>
-            <strong>CalmMind</strong>
-            <small>Admin Panel</small>
-          </span>
+        <Link to="/admin/dashboard" className="admin-brand" aria-label="CalmMind Admin Panel">
+          <CalmMindLogo size={40} subtitle="Admin Panel" />
         </Link>
 
         <div className="admin-menu-label">MENU UTAMA</div>

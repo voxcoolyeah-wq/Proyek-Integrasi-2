@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import '../styles/Home.css'
 import { getActivePlans } from '../utils/subscriptionData'
+import CalmMindLogo, { CalmMindMark } from '../components/CalmMindLogo'
 
 const services = [
   {
@@ -94,11 +95,8 @@ function Home() {
       {/* NAVBAR */}
       <header className="cm-navbar">
         <div className="cm-navbar-inner">
-          <Link to="/" className="cm-nav-logo" onClick={closeMenu}>
-            <img
-              src="/assets/calmmind-logo-navbar.png"
-              alt="CalmMind"
-            />
+          <Link to="/" className="cm-nav-logo" onClick={closeMenu} aria-label="CalmMind beranda">
+            <CalmMindLogo size={40} />
           </Link>
 
           <button
@@ -172,10 +170,12 @@ function Home() {
             <div className="cm-hero-decoration cm-decoration-two">✦</div>
 
             <div className="cm-hero-logo-card">
-              <img
-                src="/assets/calmmind-logo.png"
-                alt="CalmMind"
-              />
+              <div className="cm-hero-brand" role="img" aria-label="Logo CalmMind">
+                <CalmMindMark size={96} />
+                <span className="cm-hero-brand-word">
+                  Calm<span>Mind</span>
+                </span>
+              </div>
               <div className="cm-hero-note">
                 <span>♡</span>
                 <div>
@@ -432,10 +432,7 @@ function Home() {
       <footer className="cm-footer">
         <div className="cm-footer-main">
           <div className="cm-footer-brand">
-            <img
-              src="/assets/calmmind-logo-navbar.png"
-              alt="CalmMind"
-            />
+            <CalmMindLogo size={42} />
             <p>
               Ruang digital untuk mengenali diri, memahami perasaan,
               dan menemukan dukungan kesehatan mental.

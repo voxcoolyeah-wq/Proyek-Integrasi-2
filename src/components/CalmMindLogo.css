@@ -1,0 +1,65 @@
+/* =====================================
+   LOGO CALMMIND
+===================================== */
+
+.cm-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--cm-logo-size, 40px) * 0.28);
+  min-width: 0;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.cm-logo-mark {
+  flex-shrink: 0;
+  display: block;
+  border-radius: 28%;
+  box-shadow: 0 8px 20px rgba(112, 69, 147, 0.28);
+}
+
+.cm-logo-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cm-logo-word {
+  color: var(--cm-purple-800);
+  font-family: var(--cm-font-heading);
+  font-size: calc(var(--cm-logo-size, 40px) * 0.48);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.cm-logo-word span {
+  color: var(--cm-purple-600);
+}
+
+.cm-logo-subtitle {
+  color: var(--cm-text-muted);
+  font-family: var(--cm-font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.cm-logo--light .cm-logo-word,
+.cm-logo--light .cm-logo-word span {
+  color: #fff;
+}
+
+.cm-logo--light .cm-logo-word span {
+  opacity: 0.85;
+}
+
+.cm-logo--light .cm-logo-subtitle {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.cm-logo--light .cm-logo-mark {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35), 0 8px 20px rgba(38, 20, 56, 0.25);
+}
