@@ -1,10 +1,9 @@
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
-  --auth-purple: #9b69bd;
-  --auth-purple-dark: #754b98;
-  --auth-purple-light: #f3eafa;
+  --auth-purple: var(--cm-purple-600);
+  --auth-purple-dark: var(--cm-purple-700);
+  --auth-purple-light: var(--cm-purple-100);
   --auth-pink: #e8b8e8;
   --auth-text: #30263a;
   --auth-muted: #8b8192;
@@ -20,7 +19,7 @@
   position: relative;
   overflow: hidden;
   background: #f8f5fb;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--cm-font-body);
   color: var(--auth-text);
 }
 
@@ -34,7 +33,7 @@
 .auth-shape-one {
   width: 450px;
   height: 450px;
-  background: #eeddf7;
+  background: var(--cm-purple-100);
   top: -200px;
   right: -130px;
   opacity: 0.65;
@@ -43,7 +42,7 @@
 .auth-shape-two {
   width: 400px;
   height: 400px;
-  background: #f5e4f1;
+  background: var(--cm-purple-100);
   bottom: -200px;
   left: -130px;
   opacity: 0.7;
@@ -71,7 +70,7 @@
   position: relative;
   overflow: hidden;
   color: white;
-  background: linear-gradient(145deg, #a878c5 0%, #9061b2 50%, #79539d 100%);
+  background: var(--cm-gradient-deep);
 }
 
 .auth-left::before,
@@ -104,7 +103,7 @@
   width: fit-content;
   text-decoration: none;
   color: inherit;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--cm-font-heading);
   font-size: 22px;
   font-weight: 800;
   position: relative;
@@ -137,11 +136,11 @@
 }
 
 .auth-left .auth-eyebrow {
-  color: #f2dffb;
+  color: var(--cm-purple-100);
 }
 
 .auth-left-content h1 {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--cm-font-heading);
   font-size: clamp(35px, 4vw, 49px);
   line-height: 1.2;
   letter-spacing: -1.7px;
@@ -150,7 +149,7 @@
 }
 
 .auth-left-content h1 span {
-  color: #f5d9f4;
+  color: var(--cm-purple-200);
 }
 
 .auth-left-content > p {
@@ -171,10 +170,10 @@
 }
 
 .auth-quote-icon {
-  font-family: Georgia, serif;
+  font-family: var(--cm-font-heading);
   font-size: 45px;
   line-height: 0.8;
-  color: #f4d5f4;
+  color: var(--cm-purple-200);
 }
 
 .auth-quote p {
@@ -185,7 +184,7 @@
 }
 
 .auth-quote-label {
-  color: #ead5f3;
+  color: var(--cm-purple-200);
   font-size: 10px;
 }
 
@@ -224,7 +223,7 @@
 }
 
 .auth-heading h2 {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--cm-font-heading);
   font-size: 29px;
   font-weight: 800;
   letter-spacing: -0.8px;
@@ -332,7 +331,7 @@
   gap: 12px;
   border: none;
   border-radius: 11px;
-  background: linear-gradient(100deg, #a778c4, #8c5cab);
+  background: var(--cm-gradient);
   color: white;
   font-family: inherit;
   font-size: 13px;
@@ -448,7 +447,7 @@
 /* Registrasi */
 
 .register-left {
-  background: linear-gradient(145deg, #a878c5 0%, #9061b2 50%, #79539d 100%);
+  background: var(--cm-gradient-deep);
 }
 
 .register-right {
@@ -488,7 +487,7 @@
 }
 
 .auth-role-card:hover {
-  border-color: #c5a3d8;
+  border-color: var(--cm-purple-300);
   background: #fdfaff;
 }
 

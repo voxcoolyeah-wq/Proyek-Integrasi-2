@@ -14,14 +14,14 @@
   border-radius: 22px;
   background: linear-gradient(
     120deg,
-    #f5eafd,
+    var(--cm-purple-100),
     #eee7ff 58%,
     #f8efff
   );
 }
 
 .user-profile-eyebrow {
-  color: #9b70b5;
+  color: var(--cm-purple-500);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.4px;
@@ -47,7 +47,7 @@
   height: 90px;
   border-radius: 28px;
   background: rgba(255, 255, 255, 0.75);
-  color: #a879c5;
+  color: var(--cm-purple-500);
   font-size: 54px;
 }
 
@@ -59,7 +59,7 @@
 
 .profile-card {
   padding: 25px 28px;
-  border: 1px solid #eee5f2;
+  border: 1px solid var(--cm-purple-100);
   border-radius: 18px;
   background: #fff;
   box-shadow: 0 7px 22px rgba(90, 64, 105, 0.04);
@@ -95,7 +95,7 @@
   width: 104px;
   height: 104px;
   overflow: hidden;
-  border: 4px solid #f1e5f8;
+  border: 4px solid var(--cm-purple-100);
   border-radius: 50%;
   background: linear-gradient(135deg, #ead8f5, #dcd8fa);
   color: #795695;
@@ -143,7 +143,7 @@
   padding: 8px 13px;
   border: 0;
   border-radius: 9px;
-  background: #956bb0;
+  background: var(--cm-purple-600);
   color: #fff;
   cursor: pointer;
   font: inherit;
@@ -192,7 +192,7 @@
   box-sizing: border-box;
   min-height: 44px;
   padding: 11px 13px;
-  border: 1px solid #e8dced;
+  border: 1px solid var(--cm-purple-200);
   border-radius: 10px;
   outline: none;
   background: #fff;
@@ -209,7 +209,7 @@
 .profile-field input:focus,
 .profile-field select:focus,
 .profile-field textarea:focus {
-  border-color: #b88bd1;
+  border-color: var(--cm-purple-500);
   box-shadow: 0 0 0 3px rgba(184, 139, 209, 0.13);
 }
 
@@ -226,7 +226,7 @@
   align-items: flex-start;
   gap: 13px;
   padding: 17px 19px;
-  border: 1px solid #eee5f4;
+  border: 1px solid var(--cm-purple-100);
   border-radius: 13px;
   background: #faf6fd;
 }
@@ -238,7 +238,7 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: #eadcf4;
+  background: var(--cm-purple-200);
   color: #80599b;
   font-weight: 800;
 }
@@ -282,7 +282,7 @@
   padding: 11px 22px;
   border: 0;
   border-radius: 11px;
-  background: #956bb0;
+  background: var(--cm-purple-600);
   color: #fff;
   cursor: pointer;
   font: inherit;

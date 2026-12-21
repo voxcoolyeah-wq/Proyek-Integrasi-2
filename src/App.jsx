@@ -1,5 +1,5 @@
 
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
 
 // Halaman utama dan autentikasi
 import Home from './pages/Home'
@@ -29,40 +29,34 @@ import MitraProfile from './Mitra/MitraProfile'
 
 function ComingSoon({ title }) {
   return (
-    <div
-      style={{
-        minHeight: '70vh',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        alignItems: 'center',
-        fontFamily: 'Arial, sans-serif',
-        color: '#684b7b',
-        textAlign: 'center',
-        padding: '30px',
-      }}
-    >
-      <h1>{title}</h1>
-      <p>Fitur ini sedang dalam tahap pengembangan.</p>
-    </div>
+    <main className="cm-status-page">
+      <div className="cm-status-card">
+        <div className="cm-status-icon">✦</div>
+        <span className="cm-status-code">SEGERA HADIR</span>
+        <h1>{title}</h1>
+        <p>Fitur ini sedang dalam tahap pengembangan. Terima kasih sudah bersabar.</p>
+        <div className="cm-status-actions">
+          <Link to="/login" className="cm-btn cm-btn-primary">Kembali ke Masuk</Link>
+          <Link to="/" className="cm-btn cm-btn-ghost">Beranda</Link>
+        </div>
+      </div>
+    </main>
   )
 }
 
 function NotFound() {
   return (
-    <div
-      style={{
-        minHeight: '70vh',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        alignItems: 'center',
-        fontFamily: 'Arial, sans-serif',
-      }}
-    >
-      <h1>404</h1>
-      <p>Halaman tidak ditemukan.</p>
-    </div>
+    <main className="cm-status-page">
+      <div className="cm-status-card">
+        <div className="cm-status-icon">♡</div>
+        <span className="cm-status-code">ERROR 404</span>
+        <h1>Halaman tidak ditemukan</h1>
+        <p>Sepertinya halaman yang kamu cari sudah dipindahkan atau tidak tersedia.</p>
+        <div className="cm-status-actions">
+          <Link to="/" className="cm-btn cm-btn-primary">Kembali ke Beranda</Link>
+        </div>
+      </div>
+    </main>
   )
 }
 

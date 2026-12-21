@@ -4,7 +4,7 @@
   max-width: 1500px;
   margin: 0 auto;
   color: #392b43;
-  font-family: 'DM Sans', Arial, sans-serif;
+  font-family: var(--cm-font-body);
 }
 
 .ms-header {
@@ -42,7 +42,7 @@
   gap: 8px;
   border: none;
   border-radius: 9px;
-  background: #9569b2;
+  background: var(--cm-purple-600);
   color: white;
   font-family: inherit;
   font-size: 11px;
@@ -52,7 +52,7 @@
 }
 
 .ms-add-button:hover {
-  background: #80549e;
+  background: var(--cm-purple-600);
   transform: translateY(-1px);
 }
 
@@ -89,8 +89,8 @@
 }
 
 .ms-stat-icon.purple {
-  background: #f1e6f8;
-  color: #9365b1;
+  background: var(--cm-purple-100);
+  color: var(--cm-purple-600);
 }
 
 .ms-stat-icon.blue {
@@ -202,9 +202,9 @@
 
 .ms-filters button:hover,
 .ms-filters button.active {
-  border-color: #a77ac1;
-  background: #f3eafa;
-  color: #8558a4;
+  border-color: var(--cm-purple-500);
+  background: var(--cm-purple-100);
+  color: var(--cm-purple-600);
 }
 
 .ms-table-wrapper {
@@ -287,10 +287,10 @@
 
 .ms-actions button {
   padding: 6px 8px;
-  border: 1px solid #e8dcf0;
+  border: 1px solid var(--cm-purple-200);
   border-radius: 6px;
   background: #faf6fc;
-  color: #895eaa;
+  color: var(--cm-purple-600);
   font-family: inherit;
   font-size: 9px;
   font-weight: 700;
@@ -298,7 +298,7 @@
 }
 
 .ms-actions button:hover {
-  background: #f1e6f8;
+  background: var(--cm-purple-100);
 }
 
 .ms-actions button.cancel {
@@ -359,7 +359,7 @@
 }
 
 .ms-modal-heading span {
-  color: #9b70b6;
+  color: var(--cm-purple-500);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 1.5px;
@@ -383,7 +383,7 @@
   flex-shrink: 0;
   border: none;
   border-radius: 50%;
-  background: #f5eff8;
+  background: var(--cm-purple-100);
   color: #87609f;
   font-size: 21px;
   cursor: pointer;
@@ -429,7 +429,7 @@
 .ms-field input:focus,
 .ms-field select:focus,
 .ms-field textarea:focus {
-  border-color: #a77ac1;
+  border-color: var(--cm-purple-500);
   box-shadow: 0 0 0 3px rgba(155, 105, 189, 0.08);
 }
 
@@ -474,12 +474,12 @@
 }
 
 .ms-save-button {
-  background: #9569b2;
+  background: var(--cm-purple-600);
   color: white;
 }
 
 .ms-save-button:hover {
-  background: #80549e;
+  background: var(--cm-purple-600);
 }
 
 @media (max-width: 1000px) {

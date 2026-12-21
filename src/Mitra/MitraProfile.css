@@ -4,7 +4,7 @@
   max-width: 1500px;
   margin: 0 auto;
   color: #392b43;
-  font-family: 'DM Sans', Arial, sans-serif;
+  font-family: var(--cm-font-body);
 }
 
 .mp-header {
@@ -42,7 +42,7 @@
   gap: 8px;
   border: none;
   border-radius: 9px;
-  background: #9569b2;
+  background: var(--cm-purple-600);
   color: white;
   font-family: inherit;
   font-size: 11px;
@@ -51,7 +51,7 @@
 }
 
 .mp-edit-button:hover {
-  background: #80549e;
+  background: var(--cm-purple-600);
 }
 
 .mp-edit-button span {
@@ -88,7 +88,7 @@
   display: flex;
   align-items: center;
   border-radius: 17px;
-  background: linear-gradient(110deg, #a77ac1, #8960a9);
+  background: var(--cm-gradient-deep);
   color: white;
 }
 
@@ -109,7 +109,7 @@
   flex-shrink: 0;
   border: 4px solid rgba(255, 255, 255, 0.65);
   border-radius: 50%;
-  background: #eadcf3;
+  background: var(--cm-purple-200);
   color: #81569e;
   font-size: 27px;
   font-weight: 800;
@@ -129,7 +129,7 @@
 }
 
 .mp-banner-label {
-  color: #f1def8;
+  color: var(--cm-purple-100);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 1.7px;
@@ -225,8 +225,8 @@
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: #f2e9f8;
-  color: #9365b1;
+  background: var(--cm-purple-100);
+  color: var(--cm-purple-600);
   font-size: 18px;
 }
 
@@ -268,7 +268,7 @@
 .mp-field input:focus,
 .mp-field select:focus,
 .mp-field textarea:focus {
-  border-color: #a77ac1;
+  border-color: var(--cm-purple-500);
   box-shadow: 0 0 0 3px rgba(155, 105, 189, 0.08);
 }
 
@@ -305,7 +305,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  border: 1px dashed #d9c7e4;
+  border: 1px dashed var(--cm-purple-200);
   border-radius: 12px;
   background: #fcf9fe;
 }
@@ -318,7 +318,7 @@
   overflow: hidden;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #eadcf3;
+  background: var(--cm-purple-200);
   color: #81569e;
   font-size: 21px;
   font-weight: 800;
@@ -376,16 +376,16 @@
 }
 
 .mp-save-button {
-  background: #9569b2;
+  background: var(--cm-purple-600);
   color: white;
 }
 
 .mp-cancel-button:hover {
-  background: #eae1ef;
+  background: var(--cm-purple-200);
 }
 
 .mp-save-button:hover {
-  background: #80549e;
+  background: var(--cm-purple-600);
 }
 
 .mp-footer {
