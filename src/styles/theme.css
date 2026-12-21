@@ -1,0 +1,254 @@
+/* =====================================
+   CALMMIND - TEMA GLOBAL
+   Satu sumber warna ungu, font, radius dan bayangan
+   untuk semua halaman (home, auth, user, mitra, admin).
+===================================== */
+
+:root {
+  /* Palet ungu CalmMind */
+  --cm-purple-50: #faf6fd;
+  --cm-purple-100: #f1e7f8;
+  --cm-purple-200: #e6d6f0;
+  --cm-purple-300: #c6a3da;
+  --cm-purple-500: #a273c2;
+  --cm-purple-600: #8c5fae;
+  --cm-purple-700: #704593;
+  --cm-purple-800: #4c3364;
+
+  --cm-gradient: linear-gradient(135deg, #b886d6 0%, #8c5fae 100%);
+  --cm-gradient-deep: linear-gradient(145deg, #a878c5 0%, #8c5fae 50%, #704593 100%);
+  --cm-gradient-soft: linear-gradient(135deg, #f6eefb 0%, #ede1f6 100%);
+
+  /* Teks dan permukaan */
+  --cm-text: #3b2f47;
+  --cm-text-muted: #85798f;
+  --cm-surface: #ffffff;
+  --cm-background: #faf8fc;
+  --cm-border: #eee7f3;
+
+  /* Font */
+  --cm-font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --cm-font-heading: 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+
+  /* Bentuk */
+  --cm-radius-sm: 10px;
+  --cm-radius: 16px;
+  --cm-radius-lg: 24px;
+  --cm-shadow-sm: 0 2px 8px rgba(76, 51, 100, 0.05);
+  --cm-shadow: 0 10px 30px rgba(76, 51, 100, 0.08);
+  --cm-shadow-lg: 0 20px 50px rgba(76, 51, 100, 0.14);
+  --cm-focus-ring: 0 0 0 3px rgba(162, 115, 194, 0.28);
+
+  --cm-sidebar-width: 260px;
+}
+
+body {
+  background: var(--cm-background);
+  color: var(--cm-text);
+  font-family: var(--cm-font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--cm-font-heading);
+  letter-spacing: -0.01em;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* Kolom isian dengan width: 100% tidak lagi melebar keluar kartu */
+input,
+select,
+textarea {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+button:not(:disabled),
+[role='button'] {
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--cm-purple-200);
+  color: var(--cm-purple-800);
+}
+
+/* Fokus yang jelas untuk keyboard, tanpa mengganggu klik mouse */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  box-shadow: var(--cm-focus-ring);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--cm-purple-300) !important;
+}
+
+/* Scrollbar lembut */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--cm-purple-200) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--cm-purple-200);
+  border-radius: 99px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Animasi masuk halus untuk isi halaman */
+@keyframes cm-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.user-page-content,
+.mitra-main,
+.admin-main {
+  animation: cm-fade-up 0.35s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* =====================================
+   HALAMAN STATUS (404, segera hadir)
+===================================== */
+
+.cm-status-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(198, 163, 218, 0.35), transparent 40%),
+    radial-gradient(circle at 85% 80%, rgba(230, 214, 240, 0.7), transparent 45%),
+    var(--cm-background);
+}
+
+.cm-status-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 44px 36px;
+  text-align: center;
+  background: var(--cm-surface);
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  box-shadow: var(--cm-shadow-lg);
+}
+
+.cm-status-icon {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 22px;
+  background: var(--cm-gradient);
+  color: #fff;
+  font-size: 30px;
+  box-shadow: 0 12px 28px rgba(140, 95, 174, 0.35);
+}
+
+.cm-status-code {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--cm-purple-500);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.cm-status-card h1 {
+  margin: 0 0 10px;
+  color: var(--cm-purple-800);
+  font-size: 26px;
+}
+
+.cm-status-card p {
+  margin: 0 0 28px;
+  color: var(--cm-text-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.cm-status-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.cm-btn-primary {
+  color: #fff;
+  background: var(--cm-gradient);
+  box-shadow: 0 8px 20px rgba(140, 95, 174, 0.3);
+}
+
+.cm-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgba(140, 95, 174, 0.38);
+}
+
+.cm-btn-ghost {
+  color: var(--cm-purple-700);
+  background: var(--cm-surface);
+  border-color: var(--cm-purple-200);
+}
+
+.cm-btn-ghost:hover {
+  background: var(--cm-purple-50);
+}

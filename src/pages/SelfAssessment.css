@@ -3,7 +3,7 @@
   max-width: 1150px;
   margin: 0 auto;
   color: #51405f;
-  font-family: 'DM Sans', Arial, sans-serif;
+  font-family: var(--cm-font-body);
 }
 
 .assessment-heading {
@@ -15,7 +15,7 @@
 
 .assessment-eyebrow,
 .assessment-tag {
-  color: #a078c5;
+  color: var(--cm-purple-500);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1.4px;
@@ -24,7 +24,7 @@
 .assessment-heading h1 {
   margin: 8px 0;
   color: #59436b;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--cm-font-heading);
   font-size: 27px;
 }
 
@@ -42,8 +42,8 @@
   display: grid;
   place-items: center;
   border-radius: 18px;
-  background: #f1e6f8;
-  color: #a56bc0;
+  background: var(--cm-purple-100);
+  color: var(--cm-purple-500);
   font-size: 32px;
 }
 
@@ -72,7 +72,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #f6edf9;
+  background: var(--cm-purple-100);
   font-size: 48px;
 }
 
@@ -80,7 +80,7 @@
   max-width: 570px;
   margin: 12px 0;
   color: #5d4770;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--cm-font-heading);
   font-size: 25px;
   line-height: 1.4;
 }
@@ -111,7 +111,7 @@
 }
 
 .assessment-info-grid span {
-  color: #a56bc0;
+  color: var(--cm-purple-500);
   font-size: 22px;
 }
 
@@ -152,7 +152,7 @@
   padding: 12px 19px;
   border: none;
   border-radius: 10px;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--cm-font-body);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -160,7 +160,7 @@
 }
 
 .assessment-primary-button {
-  background: linear-gradient(110deg, #a66cbe, #bd8bd0);
+  background: var(--cm-gradient);
   color: white;
 }
 
@@ -177,7 +177,7 @@
 }
 
 .assessment-secondary-button {
-  border: 1px solid #e9e0ef;
+  border: 1px solid var(--cm-purple-200);
   background: white;
   color: #876b98;
 }
@@ -214,13 +214,13 @@
   height: 8px;
   overflow: hidden;
   border-radius: 20px;
-  background: #f0e9f4;
+  background: var(--cm-purple-100);
 }
 
 .assessment-progress-fill {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #a66cbe, #d09bdd);
+  background: linear-gradient(90deg, var(--cm-purple-500), #d09bdd);
   transition: width 0.25s ease;
 }
 
@@ -229,8 +229,8 @@
 }
 
 .assessment-question-number {
-  color: #c09ad1;
-  font-family: 'Poppins', sans-serif;
+  color: var(--cm-purple-300);
+  font-family: var(--cm-font-heading);
   font-size: 13px;
   font-weight: 700;
 }
@@ -239,7 +239,7 @@
   max-width: 700px;
   margin: 12px 0;
   color: #59436b;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--cm-font-heading);
   font-size: 23px;
   line-height: 1.5;
 }
@@ -267,7 +267,7 @@
   border-radius: 11px;
   background: white;
   color: #756580;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--cm-font-body);
   font-size: 12px;
   text-align: left;
   cursor: pointer;
@@ -275,12 +275,12 @@
 }
 
 .assessment-answer:hover {
-  border-color: #c9a7d9;
+  border-color: var(--cm-purple-300);
   background: #fcf8fe;
 }
 
 .assessment-answer.selected {
-  border-color: #ad7bc5;
+  border-color: var(--cm-purple-500);
   background: #f7effa;
   color: #80549a;
   font-weight: 700;
@@ -299,8 +299,8 @@
 }
 
 .assessment-answer.selected .assessment-radio {
-  border-color: #a66cbe;
-  background: #a66cbe;
+  border-color: var(--cm-purple-500);
+  background: var(--cm-purple-500);
 }
 
 .assessment-navigation {
@@ -330,7 +330,7 @@
   place-items: center;
   margin: 0 auto 20px;
   border-radius: 50%;
-  background: #f5eafa;
+  background: var(--cm-purple-100);
   font-size: 42px;
 }
 
@@ -338,7 +338,7 @@
   max-width: 620px;
   margin: 12px auto;
   color: #5d4770;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--cm-font-heading);
   font-size: 24px;
   line-height: 1.5;
 }
@@ -347,7 +347,7 @@
   display: inline-block;
   padding: 9px 15px;
   border-radius: 30px;
-  background: #f5edf9;
+  background: var(--cm-purple-100);
   color: #9165a7;
   font-size: 11px;
   font-weight: 700;
@@ -371,7 +371,7 @@
 
 .assessment-score strong {
   color: #80549a;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--cm-font-heading);
   font-size: 20px;
 }
 
@@ -425,7 +425,7 @@
 .assessment-history-heading h2 {
   margin: 8px 0 5px;
   color: #59436b;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--cm-font-heading);
   font-size: 19px;
 }
 
@@ -453,8 +453,8 @@
   display: grid;
   place-items: center;
   border-radius: 12px;
-  background: #f3e8f8;
-  color: #a56bc0;
+  background: var(--cm-purple-100);
+  color: var(--cm-purple-500);
   font-size: 20px;
 }
 

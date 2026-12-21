@@ -17,7 +17,7 @@
 .article-eyebrow,
 .article-small-label {
   display: inline-block;
-  color: #9b70b5;
+  color: var(--cm-purple-500);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.4px;
@@ -49,7 +49,7 @@
   height: 112px;
   border-radius: 32px;
   background: rgba(255, 255, 255, 0.72);
-  color: #a879c5;
+  color: var(--cm-purple-500);
   font-size: 48px;
 }
 
@@ -60,7 +60,7 @@
   gap: 20px;
   padding: 26px 30px;
   margin-bottom: 32px;
-  border: 1px solid #eee5f5;
+  border: 1px solid var(--cm-purple-100);
   border-radius: 18px;
   background: #fff;
 }
@@ -76,7 +76,7 @@
 }
 
 .article-intro-decoration {
-  color: #d5b4e9;
+  color: var(--cm-purple-300);
   font-size: 54px;
 }
 
@@ -112,7 +112,7 @@
   width: 100%;
   min-height: 46px;
   padding: 0 14px;
-  border: 1px solid #e8dced;
+  border: 1px solid var(--cm-purple-200);
   border-radius: 12px;
   outline: none;
   background: #fff;
@@ -122,7 +122,7 @@
 
 .article-filters input:focus,
 .article-filters select:focus {
-  border-color: #b88bd1;
+  border-color: var(--cm-purple-500);
   box-shadow: 0 0 0 3px rgba(184, 139, 209, 0.13);
 }
 
@@ -138,7 +138,7 @@
   flex-direction: column;
   min-height: 330px;
   padding: 22px;
-  border: 1px solid #eee5f2;
+  border: 1px solid var(--cm-purple-100);
   border-radius: 18px;
   background: #fff;
   box-shadow: 0 7px 22px rgba(90, 64, 105, 0.045);
@@ -161,8 +161,8 @@
   width: fit-content;
   padding: 7px 11px;
   border-radius: 20px;
-  background: #f4eafa;
-  color: #9466ae;
+  background: var(--cm-purple-100);
+  color: var(--cm-purple-600);
   font-size: 11px;
   font-weight: 700;
 }
@@ -170,7 +170,7 @@
 .article-bookmark {
   width: 34px;
   height: 34px;
-  border: 1px solid #eadcf0;
+  border: 1px solid var(--cm-purple-200);
   border-radius: 50%;
   background: #fff;
   color: #a17ab4;
@@ -179,9 +179,9 @@
 }
 
 .article-bookmark.saved {
-  border-color: #e8c8e4;
+  border-color: var(--cm-purple-200);
   background: #fff0fb;
-  color: #c45caa;
+  color: var(--cm-purple-500);
 }
 
 .article-card-illustration {
@@ -192,7 +192,7 @@
   margin: 16px 0 10px;
   border-radius: 15px;
   background: linear-gradient(135deg, #f7eafd, #eee9ff);
-  color: #a77ac1;
+  color: var(--cm-purple-500);
   font-size: 28px;
 }
 
@@ -236,7 +236,7 @@
   padding: 10px 15px;
   border: 0;
   border-radius: 10px;
-  background: #956bb0;
+  background: var(--cm-purple-600);
   color: #fff;
   cursor: pointer;
   font: inherit;
@@ -250,7 +250,7 @@
 
 .article-empty {
   padding: 48px 20px;
-  border: 1px dashed #ddcce8;
+  border: 1px dashed var(--cm-purple-200);
   border-radius: 18px;
   background: #fff;
   text-align: center;
@@ -274,7 +274,7 @@
   padding: 10px 15px;
   border: 0;
   border-radius: 10px;
-  background: #956bb0;
+  background: var(--cm-purple-600);
   color: #fff;
   cursor: pointer;
 }
@@ -282,7 +282,7 @@
 .article-note {
   margin-top: 26px;
   padding: 18px 20px;
-  border-left: 4px solid #c5a1dc;
+  border-left: 4px solid var(--cm-purple-300);
   border-radius: 10px;
   background: #faf6fd;
   color: #786b82;
@@ -328,7 +328,7 @@
   height: 36px;
   border: 0;
   border-radius: 50%;
-  background: #f5edf8;
+  background: var(--cm-purple-100);
   color: #795d89;
   cursor: pointer;
   font-size: 25px;

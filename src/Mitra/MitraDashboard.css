@@ -38,7 +38,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  border: 1px solid #eee6f2;
+  border: 1px solid var(--cm-purple-100);
   border-radius: 10px;
   background: white;
   color: #76667f;
@@ -55,7 +55,7 @@
   align-items: center;
   justify-content: space-between;
   border-radius: 18px;
-  background: linear-gradient(110deg, #a77ac1, #8960a9);
+  background: var(--cm-gradient-deep);
   color: white;
 }
 
@@ -66,7 +66,7 @@
 }
 
 .mitra-welcome-label {
-  color: #f1def8;
+  color: var(--cm-purple-100);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 2px;
@@ -160,8 +160,8 @@
 }
 
 .mitra-stat-icon.purple {
-  background: #f1e6f8;
-  color: #9365b1;
+  background: var(--cm-purple-100);
+  color: var(--cm-purple-600);
 }
 
 .mitra-stat-icon.pink {
@@ -233,7 +233,7 @@
 }
 
 .mitra-panel-header > a {
-  color: #9166ad;
+  color: var(--cm-purple-600);
   text-decoration: none;
   font-size: 10px;
   font-weight: 700;
@@ -261,7 +261,7 @@
   place-items: center;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #f1e7f7;
+  background: var(--cm-purple-100);
   color: #875da4;
   font-size: 10px;
   font-weight: 800;
@@ -314,7 +314,7 @@
 }
 
 .mitra-calendar-icon {
-  color: #956bb0;
+  color: var(--cm-purple-600);
   font-size: 20px;
 }
 
@@ -335,7 +335,7 @@
   justify-content: center;
   flex-shrink: 0;
   border-radius: 9px;
-  background: #f4eafa;
+  background: var(--cm-purple-100);
   color: #875da4;
 }
 
@@ -360,7 +360,7 @@
   margin-top: 12px;
   padding-top: 14px;
   border-top: 1px solid #f2edf4;
-  color: #9166ad;
+  color: var(--cm-purple-600);
   text-align: center;
   text-decoration: none;
   font-size: 10px;

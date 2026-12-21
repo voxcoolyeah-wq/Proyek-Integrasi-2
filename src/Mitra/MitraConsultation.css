@@ -4,7 +4,7 @@
   max-width: 1500px;
   margin: 0 auto;
   color: #392b43;
-  font-family: 'DM Sans', Arial, sans-serif;
+  font-family: var(--cm-font-body);
 }
 
 .mc-header {
@@ -39,7 +39,7 @@
   align-items: center;
   gap: 8px;
   padding: 11px 14px;
-  border: 1px solid #eee6f2;
+  border: 1px solid var(--cm-purple-100);
   border-radius: 10px;
   background: white;
   color: #8861a1;
@@ -82,8 +82,8 @@
 }
 
 .mc-stat-icon.purple {
-  background: #f1e6f8;
-  color: #9365b1;
+  background: var(--cm-purple-100);
+  color: var(--cm-purple-600);
 }
 
 .mc-stat-icon.orange {
@@ -199,9 +199,9 @@
 
 .mc-filter-button:hover,
 .mc-filter-button.active {
-  border-color: #a77ac1;
-  background: #f3eafa;
-  color: #8558a4;
+  border-color: var(--cm-purple-500);
+  background: var(--cm-purple-100);
+  color: var(--cm-purple-600);
 }
 
 .mc-table-wrapper {
@@ -249,7 +249,7 @@
   place-items: center;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #f1e7f7;
+  background: var(--cm-purple-100);
   color: #875da4;
   font-size: 10px;
   font-weight: 800;
@@ -324,10 +324,10 @@
 
 .mc-detail-button {
   padding: 7px 12px;
-  border: 1px solid #e8dcf0;
+  border: 1px solid var(--cm-purple-200);
   border-radius: 7px;
   background: #faf6fc;
-  color: #895eaa;
+  color: var(--cm-purple-600);
   font-family: inherit;
   font-size: 10px;
   font-weight: 700;
@@ -335,7 +335,7 @@
 }
 
 .mc-detail-button:hover {
-  background: #f1e6f8;
+  background: var(--cm-purple-100);
 }
 
 .mc-empty {
@@ -386,7 +386,7 @@
 }
 
 .mc-modal-header span {
-  color: #9b70b6;
+  color: var(--cm-purple-500);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 1.5px;
@@ -403,7 +403,7 @@
   height: 32px;
   border: none;
   border-radius: 50%;
-  background: #f5eff8;
+  background: var(--cm-purple-100);
   color: #87609f;
   font-size: 21px;
   cursor: pointer;
@@ -480,7 +480,7 @@
 .mc-accept-button,
 .mc-complete-button {
   flex: 1;
-  background: #9569b2;
+  background: var(--cm-purple-600);
   color: white;
 }
 
@@ -495,7 +495,7 @@
 
 .mc-accept-button:hover,
 .mc-complete-button:hover {
-  background: #80549e;
+  background: var(--cm-purple-600);
 }
 
 @media (max-width: 1000px) {
