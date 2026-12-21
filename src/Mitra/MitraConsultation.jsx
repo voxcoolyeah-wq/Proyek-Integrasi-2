@@ -9,69 +9,6 @@ import {
   updateConsultationStatus,
 } from '../utils/calmmindData'
 
-const initialConsultations = [
-  {
-    id: 'KNS001',
-    initials: 'AN',
-    name: 'Alya Nuraini',
-    email: 'alya@email.com',
-    topic: 'Konsultasi Kecemasan',
-    date: '12 November 2026',
-    time: '10.00 WIB',
-    method: 'Online',
-    status: 'Menunggu',
-    note: 'Saya sering merasa cemas ketika menghadapi tugas kuliah.',
-  },
-  {
-    id: 'KNS002',
-    initials: 'RF',
-    name: 'Rizky Firmansyah',
-    email: 'rizky@email.com',
-    topic: 'Pengembangan Diri',
-    date: '12 November 2026',
-    time: '13.00 WIB',
-    method: 'Online',
-    status: 'Dikonfirmasi',
-    note: 'Ingin berdiskusi mengenai kepercayaan diri.',
-  },
-  {
-    id: 'KNS003',
-    initials: 'DS',
-    name: 'Dinda Safitri',
-    email: 'dinda@email.com',
-    topic: 'Stres Akademik',
-    date: '13 November 2026',
-    time: '09.00 WIB',
-    method: 'Online',
-    status: 'Menunggu',
-    note: 'Mengalami tekanan karena tugas dan kegiatan organisasi.',
-  },
-  {
-    id: 'KNS004',
-    initials: 'MP',
-    name: 'Maya Putri',
-    email: 'maya@email.com',
-    topic: 'Manajemen Emosi',
-    date: '10 November 2026',
-    time: '15.00 WIB',
-    method: 'Online',
-    status: 'Selesai',
-    note: 'Ingin belajar mengelola emosi sehari-hari.',
-  },
-  {
-    id: 'KNS005',
-    initials: 'BA',
-    name: 'Bima Aditya',
-    email: 'bima@email.com',
-    topic: 'Konsultasi Kecemasan',
-    date: '11 November 2026',
-    time: '11.00 WIB',
-    method: 'Online',
-    status: 'Ditolak',
-    note: 'Meminta jadwal konsultasi di luar waktu layanan.',
-  },
-]
-
 const statusOptions = [
   'Semua',
   'Menunggu',
@@ -88,27 +25,10 @@ function MitraConsultation() {
     getConsultationsForMitra(mitraEmail)
   )
 
-  // Data contoh milik halaman Mitra.
-  const [demoConsultations, setDemoConsultations] = useState(() => {
-    try {
-      const saved = localStorage.getItem('calmmindMitraConsultations')
-      return saved ? JSON.parse(saved) : initialConsultations
-    } catch {
-      return initialConsultations
-    }
-  })
-
   const [activeFilter, setActiveFilter] = useState('Semua')
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState(null)
   const [chatConsultation, setChatConsultation] = useState(null)
-
-  useEffect(() => {
-    localStorage.setItem(
-      'calmmindMitraConsultations',
-      JSON.stringify(demoConsultations)
-    )
-  }, [demoConsultations])
 
   useEffect(() => {
     const syncBookings = () =>
@@ -118,10 +38,8 @@ function MitraConsultation() {
     return () => window.removeEventListener('storage', syncBookings)
   }, [mitraEmail])
 
-  const consultations = useMemo(
-    () => [...userBookings, ...demoConsultations],
-    [userBookings, demoConsultations]
-  )
+  // Semua pengajuan konsultasi untuk mitra ini, dari database.
+  const consultations = userBookings
 
   const filteredConsultations = useMemo(() => {
     return consultations.filter((item) => {
@@ -148,17 +66,9 @@ function MitraConsultation() {
   }
 
   const updateStatus = (id, status) => {
-    if (userBookings.some((item) => item.id === id)) {
-      // Simpan ke data bersama agar status terlihat di riwayat User.
-      updateConsultationStatus(id, status)
-      setUserBookings(getConsultationsForMitra(mitraEmail))
-    } else {
-      setDemoConsultations((previous) =>
-        previous.map((item) =>
-          item.id === id ? { ...item, status } : item
-        )
-      )
-    }
+    // Simpan ke database agar status terlihat di riwayat User.
+    updateConsultationStatus(id, status)
+    setUserBookings(getConsultationsForMitra(mitraEmail))
 
     setSelected((previous) =>
       previous?.id === id ? { ...previous, status } : previous

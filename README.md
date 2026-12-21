@@ -1,16 +1,206 @@
-# React + Vite
+# CalmMind
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Website kesehatan mental untuk generasi muda. Frontend dibuat dengan **React + Vite**,
+backend berupa **REST API PHP** dengan database **MySQL**, dan keduanya dijalankan di komputer
+sendiri memakai **XAMPP**.
 
-Currently, two official plugins are available:
+```
+Browser (React, http://localhost:5173)
+        │  fetch JSON + token login
+        ▼
+REST API PHP  (C:\xampp\htdocs\calmmind-api  →  http://localhost/calmmind-api)
+        │  PDO
+        ▼
+MySQL XAMPP   (database "calmmind")
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## Panduan instalasi di Windows (langkah demi langkah)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### 1. Siapkan aplikasi yang dibutuhkan
 
-## Expanding the Oxlint configuration
+1. **XAMPP** – unduh dari <https://www.apachefriends.org>, pilih versi Windows, lalu instal
+   dengan pilihan bawaan (folder `C:\xampp`). Pastikan komponen **Apache**, **MySQL**,
+   **PHP**, dan **phpMyAdmin** ikut tercentang.
+2. **Node.js** versi LTS – unduh dari <https://nodejs.org>, instal dengan pilihan bawaan.
+3. Kode proyek ini (misalnya hasil `git clone` atau unduh ZIP dari GitHub lalu ekstrak).
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+### 2. Nyalakan Apache dan MySQL
+
+1. Buka **XAMPP Control Panel** (cari "XAMPP" di menu Start).
+2. Klik **Start** pada baris **Apache** dan baris **MySQL**.
+3. Tunggu sampai keduanya berwarna hijau.
+
+> Jika Apache gagal menyala karena port 80 dipakai aplikasi lain, lihat bagian
+> [Masalah yang sering terjadi](#masalah-yang-sering-terjadi).
+
+### 3. Salin backend ke folder XAMPP
+
+1. Buka folder proyek, lalu salin (copy) folder **`backend`**.
+2. Tempel (paste) ke **`C:\xampp\htdocs\`**.
+3. Ganti nama folder hasil salinan menjadi **`calmmind-api`**.
+
+   Hasil akhirnya harus seperti ini:
+
+   ```
+   C:\xampp\htdocs\calmmind-api\index.php
+   C:\xampp\htdocs\calmmind-api\.htaccess
+   C:\xampp\htdocs\calmmind-api\config.php
+   C:\xampp\htdocs\calmmind-api\lib\...
+   C:\xampp\htdocs\calmmind-api\database\calmmind.sql
+   ```
+
+> Setiap kali isi folder `backend` di proyek berubah, salin ulang ke `htdocs`.
+> Cara lain (opsional, supaya tidak perlu salin ulang): buka **Command Prompt sebagai
+> Administrator** lalu jalankan
+> `mklink /J C:\xampp\htdocs\calmmind-api "D:\lokasi\proyek\backend"`
+> (ganti `D:\lokasi\proyek` dengan lokasi folder proyekmu, dan hapus dulu folder
+> `calmmind-api` hasil salinan bila sudah ada).
+
+### 4. Buat database lewat phpMyAdmin
+
+1. Buka browser ke <http://localhost/phpmyadmin>.
+2. Klik tab **Import** di bagian atas.
+3. Klik **Choose File / Pilih File**, lalu pilih file
+   **`backend\database\calmmind.sql`** dari folder proyek.
+4. Gulir ke bawah, klik **Import** (atau **Go**).
+5. Setelah berhasil, database **`calmmind`** muncul di daftar kiri, berisi tabel
+   `users`, `counselors`, `consultations`, dan lainnya.
+
+> Mengimpor ulang file ini akan **menghapus semua data lama** dan mengembalikan data awal.
+> Lakukan ini kapan pun kamu ingin mengulang dari awal.
+
+### 5. Cek API sudah berjalan
+
+Buka <http://localhost/calmmind-api> di browser. Bila berhasil akan tampil:
+
+```json
+{"ok":true,"message":"API CalmMind berjalan dan terhubung ke database.","tables":17}
+```
+
+### 6. Jalankan frontend React
+
+1. Di folder proyek, salin file **`.env.example`** lalu beri nama **`.env`**.
+   Isinya sudah benar untuk XAMPP bawaan:
+
+   ```
+   VITE_API_URL=http://localhost/calmmind-api
+   ```
+
+2. Buka **Command Prompt** atau terminal VS Code di folder proyek, lalu jalankan:
+
+   ```bash
+   npm install
+   npm run dev
+   ```
+
+3. Buka <http://localhost:5173> di browser.
+
+Selesai. Semua data (akun, konsultasi, jadwal, chat, langganan, artikel, mood, dan lainnya)
+sekarang tersimpan di database MySQL, bukan lagi di browser.
+
+---
+
+## Akun demo
+
+| Peran | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@calmmind.com` | `Admin123!` |
+| User | `budi@calmmind.com` | `User123!` |
+| User lain | `alya@example.com`, `rizky@example.com`, `maya@example.com`, `bima@example.com` | `User123!` |
+| Mitra (psikolog) | `nadia@calmmind.com` | `Mitra123!` |
+| Mitra lain | `raka@calmmind.com`, `anisa@calmmind.com`, `dimas@calmmind.com` | `Mitra123!` |
+
+Akun `dinda@example.com` sengaja berstatus **Nonaktif** sehingga tidak bisa masuk.
+
+Catatan:
+
+- Pengguna yang ditambahkan Admin dari **Manajemen Pengguna** mendapat password awal `User123!`.
+- Konselor yang ditambahkan Admin dari **Manajemen Konselor** otomatis dibuatkan akun Mitra
+  dengan password awal `Mitra123!`.
+- XAMPP tidak bisa mengirim email, jadi kode **Lupa Password** ditampilkan di layar (mode demo).
+  Matikan dengan mengubah `'show_reset_code' => false` di `config.php`.
+
+---
+
+## Masalah yang sering terjadi
+
+| Gejala | Penyebab dan solusi |
+| --- | --- |
+| Halaman menampilkan **"Data belum bisa dimuat"** | Apache atau MySQL belum **Start** di XAMPP Control Panel, atau folder `calmmind-api` belum ada di `htdocs`. Cek <http://localhost/calmmind-api>. |
+| <http://localhost/calmmind-api> menampilkan **"Tidak bisa terhubung ke database"** | MySQL belum menyala, atau `calmmind.sql` belum diimpor (langkah 4). |
+| Apache tidak mau menyala (port 80 dipakai) | Di XAMPP klik **Config** pada Apache → `httpd.conf`, ganti `Listen 80` menjadi `Listen 8080`, simpan, lalu Start lagi. Ubah `.env` menjadi `VITE_API_URL=http://localhost:8080/calmmind-api` dan jalankan ulang `npm run dev`. |
+| MySQL tidak mau menyala (port 3306 dipakai) | Matikan MySQL lain yang terpasang, atau ganti port MySQL di XAMPP lalu sesuaikan `db_port` di `config.php`. |
+| Login gagal dengan pesan **"Alamat API tidak ditemukan"** atau error 404 | `.htaccess` tidak terbaca. Pastikan file `.htaccess` ikut tersalin (file ini tersembunyi di beberapa pengaturan Windows). Sebagai jalan pintas, ubah `.env` menjadi `VITE_API_URL=http://localhost/calmmind-api/index.php`. |
+| Browser menampilkan error **CORS** | Frontend dibuka dari alamat selain `localhost:5173`. Tambahkan alamat itu ke `allowed_origins` di `config.php`. |
+| Password MySQL root tidak kosong | Isi `db_pass` di `config.php` dengan password MySQL-mu. |
+| Perubahan `.env` tidak berpengaruh | Hentikan `npm run dev` (Ctrl + C) lalu jalankan lagi. |
+
+---
+
+## Struktur proyek
+
+```
+backend/                  ← disalin ke C:\xampp\htdocs\calmmind-api
+  index.php               router REST API
+  config.php              pengaturan database, CORS, dan mode demo
+  .htaccess               mengarahkan semua alamat ke index.php
+  lib/core.php            koneksi PDO, JSON, CORS, token login
+  lib/auth.php            daftar, masuk, keluar, profil, lupa password
+  lib/resources.php       tabel & aturan akses setiap data (CRUD)
+  database/calmmind.sql   skema tabel + data awal
+src/
+  api/client.js           fetch ke API (memakai VITE_API_URL)
+  api/store.js            data di memori yang tersambung ke API
+  components/DataGate.jsx memuat data sebelum halaman tampil
+  pages/, User/, Mitra/, admin/   halaman User, Mitra, dan Admin
+  utils/                  logika konsultasi, jadwal, langganan
+```
+
+### Cara frontend memakai API
+
+Saat aplikasi dibuka atau setelah login, `src/api/store.js` mengambil semua data yang boleh
+dilihat pengguna lewat `GET /bootstrap`. Halaman membaca data dengan `getList('nama')`.
+Saat halaman menyimpan, perubahan langsung tampil lalu dikirim ke API
+(`POST` data baru, `PUT` data berubah, `DELETE` data dihapus). Jika server menolak,
+pesan error muncul di pojok kanan bawah dan data dimuat ulang dari server.
+Konsultasi dan chat diperbarui otomatis setiap 5 detik sehingga User dan Mitra saling
+melihat perubahan.
+
+### Daftar endpoint
+
+Semua alamat diawali `http://localhost/calmmind-api`. Endpoint yang butuh login memakai
+header `Authorization: Bearer <token>` dari hasil login.
+
+| Metode | Alamat | Keterangan |
+| --- | --- | --- |
+| GET | `/` | Cek API dan koneksi database |
+| POST | `/auth/register` | Daftar akun User atau Mitra (`name`, `email`, `password`, `role`) |
+| POST | `/auth/login` | Masuk, menghasilkan `token` |
+| POST | `/auth/logout` | Keluar (token dihapus) |
+| GET / PUT | `/auth/me` | Lihat / ubah profil akun yang login |
+| POST | `/auth/forgot-password` | Buat kode verifikasi 6 angka |
+| POST | `/auth/verify-code` | Cek kode, menghasilkan `resetToken` |
+| POST | `/auth/reset-password` | Simpan password baru |
+| GET | `/bootstrap` | Semua data yang boleh dilihat pengguna (`?only=consultations,chats` untuk sebagian) |
+| GET / PUT | `/bookmarks` | Artikel yang disimpan pengguna |
+| GET, POST | `/{data}` | Daftar / tambah data |
+| GET, PUT, DELETE | `/{data}/{id}` | Lihat / ubah / hapus satu data |
+
+`{data}` dapat berupa: `users` (Admin), `partners` (konselor), `consultations`, `schedules`
+(jadwal Mitra), `chats`, `articles`, `plans`, `services` (layanan Konsultasi Khusus),
+`subscriptions`, `moodEntries`, `selfAssessments`, `communityPosts`, `communityReports`.
+
+Aturan akses dijaga di server, misalnya User hanya melihat konsultasinya sendiri, Mitra
+hanya melihat konsultasi untuknya dan hanya bisa mengubah statusnya, harga langganan
+selalu diambil dari tabel `plans`, dan satu jam konsultasi tidak bisa dipesan dua kali.
+
+---
+
+## Perintah lain
+
+```bash
+npm run build   # membuat versi produksi di folder dist/
+npm run lint    # memeriksa kode dengan oxlint
+```

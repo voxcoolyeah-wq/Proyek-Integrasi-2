@@ -3,49 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import MitraLayout from './MitraLayout'
 import './MitraSchedule.css'
 import { getMissingConfirmedSessions } from '../utils/calmmindData'
-
-const initialSchedules = [
-  {
-    id: 1,
-    title: 'Konsultasi Alya Nuraini',
-    date: '2026-11-12',
-    start: '10:00',
-    end: '11:00',
-    type: 'Konsultasi',
-    status: 'Terjadwal',
-    note: 'Konsultasi kecemasan',
-  },
-  {
-    id: 2,
-    title: 'Konsultasi Rizky Firmansyah',
-    date: '2026-11-12',
-    start: '13:00',
-    end: '14:00',
-    type: 'Konsultasi',
-    status: 'Terjadwal',
-    note: 'Pengembangan diri',
-  },
-  {
-    id: 3,
-    title: 'Konsultasi Dinda Safitri',
-    date: '2026-11-13',
-    start: '09:00',
-    end: '10:00',
-    type: 'Konsultasi',
-    status: 'Terjadwal',
-    note: 'Stres akademik',
-  },
-  {
-    id: 4,
-    title: 'Waktu tersedia',
-    date: '2026-11-14',
-    start: '10:00',
-    end: '12:00',
-    type: 'Ketersediaan',
-    status: 'Tersedia',
-    note: 'Slot konsultasi terbuka',
-  },
-]
+import { getList, saveList } from '../api/store'
 
 const emptyForm = {
   title: '',
@@ -70,13 +28,7 @@ function MitraSchedule() {
   const mitraEmail = (localStorage.getItem('calmmindUserEmail') || '').toLowerCase()
 
   const [schedules, setSchedules] = useState(() => {
-    let saved = initialSchedules
-    try {
-      const stored = localStorage.getItem('calmmindMitraSchedules')
-      saved = stored ? JSON.parse(stored) : initialSchedules
-    } catch {
-      saved = initialSchedules
-    }
+    const saved = getList('schedules')
 
     // Konsultasi User yang sudah dikonfirmasi otomatis masuk ke jadwal.
     return [...saved, ...getMissingConfirmedSessions(mitraEmail, saved)]
@@ -94,11 +46,9 @@ function MitraSchedule() {
   const [form, setForm] = useState(emptyForm)
   const [error, setError] = useState('')
 
+  // Setiap perubahan jadwal dikirim ke database.
   useEffect(() => {
-    localStorage.setItem(
-      'calmmindMitraSchedules',
-      JSON.stringify(schedules)
-    )
+    saveList('schedules', schedules)
   }, [schedules])
 
   const today = new Date().toLocaleDateString('en-CA')

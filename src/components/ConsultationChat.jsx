@@ -12,7 +12,7 @@ const formatTime = (iso) =>
   })
 
 // Ruang chat sederhana antara User dan Mitra untuk satu sesi konsultasi.
-// Pesan disimpan di localStorage dan ikut diperbarui saat tab lain menulis.
+// Pesan disimpan di database dan diperbarui otomatis setiap beberapa detik.
 function ConsultationChat({ consultation, role, senderName, partnerName, onClose }) {
   const [messages, setMessages] = useState(() => getChatMessages(consultation.id))
   const [text, setText] = useState('')

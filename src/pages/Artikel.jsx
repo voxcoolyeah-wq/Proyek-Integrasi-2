@@ -1,61 +1,7 @@
 import { useMemo, useState } from 'react'
 import UserLayout from '../User/UserLayout'
 import './Artikel.css'
-
-const demoArticles = [
-  {
-    id: 'DEMO001',
-    title: 'Mengenal Kesehatan Mental dan Pentingnya Menjaganya',
-    category: 'Kesehatan Mental',
-    author: 'Tim Edukasi CalmMind',
-    date: '2026-11-01',
-    excerpt: 'Memahami kesehatan mental merupakan langkah awal untuk mengenali kebutuhan diri dan menjaga kesejahteraan emosional.',
-    content: `Kesehatan mental merupakan bagian penting dari kesejahteraan seseorang. Kesehatan mental berkaitan dengan cara kita berpikir, merasakan, mengambil keputusan, menghadapi tekanan, dan menjalin hubungan dengan orang lain.
-
-Menjaga kesehatan mental dapat dimulai dari langkah sederhana, seperti mengenali emosi, menjaga pola istirahat, melakukan aktivitas yang disukai, membangun hubungan yang suportif, serta mencari bantuan ketika diperlukan.
-
-Setiap orang memiliki pengalaman yang berbeda. Karena itu, hindari membandingkan perjalanan diri sendiri dengan orang lain. Berikan ruang bagi diri untuk beristirahat dan berkembang.`,
-  },
-  {
-    id: 'DEMO002',
-    title: 'Cara Mengelola Stres di Tengah Kesibukan Kuliah',
-    category: 'Manajemen Stres',
-    author: 'Tim Edukasi CalmMind',
-    date: '2026-11-03',
-    excerpt: 'Tugas, ujian, dan kegiatan organisasi dapat terasa berat. Kenali beberapa kebiasaan sederhana untuk membantu mengelola stres.',
-    content: `Kesibukan kuliah dapat menghadirkan berbagai tekanan, mulai dari tugas, ujian, kegiatan organisasi, hingga tuntutan pribadi. Stres merupakan respons yang dapat muncul ketika seseorang menghadapi situasi yang dirasa menantang.
-
-Cobalah membagi tugas besar menjadi beberapa langkah kecil. Susun prioritas yang realistis, sisihkan waktu istirahat, dan komunikasikan kebutuhanmu kepada orang yang dipercaya.
-
-Jika stres terasa terus-menerus atau mengganggu aktivitas sehari-hari, pertimbangkan untuk berbicara dengan tenaga profesional.`,
-  },
-  {
-    id: 'DEMO003',
-    title: 'Belajar Menerima Diri dan Membangun Kepercayaan Diri',
-    category: 'Pengembangan Diri',
-    author: 'Tim Edukasi CalmMind',
-    date: '2026-11-05',
-    excerpt: 'Penerimaan diri membantu kita memahami kelebihan dan kekurangan tanpa harus terus-menerus membandingkan diri.',
-    content: `Penerimaan diri adalah proses memahami diri secara lebih utuh, termasuk kelebihan, keterbatasan, dan pengalaman yang telah dilalui.
-
-Mulailah dengan berbicara kepada diri sendiri secara lebih ramah. Hargai kemajuan kecil, tetapkan tujuan yang realistis, dan ingat bahwa setiap orang memiliki proses perkembangan yang berbeda.
-
-Kepercayaan diri tidak harus muncul sekaligus. Ia dapat dibangun melalui pengalaman, latihan, dan dukungan yang sehat.`,
-  },
-  {
-    id: 'DEMO004',
-    title: 'Pentingnya Memiliki Lingkungan Pertemanan yang Suportif',
-    category: 'Relasi Sosial',
-    author: 'Tim Edukasi CalmMind',
-    date: '2026-11-07',
-    excerpt: 'Hubungan yang saling menghargai dan mendukung dapat menjadi salah satu sumber kekuatan ketika menghadapi masa sulit.',
-    content: `Lingkungan pertemanan yang suportif memberikan ruang bagi seseorang untuk didengar, dihargai, dan menjadi diri sendiri.
-
-Pertemanan yang sehat dibangun melalui komunikasi terbuka, rasa saling menghormati, batasan yang jelas, dan kepedulian dua arah.
-
-Kamu tidak harus menceritakan semua hal kepada setiap orang. Pilih orang yang kamu percaya dan tetap jaga batasan pribadi.`,
-  },
-]
+import { getList, saveBookmarks } from '../api/store'
 
 const formatDate = (value) => {
   if (!value) return 'Tanggal tidak tersedia'
@@ -69,34 +15,17 @@ const formatDate = (value) => {
 }
 
 function Artikel() {
-  const [articles, setArticles] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('calmmindAdminContent') || '[]')
-      if (!Array.isArray(saved)) return demoArticles
-
-      const published = saved.filter((item) => {
-        const status = String(item.status || '').toLowerCase()
-        return status === 'terbit' || status === 'published'
-      })
-
-      return published.length > 0 ? published : demoArticles
-    } catch {
-      return demoArticles
-    }
-  })
-
+  // Artikel berstatus Terbit dari database (dikelola Admin di Manajemen Konten).
+  const [articles] = useState(() =>
+    getList('articles').filter((item) => {
+      const status = String(item.status || '').toLowerCase()
+      return status === 'terbit' || status === 'published'
+    })
+  )
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('Semua')
   const [selectedArticle, setSelectedArticle] = useState(null)
-  const [bookmarks, setBookmarks] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('calmmindArticleBookmarks') || '[]')
-      return Array.isArray(saved) ? saved : []
-    } catch {
-      return []
-    }
-  })
-
+  const [bookmarks, setBookmarks] = useState(() => getList('bookmarks').map(String))
   const getTitle = (item) => item.title || item.judul || 'Artikel CalmMind'
   const getCategory = (item) => item.category || item.kategori || 'Umum'
   const getAuthor = (item) => item.author || item.penulis || 'Tim CalmMind'
@@ -128,7 +57,7 @@ function Artikel() {
       : [...bookmarks, id]
 
     setBookmarks(updated)
-    localStorage.setItem('calmmindArticleBookmarks', JSON.stringify(updated))
+    saveBookmarks(updated)
   }
 
   return (

@@ -1,10 +1,9 @@
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import UserLayout from '../User/UserLayout'
 import './Profile.css'
 import { validateEmail, validateName, validatePhone } from '../utils/validation'
-
-const STORAGE_KEY = 'calmmindUserProfile'
+import { getCurrentUser, updateProfile } from '../api/store'
 
 function getInitials(name) {
   return String(name || 'Pengguna')
@@ -16,45 +15,25 @@ function getInitials(name) {
 }
 
 function Profile() {
+  // Data profil diambil dari akun yang sedang login (tabel users).
   const [profile, setProfile] = useState(() => {
-    let savedProfile = {}
-
-    try {
-      savedProfile = JSON.parse(
-        localStorage.getItem(STORAGE_KEY) || '{}'
-      )
-    } catch {
-      savedProfile = {}
-    }
+    const user = getCurrentUser() || {}
 
     return {
-      name:
-        savedProfile.name ||
-        localStorage.getItem('calmmindUserName') ||
-        'Pengguna CalmMind',
-
-      email:
-        savedProfile.email ||
-        localStorage.getItem('calmmindUserEmail') ||
-        '',
-
-      phone: savedProfile.phone || '',
-      gender: savedProfile.gender || '',
-      birthDate: savedProfile.birthDate || '',
-      bio: savedProfile.bio || '',
-      photo: savedProfile.photo || '',
+      name: user.name || 'Pengguna CalmMind',
+      email: user.email || '',
+      phone: user.phone || '',
+      gender: user.gender || '',
+      birthDate: user.birthDate || '',
+      bio: user.bio || '',
+      photo: user.photo || '',
     }
   })
 
   const [notice, setNotice] = useState('')
   const [noticeType, setNoticeType] = useState('success')
 
-  useEffect(() => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(profile)
-    )
-  }, [profile])
+  const [saving, setSaving] = useState(false)
 
   const handleChange = (event) => {
     const { name, value } = event.target
@@ -105,7 +84,7 @@ function Profile() {
     reader.readAsDataURL(file)
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
 
     if (!profile.name.trim() || !profile.email.trim()) {
@@ -131,62 +110,19 @@ function Profile() {
       email: profile.email.trim(),
     }
 
-    const previousEmail = String(
-      localStorage.getItem('calmmindUserEmail') || profile.email
-    ).toLowerCase()
+    setSaving(true)
 
-    // Memperbarui akun demo
     try {
-      const accounts = JSON.parse(
-        localStorage.getItem('calmmindAccounts') || '[]'
-      )
-
-      if (Array.isArray(accounts)) {
-        const updatedAccounts = accounts.map((account) => {
-          const currentEmail = String(
-            account.email || ''
-          ).toLowerCase()
-
-          if (currentEmail === previousEmail) {
-            return {
-              ...account,
-              name: updatedProfile.name,
-              email: updatedProfile.email,
-              phone: updatedProfile.phone,
-              gender: updatedProfile.gender,
-            }
-          }
-
-          return account
-        })
-
-        localStorage.setItem(
-          'calmmindAccounts',
-          JSON.stringify(updatedAccounts)
-        )
-      }
-    } catch {
-      // Akun demo belum tersedia.
+      const user = await updateProfile(updatedProfile)
+      setProfile({ ...updatedProfile, email: user.email })
+      setNoticeType('success')
+      setNotice('Profil berhasil disimpan!')
+    } catch (saveError) {
+      setNoticeType('error')
+      setNotice(saveError.message)
+    } finally {
+      setSaving(false)
     }
-
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(updatedProfile)
-    )
-
-    localStorage.setItem(
-      'calmmindUserName',
-      updatedProfile.name
-    )
-
-    localStorage.setItem(
-      'calmmindUserEmail',
-      updatedProfile.email
-    )
-
-    setProfile(updatedProfile)
-    setNoticeType('success')
-    setNotice('Profil berhasil disimpan!')
   }
 
   const handleResetPhoto = () => {
@@ -450,8 +386,9 @@ function Profile() {
             <button
               type="submit"
               className="profile-save-button"
+              disabled={saving}
             >
-              Simpan Perubahan
+              {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
             </button>
           </div>
 

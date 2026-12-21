@@ -260,3 +260,51 @@ textarea:focus {
 .cm-btn-ghost:hover {
   background: var(--cm-purple-50);
 }
+
+/* =========================================
+   STATUS KONEKSI API
+========================================= */
+.cm-status-card code {
+  font-size: 12px;
+  color: var(--cm-purple-700);
+  word-break: break-all;
+}
+
+.cm-api-pulse {
+  animation: cm-api-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes cm-api-pulse {
+  50% {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+}
+
+.cm-api-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2000;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: min(420px, calc(100vw - 40px));
+  padding: 14px 16px;
+  border-radius: var(--cm-radius);
+  background: #fff4f6;
+  color: #a12c4b;
+  box-shadow: var(--cm-shadow-lg), inset 0 0 0 1px #f6cfd9;
+  font-family: var(--cm-font-body);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.cm-api-toast button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}

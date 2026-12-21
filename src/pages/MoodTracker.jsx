@@ -1,7 +1,8 @@
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import UserLayout from '../User/UserLayout'
 import './MoodTracker.css'
+import { getList, saveList } from '../api/store'
 
 const moodOptions = [
   { value: 'Senang', emoji: '😄', color: '#fff1c9' },
@@ -14,20 +15,8 @@ const moodOptions = [
 function MoodTracker() {
   const [selectedMood, setSelectedMood] = useState('')
   const [note, setNote] = useState('')
-  const [entries, setEntries] = useState([])
+  const [entries, setEntries] = useState(() => getList('moodEntries'))
   const [message, setMessage] = useState('')
-
-  useEffect(() => {
-    const savedEntries = localStorage.getItem('calmmindMoodEntries')
-
-    if (savedEntries) {
-      try {
-        setEntries(JSON.parse(savedEntries))
-      } catch {
-        setEntries([])
-      }
-    }
-  }, [])
 
   const today = new Date().toLocaleDateString('id-ID', {
     weekday: 'long',
@@ -54,10 +43,7 @@ function MoodTracker() {
     const updatedEntries = [newEntry, ...entries]
 
     setEntries(updatedEntries)
-    localStorage.setItem(
-      'calmmindMoodEntries',
-      JSON.stringify(updatedEntries)
-    )
+    saveList('moodEntries', updatedEntries)
 
     setSelectedMood('')
     setNote('')
@@ -74,10 +60,7 @@ function MoodTracker() {
     const updatedEntries = entries.filter((entry) => entry.id !== id)
 
     setEntries(updatedEntries)
-    localStorage.setItem(
-      'calmmindMoodEntries',
-      JSON.stringify(updatedEntries)
-    )
+    saveList('moodEntries', updatedEntries)
   }
 
   const getMoodEmoji = (mood) => {

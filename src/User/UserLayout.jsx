@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import './UserLayout.css'
 import CalmMindLogo from '../components/CalmMindLogo'
+import { logout } from '../api/store'
 
 function UserLayout({ children }) {
   const navigate = useNavigate()
@@ -25,10 +26,7 @@ function UserLayout({ children }) {
   }, [navigate])
 
   const handleLogout = () => {
-    localStorage.removeItem('calmmindUserLoggedIn')
-    localStorage.removeItem('calmmindUserRole')
-    localStorage.removeItem('calmmindUserEmail')
-    localStorage.removeItem('calmmindUserName')
+    logout()
     navigate('/login')
   }
 

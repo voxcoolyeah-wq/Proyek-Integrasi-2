@@ -3,11 +3,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import './AdminDashboard.css'
 import './AdminPartners.css'
-import { initialPartners } from '../utils/calmmindData'
 import { validateEmail, validateName, validatePhone } from '../utils/validation'
 import CalmMindLogo from '../components/CalmMindLogo'
+import { getList, logout, saveList } from '../api/store'
 
-const STORAGE_KEY = 'calmmindAdminPartners'
 
 const emptyForm = {
   name: '',
@@ -20,14 +19,8 @@ const emptyForm = {
 function AdminPartners() {
   const navigate = useNavigate()
 
-  const [partners, setPartners] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY)
-      return saved ? JSON.parse(saved) : initialPartners
-    } catch {
-      return initialPartners
-    }
-  })
+  const [partners, setPartners] = useState(() => getList('partners'))
+
 
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('Semua')
@@ -42,8 +35,9 @@ function AdminPartners() {
     }
   }, [navigate])
 
+  // Setiap perubahan dikirim ke database.
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(partners))
+    saveList('partners', partners)
   }, [partners])
 
   const filteredPartners = useMemo(() => {
@@ -154,7 +148,7 @@ function AdminPartners() {
   }
 
   function handleLogout() {
-    localStorage.removeItem('calmmindAdminLoggedIn')
+    logout()
     navigate('/login', { replace: true })
   }
 

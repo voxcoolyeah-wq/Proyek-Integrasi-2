@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import './AdminDashboard.css'
 import CalmMindLogo from '../components/CalmMindLogo'
+import { logout } from '../api/store'
 
 const stats = [
   {
@@ -72,7 +73,7 @@ function AdminDashboard() {
   }, [navigate])
 
   function handleLogout() {
-    localStorage.removeItem('calmmindAdminLoggedIn')
+    logout()
     navigate('/login', { replace: true })
   }
 

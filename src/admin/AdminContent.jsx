@@ -4,41 +4,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import './AdminDashboard.css'
 import './AdminContent.css'
 import CalmMindLogo from '../components/CalmMindLogo'
+import { getList, logout, saveList } from '../api/store'
 
-const STORAGE_KEY = 'calmmindAdminContent'
-
-const initialArticles = [
-  {
-    id: 1,
-    title: 'Mengenal Kesehatan Mental pada Generasi Muda',
-    category: 'Kesehatan Mental',
-    author: 'Tim CalmMind',
-    status: 'Terbit',
-    date: '2026-10-20',
-    content:
-      'Kesehatan mental merupakan bagian penting dari kesejahteraan seseorang. Mengenali emosi dan mencari dukungan ketika diperlukan merupakan langkah yang baik untuk menjaga kesehatan mental.'
-  },
-  {
-    id: 2,
-    title: 'Cara Mengelola Stres di Tengah Kesibukan',
-    category: 'Manajemen Stres',
-    author: 'Tim CalmMind',
-    status: 'Draft',
-    date: '2026-10-22',
-    content:
-      'Mengelola stres dapat dimulai dengan mengatur waktu, beristirahat secara cukup, melakukan aktivitas yang disukai, dan berbicara dengan orang tepercaya.'
-  },
-  {
-    id: 3,
-    title: 'Pentingnya Istirahat dan Tidur yang Cukup',
-    category: 'Gaya Hidup Sehat',
-    author: 'Tim CalmMind',
-    status: 'Terbit',
-    date: '2026-10-24',
-    content:
-      'Istirahat dan tidur yang cukup mendukung konsentrasi, suasana hati, dan aktivitas sehari-hari. Buat rutinitas tidur yang konsisten sesuai kebutuhan tubuh.'
-  }
-]
 
 const emptyForm = {
   title: '',
@@ -51,7 +18,7 @@ const emptyForm = {
 function AdminContent() {
   const navigate = useNavigate()
 
-  const [articles, setArticles] = useState([])
+  const [articles, setArticles] = useState(() => getList('articles'))
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState('Semua')
   const [showForm, setShowForm] = useState(false)
@@ -62,27 +29,12 @@ function AdminContent() {
   useEffect(() => {
     if (localStorage.getItem('calmmindAdminLoggedIn') !== 'true') {
       navigate('/login', { replace: true })
-      return
-    }
-
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY)
-
-      if (saved) {
-        setArticles(JSON.parse(saved))
-      } else {
-        setArticles(initialArticles)
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(initialArticles))
-      }
-    } catch {
-      setArticles(initialArticles)
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(initialArticles))
     }
   }, [navigate])
 
   function saveArticles(updatedArticles) {
     setArticles(updatedArticles)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedArticles))
+    saveList('articles', updatedArticles)
   }
 
   function openAddForm() {
@@ -156,7 +108,7 @@ function AdminContent() {
   }
 
   function handleLogout() {
-    localStorage.removeItem('calmmindAdminLoggedIn')
+    logout()
     navigate('/login', { replace: true })
   }
 

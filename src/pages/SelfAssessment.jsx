@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import UserLayout from '../User/UserLayout'
 import './SelfAssessment.css'
+import { getList, saveList } from '../api/store'
 
 const questions = [
   'Saya merasa kesulitan mengelola tekanan atau tuntutan aktivitas sehari-hari.',
@@ -62,15 +63,7 @@ function SelfAssessment() {
   const [currentQuestion, setCurrentQuestion] = useState(0)
   const [answers, setAnswers] = useState({})
   const [result, setResult] = useState(null)
-  const [history, setHistory] = useState(() => {
-    try {
-      return JSON.parse(
-        localStorage.getItem('calmmindSelfAssessments') || '[]'
-      )
-    } catch {
-      return []
-    }
-  })
+  const [history, setHistory] = useState(() => getList('selfAssessments'))
 
   const answeredCount = Object.keys(answers).length
   const progress = (answeredCount / questions.length) * 100
@@ -115,10 +108,7 @@ function SelfAssessment() {
 
     const updatedHistory = [newRecord, ...history].slice(0, 10)
 
-    localStorage.setItem(
-      'calmmindSelfAssessments',
-      JSON.stringify(updatedHistory)
-    )
+    saveList('selfAssessments', updatedHistory)
 
     setHistory(updatedHistory)
     setResult({

@@ -4,6 +4,7 @@ import './AdminDashboard.css'
 import '../styles/Premium.css'
 import { getAllConsultations } from '../utils/calmmindData'
 import CalmMindLogo from '../components/CalmMindLogo'
+import { logout } from '../api/store'
 import {
   formatRupiah,
   getPlans,
@@ -72,7 +73,7 @@ function AdminSubscriptions() {
   }
 
   function handleLogout() {
-    localStorage.removeItem('calmmindAdminLoggedIn')
+    logout()
     navigate('/login', { replace: true })
   }
 

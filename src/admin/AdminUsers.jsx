@@ -5,39 +5,8 @@ import './AdminDashboard.css'
 import './AdminUsers.css'
 import { validateEmail, validateName, validatePhone } from '../utils/validation'
 import CalmMindLogo from '../components/CalmMindLogo'
+import { getList, logout, saveList } from '../api/store'
 
-const STORAGE_KEY = 'calmmindAdminUsers'
-
-const initialUsers = [
-  {
-    id: 1,
-    name: 'Alya Putri',
-    email: 'alya@example.com',
-    phone: '081234567801',
-    status: 'Aktif',
-  },
-  {
-    id: 2,
-    name: 'Rizky Pratama',
-    email: 'rizky@example.com',
-    phone: '081234567802',
-    status: 'Aktif',
-  },
-  {
-    id: 3,
-    name: 'Nadia Safitri',
-    email: 'nadia@example.com',
-    phone: '081234567803',
-    status: 'Nonaktif',
-  },
-  {
-    id: 4,
-    name: 'Dimas Saputra',
-    email: 'dimas@example.com',
-    phone: '081234567804',
-    status: 'Aktif',
-  },
-]
 
 const emptyForm = {
   name: '',
@@ -49,14 +18,8 @@ const emptyForm = {
 function AdminUsers() {
   const navigate = useNavigate()
 
-  const [users, setUsers] = useState(() => {
-    try {
-      const savedUsers = localStorage.getItem(STORAGE_KEY)
-      return savedUsers ? JSON.parse(savedUsers) : initialUsers
-    } catch {
-      return initialUsers
-    }
-  })
+  const [users, setUsers] = useState(() => getList('users'))
+
 
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('Semua')
@@ -71,8 +34,9 @@ function AdminUsers() {
     }
   }, [navigate])
 
+  // Setiap perubahan dikirim ke database.
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(users))
+    saveList('users', users)
   }, [users])
 
   const filteredUsers = useMemo(() => {
@@ -180,7 +144,7 @@ function AdminUsers() {
   }
 
   function handleLogout() {
-    localStorage.removeItem('calmmindAdminLoggedIn')
+    logout()
     navigate('/login', { replace: true })
   }
 
