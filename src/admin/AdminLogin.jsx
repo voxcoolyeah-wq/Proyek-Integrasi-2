@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./AdminLogin.css";
+import { CalmMindMark } from '../components/CalmMindLogo'
 
 export default function AdminLogin() {
   const navigate = useNavigate();
@@ -31,7 +32,7 @@ export default function AdminLogin() {
     <main className="admin-login-page">
       <section className="admin-login-card">
         <div className="admin-login-brand">
-          <div className="admin-login-logo">C</div>
+          <CalmMindMark size={48} />
           <div>
             <h1>CalmMind</h1>
             <p>Admin Management System</p>

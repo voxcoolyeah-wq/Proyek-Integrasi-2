@@ -6,6 +6,7 @@ import {
   addAdminUserFromAccount,
   addPartnerFromAccount,
 } from '../utils/calmmindData'
+import CalmMindLogo from '../components/CalmMindLogo'
 import {
   passwordStrength,
   validateEmail,
@@ -103,9 +104,8 @@ function Register() {
 
       <div className="auth-container">
         <div className="auth-left register-left">
-          <Link to="/" className="auth-brand">
-            <span className="auth-brand-icon">✦</span>
-            <span>CalmMind</span>
+          <Link to="/" className="auth-brand" aria-label="CalmMind beranda">
+            <CalmMindLogo size={42} tone="light" />
           </Link>
 
           <div className="auth-left-content">
@@ -147,9 +147,8 @@ function Register() {
         <div className="auth-right register-right">
           <div className="auth-form-wrapper">
             <div className="auth-mobile-brand">
-              <Link to="/" className="auth-brand">
-                <span className="auth-brand-icon">✦</span>
-                <span>CalmMind</span>
+              <Link to="/" className="auth-brand" aria-label="CalmMind beranda">
+                <CalmMindLogo size={40} />
               </Link>
             </div>
 

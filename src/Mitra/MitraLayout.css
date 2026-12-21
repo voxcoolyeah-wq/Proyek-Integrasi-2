@@ -32,20 +32,6 @@
   text-decoration: none;
 }
 
-.mitra-brand-icon {
-  width: 42px;
-  height: 42px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  background: var(--cm-gradient);
-  color: #fff;
-  font-family: var(--cm-font-heading);
-  font-size: 21px;
-  font-weight: 800;
-  box-shadow: 0 8px 18px rgba(140, 95, 174, 0.3);
-}
 
 .mitra-sidebar-label {
   margin: 0 10px 12px;
@@ -106,23 +92,8 @@
   transform: translateY(-50%);
 }
 
-.mitra-brand-text strong,
-.mitra-brand-text small {
-  display: block;
-}
 
-.mitra-brand-text strong {
-  font-family: var(--cm-font-heading);
-  font-size: 19px;
-  font-weight: 800;
-}
 
-.mitra-brand-text small {
-  margin-top: 3px;
-  color: var(--cm-text-muted);
-  font-size: 11px;
-  font-weight: 500;
-}
 
 .mitra-sidebar-bottom {
   margin-top: auto;

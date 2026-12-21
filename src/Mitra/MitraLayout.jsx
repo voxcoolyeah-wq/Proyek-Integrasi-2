@@ -2,6 +2,7 @@
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import './MitraLayout.css'
+import CalmMindLogo from '../components/CalmMindLogo'
 
 function MitraLayout({ children }) {
   const navigate = useNavigate()
@@ -31,12 +32,8 @@ function MitraLayout({ children }) {
   return (
     <div className="mitra-shell">
       <aside className="mitra-sidebar">
-        <Link to="/" className="mitra-brand">
-          <span className="mitra-brand-icon">C</span>
-          <span className="mitra-brand-text">
-            <strong>CalmMind</strong>
-            <small>Portal Mitra</small>
-          </span>
+        <Link to="/" className="mitra-brand" aria-label="CalmMind Portal Mitra">
+          <CalmMindLogo size={40} subtitle="Portal Mitra" />
         </Link>
 
         <div className="mitra-sidebar-label">MENU MITRA</div>

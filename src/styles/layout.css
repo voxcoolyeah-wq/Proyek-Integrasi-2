@@ -1,0 +1,378 @@
+/* =====================================
+   CALMMIND - TATA LETAK BERSAMA
+   Dimuat paling akhir (lihat App.jsx) supaya kerangka
+   halaman User, Mitra, dan Admin punya ukuran, jarak,
+   dan perilaku responsif yang sama. Warna tetap dari theme.css.
+===================================== */
+
+:root {
+  --cm-content-width: 1240px;
+  --cm-page-pad-x: 36px;
+  --cm-page-pad-y: 32px;
+  --cm-section-gap: 28px;
+}
+
+/* -------------------------------------
+   1. KERANGKA APLIKASI (sidebar + isi)
+------------------------------------- */
+
+.user-sidebar,
+.mitra-sidebar,
+.admin-sidebar {
+  box-sizing: border-box;
+  padding: 24px 16px 18px;
+  background: var(--cm-surface);
+  box-shadow: 1px 0 0 var(--cm-border);
+  border-right: none;
+  z-index: 30;
+}
+
+.user-brand,
+.mitra-brand,
+.admin-brand {
+  padding: 2px 10px 22px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--cm-border);
+  text-decoration: none;
+}
+
+.user-menu-label,
+.mitra-sidebar-label,
+.admin-menu-label {
+  margin: 0 12px 10px;
+  color: #a99db5;
+  font-size: 10.5px;
+  letter-spacing: 1.4px;
+}
+
+.user-navigation,
+.mitra-nav,
+.admin-nav {
+  gap: 4px;
+}
+
+.user-nav-link,
+.mitra-nav-link,
+.admin-nav-link {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 13.5px;
+}
+
+.user-nav-link.active,
+.mitra-nav-link.active,
+.admin-nav-link.active {
+  background: linear-gradient(90deg, var(--cm-purple-100), var(--cm-purple-50));
+  box-shadow: inset 0 0 0 1px var(--cm-purple-100);
+}
+
+.user-nav-icon,
+.mitra-nav-link > span,
+.admin-nav-link > span {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 9px;
+  font-size: 15px;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.user-nav-link.active .user-nav-icon,
+.mitra-nav-link.active > span,
+.admin-nav-link.active > span {
+  background: var(--cm-surface);
+  color: var(--cm-purple-600);
+  box-shadow: var(--cm-shadow-sm);
+}
+
+/* Isi halaman: lebar maksimum sama dan selalu di tengah */
+.user-main,
+.mitra-main,
+.admin-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.user-page-content,
+.mitra-main,
+.admin-main {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--cm-content-width);
+  margin-inline: auto;
+  padding: var(--cm-page-pad-y) var(--cm-page-pad-x) 48px;
+}
+
+/* Bilah atas halaman User */
+.user-topbar {
+  min-height: 72px;
+  padding: 14px var(--cm-page-pad-x);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: saturate(1.4) blur(14px);
+}
+
+.user-topbar > div:first-child,
+.user-topbar > .user-account {
+  max-width: none;
+}
+
+/* Isi halaman di dalam layout tidak perlu lebar tambahan sendiri */
+.mitra-dashboard,
+.ms-page,
+.mp-page,
+.mc-page,
+.mood-page,
+.pm-page {
+  max-width: none;
+}
+
+/* Judul halaman yang konsisten di Admin */
+.admin-topbar {
+  margin-bottom: var(--cm-section-gap);
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--cm-border);
+}
+
+.admin-topbar h1 {
+  font-size: 28px;
+  color: var(--cm-purple-800);
+}
+
+/* Halaman User: kepala Dashboard tidak mengulang profil yang
+   sudah tampil di bilah atas */
+.dashboard-topbar .dashboard-profile {
+  display: none;
+}
+
+/* -------------------------------------
+   2. GRID KARTU YANG LEBIH RAPI
+------------------------------------- */
+
+/* Daftar konselor dan artikel: kolom otomatis sesuai lebar layar */
+.counselor-grid,
+.article-grid {
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+}
+
+/* -------------------------------------
+   3. TABLET (sidebar lebih ramping)
+------------------------------------- */
+
+@media (max-width: 1100px) {
+  :root {
+    --cm-page-pad-x: 26px;
+    --cm-page-pad-y: 26px;
+  }
+
+  .user-sidebar,
+  .mitra-sidebar,
+  .admin-sidebar {
+    width: 228px;
+    min-width: 228px;
+  }
+}
+
+/* -------------------------------------
+   4. HP & TABLET KECIL
+   Sidebar berubah jadi bilah atas yang menempel,
+   menu bisa digeser ke samping.
+------------------------------------- */
+
+@media (max-width: 860px) {
+  :root {
+    --cm-page-pad-x: 16px;
+    --cm-page-pad-y: 20px;
+    --cm-section-gap: 20px;
+  }
+
+  .user-layout,
+  .mitra-shell,
+  .admin-shell {
+    display: block;
+  }
+
+  .user-sidebar,
+  .mitra-sidebar,
+  .admin-sidebar {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    padding: 10px 14px 0;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'brand bottom'
+      'nav nav';
+    align-items: center;
+    column-gap: 12px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: saturate(1.4) blur(14px);
+    box-shadow: 0 1px 0 var(--cm-border);
+    border-bottom: none;
+  }
+
+  .user-brand,
+  .mitra-brand,
+  .admin-brand {
+    grid-area: brand;
+    margin: 0;
+    padding: 2px 0 10px;
+    border-bottom: none;
+    min-width: 0;
+  }
+
+  .user-brand .cm-logo-mark,
+  .mitra-brand .cm-logo-mark,
+  .admin-brand .cm-logo-mark {
+    width: 34px;
+    height: 34px;
+  }
+
+  .user-brand .cm-logo-word,
+  .mitra-brand .cm-logo-word,
+  .admin-brand .cm-logo-word {
+    font-size: 17px;
+  }
+
+  .user-brand .cm-logo-subtitle,
+  .mitra-brand .cm-logo-subtitle,
+  .admin-brand .cm-logo-subtitle {
+    font-size: 10px;
+  }
+
+  .user-menu-label,
+  .mitra-sidebar-label,
+  .admin-menu-label,
+  .user-help-card,
+  .mitra-profile-mini,
+  .admin-profile {
+    display: none;
+  }
+
+  .user-navigation,
+  .mitra-nav,
+  .admin-nav {
+    grid-area: nav;
+    display: flex;
+    flex-direction: row;
+    gap: 6px;
+    margin: 0 -14px;
+    padding: 4px 14px 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+  }
+
+  .user-navigation::-webkit-scrollbar,
+  .mitra-nav::-webkit-scrollbar,
+  .admin-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .user-nav-link,
+  .mitra-nav-link,
+  .admin-nav-link {
+    flex: 0 0 auto;
+    min-width: max-content;
+    min-height: 36px;
+    padding: 0 14px 0 6px;
+    gap: 6px;
+    border: 1px solid var(--cm-border);
+    border-radius: 999px;
+    background: var(--cm-surface);
+    font-size: 12.5px;
+    scroll-snap-align: start;
+  }
+
+  .user-nav-link.active,
+  .mitra-nav-link.active,
+  .admin-nav-link.active {
+    border-color: transparent;
+    background: var(--cm-gradient);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(140, 95, 174, 0.28);
+  }
+
+  .user-nav-link.active::before,
+  .mitra-nav-link.active::before,
+  .admin-nav-link.active::before {
+    display: none;
+  }
+
+  .user-nav-icon,
+  .mitra-nav-link > span,
+  .admin-nav-link > span {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    font-size: 12px;
+  }
+
+  .user-nav-link.active .user-nav-icon,
+  .mitra-nav-link.active > span,
+  .admin-nav-link.active > span {
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+    box-shadow: none;
+  }
+
+  /* Tombol keluar tetap terjangkau di pojok kanan atas */
+  .user-sidebar-bottom,
+  .mitra-sidebar-bottom,
+  .admin-sidebar-bottom {
+    grid-area: bottom;
+    display: block;
+    margin: 0;
+    padding: 0 0 10px;
+    border: none;
+  }
+
+  .user-logout-button,
+  .mitra-logout,
+  .admin-logout {
+    width: auto;
+    min-height: 34px;
+    padding: 0 12px;
+    gap: 6px;
+    border: 1px solid #f3e3ea;
+    border-radius: 999px;
+    background: #fff;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .admin-logout span {
+    margin-right: 4px;
+  }
+
+  /* Di HP bilah atas User disembunyikan: logo, menu, dan tombol
+     keluar sudah ada di header yang menempel */
+  .user-topbar {
+    display: none;
+  }
+
+  .admin-topbar {
+    flex-wrap: wrap;
+    padding-bottom: 16px;
+  }
+
+  .admin-topbar h1 {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 420px) {
+  .user-logout-button,
+  .mitra-logout,
+  .admin-logout {
+    padding: 0 10px;
+  }
+}
