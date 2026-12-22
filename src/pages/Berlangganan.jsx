@@ -13,6 +13,8 @@ import {
   formatRupiah,
   getActiveSubscription,
   getSubscriptionStatus,
+  getSubscriptionValue,
+  getUpgradeCredit,
   updateSubscription,
 } from '../utils/subscriptionData'
 import '../styles/Premium.css'
@@ -24,11 +26,17 @@ const formatDate = (value) =>
 
 const daysUntil = (value) => Math.max(0, Math.ceil((new Date(`${value}T23:59:59`) - new Date()) / 86400000))
 
-const planEnd = (months) => {
-  const date = new Date()
+// upgradeFrom: langganan yang di-upgrade. Masa aktifnya dihitung sejak langganan itu dimulai.
+const planEnd = (months, upgradeFrom) => {
+  const date = upgradeFrom ? new Date(`${upgradeFrom.startDate}T00:00:00`) : new Date()
   date.setMonth(date.getMonth() + months)
-  return date.toLocaleDateString('en-CA')
+  const end = date.toLocaleDateString('en-CA')
+  return upgradeFrom && upgradeFrom.endDate > end ? upgradeFrom.endDate : end
 }
+
+// createdAt adalah waktu bayar; startDate bisa lebih awal pada langganan hasil upgrade.
+const paidDate = (item) =>
+  formatDate(item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-CA') : item.startDate)
 
 const REASONS = [
   { icon: 'shield', title: 'Aman dan Terpercaya', text: 'Pembayaran diproses oleh Midtrans dan datamu hanya bisa dilihat olehmu.' },
@@ -81,7 +89,7 @@ function Berlangganan() {
           message={`${paid.planName} sudah aktif sampai ${formatDate(paid.endDate)}. Selamat menikmati manfaatnya!`}
           info={[
             ['', 'No. Transaksi', paid.id],
-            ['', 'Tanggal Pembayaran', formatDate(paid.startDate)],
+            ['', 'Tanggal Pembayaran', paidDate(paid)],
             ['', 'Metode Pembayaran', paid.paymentMethod],
             ['', 'Status', 'Berhasil'],
           ]}
@@ -89,6 +97,12 @@ function Berlangganan() {
             ['crown', 'Paket', paid.planName],
             ['calendar', 'Berlaku sampai', formatDate(paid.endDate)],
             ['headset', 'Kuota Konsultasi Khusus', `${paid.sessionQuota} sesi`],
+            ...(paid.upgradeCredit > 0
+              ? [
+                  ['', 'Harga Paket', formatRupiah(getSubscriptionValue(paid))],
+                  ['', 'Sudah dibayar di paket lama', `-${formatRupiah(paid.upgradeCredit)}`],
+                ]
+              : []),
           ]}
           total={paid.price}
           invoicePath={`/invoice/langganan/${encodeURIComponent(paid.id)}`}
@@ -100,21 +114,27 @@ function Berlangganan() {
   }
 
   if (plan) {
+    const credit = getUpgradeCredit(plan, active)
+    const quotaUsed = active?.quotaUsed || 0
+    let note = 'Kamu membayar untuk satu periode. Paket tidak diperpanjang otomatis, jadi tidak ada tagihan tanpa persetujuanmu.'
+    if (credit > 0) {
+      note = `Kamu cukup membayar selisih dari ${active.planName}. Masa aktif dihitung sejak ${formatDate(active.startDate)}`
+        + `${quotaUsed > 0 ? `, dan ${quotaUsed} kuota yang sudah terpakai tetap terhitung.` : '.'}`
+    } else if (active) {
+      note = `Paket ${active.planName} yang sedang berjalan akan digantikan oleh paket ini.`
+    }
     return (
       <UserLayout guest>
         <PaymentReview
           title="Selesaikan pembayaran untuk mengklaim benefit Anda."
           costs={[
             ['Durasi', `${plan.periodMonths} Bulan`],
-            ['Akses hingga', formatDate(planEnd(plan.periodMonths))],
+            ['Akses hingga', formatDate(planEnd(plan.periodMonths, credit > 0 ? active : null))],
             ['Biaya Paket', plan.price],
+            ...(credit > 0 ? [[`Sudah dibayar (${active.planName})`, `-${formatRupiah(credit)}`]] : []),
           ]}
-          total={plan.price}
-          note={
-            active
-              ? `Paket ${active.planName} yang sedang berjalan akan digantikan oleh paket ini.`
-              : 'Kamu membayar untuk satu periode. Paket tidak diperpanjang otomatis, jadi tidak ada tagihan tanpa persetujuanmu.'
-          }
+          total={plan.price - credit}
+          note={note}
           busy={payments.busy}
           error={error}
           onPay={handlePay}
@@ -158,10 +178,19 @@ function Berlangganan() {
         <div className="plan-grid sub-plans">
           {plans.filter((item) => item.price > 0).map((item) => {
             const isCurrent = active?.planId === item.id
+            const credit = getUpgradeCredit(item, active)
+            let label = `Berlangganan ${item.name}`
+            if (isCurrent) label = 'Paket saat ini'
+            else if (credit > 0) label = `Upgrade, bayar ${formatRupiah(item.price - credit)}`
             return (
               <PlanCard key={item.id} plan={item}>
+                {credit > 0 && (
+                  <p className="sub-upgrade">
+                    Kamu sudah membayar {formatRupiah(credit)} untuk {active.planName}, jadi cukup bayar selisihnya.
+                  </p>
+                )}
                 <button type="button" className="plan-button" disabled={isCurrent} onClick={() => openPlan(item)}>
-                  {isCurrent ? 'Paket saat ini' : `Berlangganan ${item.name}`}
+                  {label}
                 </button>
               </PlanCard>
             )
@@ -199,6 +228,13 @@ function Berlangganan() {
               <p>
                 Setiap pemesanan Konsultasi Khusus satu sesi otomatis memakai kuota bila masih ada. Bila kuota habis,
                 kamu tetap mendapat diskon sesuai paket.
+              </p>
+            </details>
+            <details>
+              <summary>Bagaimana bila ingin naik ke paket yang lebih mahal?</summary>
+              <p>
+                Selama paketmu masih aktif, kamu cukup membayar selisih harganya. Masa aktif paket baru dihitung sejak
+                paket lama dimulai, dan kuota yang sudah terpakai tetap terhitung.
               </p>
             </details>
             <details>
@@ -249,7 +285,7 @@ function Status({ active, plan, history, payments, onChangePlan }) {
           </div>
           <div className="sub-facts">
             <div><small>Paket Berlangganan</small><strong>{active.planName}</strong></div>
-            <div><small>Harga</small><strong>{formatRupiah(active.price)} {active.periodLabel}</strong></div>
+            <div><small>Harga</small><strong>{formatRupiah(getSubscriptionValue(active))} {active.periodLabel}</strong></div>
             <div><small>Tanggal Aktif</small><strong>{formatDate(active.startDate)}</strong></div>
             <div><small>Tanggal Berakhir</small><strong>{formatDate(active.endDate)}</strong></div>
           </div>
@@ -331,7 +367,7 @@ function PaymentHistory({ history }) {
                 <tr key={item.id}>
                   <td><Link to={`/invoice/langganan/${encodeURIComponent(item.id)}`} className="ui-link">{item.id}</Link></td>
                   <td>{item.planName}</td>
-                  <td>{formatDate(item.startDate)}</td>
+                  <td>{paidDate(item)}</td>
                   <td>{item.paymentMethod}</td>
                   <td>{formatRupiah(item.price)}</td>
                   <td><span className={`status-tag ${status.toLowerCase()}`}>{status}</span></td>

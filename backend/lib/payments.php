@@ -149,6 +149,11 @@ function start_subscription_payment(array $me, array $body): array
         throw new ApiError('Paket langganan tidak ditemukan.');
     }
 
+    // Pelanggan yang naik ke paket lebih mahal cukup membayar selisihnya.
+    $current = active_subscription($me);
+    $credit = upgrade_credit($plan, $current);
+    $amount = (int) $plan['price'] - $credit;
+
     // Menekan Bayar dua kali untuk paket yang sama membuka tagihan yang sama.
     $pending = query(
         'SELECT * FROM payments WHERE user_id = ? AND type = ? AND status = ? AND expires_at > UTC_TIMESTAMP()',
@@ -156,25 +161,44 @@ function start_subscription_payment(array $me, array $body): array
     )->fetchAll();
     foreach ($pending as $payment) {
         $payload = json_decode($payment['payload'], true);
-        if ($payload['planId'] === $plan['id'] && (int) $payment['amount'] === (int) $plan['price'] && $payment['snap_token']) {
+        if ($payload['planId'] !== $plan['id']) continue;
+        $sameUpgrade = ($payload['upgradeFrom'] ?? null) === ($credit > 0 ? $current['id'] : null);
+        if ((int) $payment['amount'] === $amount && $sameUpgrade && $payment['snap_token']) {
             return $payment;
         }
+        // Harganya sudah berubah: tutup tagihan lama agar tidak terbayar dua kali.
+        if (sync_payment($payment)['status'] === 'Lunas') {
+            throw new ApiError('Pembayaran untuk paket ini sudah lunas. Muat ulang halaman ini.', 409);
+        }
+        midtrans_cancel($payment['id']);
+        query('UPDATE payments SET status = ? WHERE id = ? AND status = ?', ['Dibatalkan', $payment['id'], PAYMENT_PENDING]);
     }
 
     return create_payment($me, [
         'type' => 'Langganan',
-        'item_name' => $plan['name'],
-        'amount' => (int) $plan['price'],
+        'item_name' => $credit > 0 ? "{$plan['name']} (upgrade dari {$current['plan_name']})" : $plan['name'],
+        'amount' => $amount,
         'payload' => [
             'planId' => $plan['id'],
             'planName' => $plan['name'],
-            'price' => (int) $plan['price'],
+            'price' => $amount,
+            'upgradeCredit' => $credit,
+            'upgradeFrom' => $credit > 0 ? $current['id'] : null,
             'periodLabel' => $plan['period_label'],
             'periodMonths' => max(1, (int) $plan['period_months']),
             'sessionQuota' => (int) $plan['session_quota'],
             'discount' => (int) $plan['discount'],
         ],
     ], SUBSCRIPTION_PAY_MINUTES, '/berlangganan');
+}
+
+// Potongan upgrade: harga penuh paket yang sedang berjalan, bila paket baru lebih mahal.
+// Sama dengan getUpgradeCredit() di src/utils/subscriptionData.js.
+function upgrade_credit(array $plan, ?array $current): int
+{
+    if (!$current || $current['plan_id'] === $plan['id']) return 0;
+    $value = (int) $current['price'] + (int) $current['upgrade_credit'];
+    return $value < (int) $plan['price'] ? $value : 0;
 }
 
 // Pesan sesi konsultasi. Dengan serviceId: Konsultasi Khusus (harga layanan,
@@ -448,18 +472,40 @@ function complete_payment(string $id, string $methodLabel): void
 function activate_subscription(array $user, array $item): string
 {
     $today = date_wib();
+    $months = (int) $item['periodMonths'];
+    $start = $today;
+    $end = date_wib("+$months months");
+    $quotaUsed = 0;
+
+    // Upgrade membayar selisih, jadi masa aktif dihitung sejak paket lama dimulai
+    // dan kuota yang sudah terpakai tetap terhitung.
+    $previous = empty($item['upgradeFrom']) ? null : query(
+        "SELECT * FROM subscriptions WHERE id = ? AND user_id = ? AND status <> 'Dibatalkan' FOR UPDATE",
+        [$item['upgradeFrom'], $user['id']]
+    )->fetch();
+    if ($previous) {
+        $start = $previous['start_date'];
+        $end = max(date_wib("$start +$months months"), $previous['end_date']);
+        $quotaUsed = min((int) $previous['quota_used'], (int) $item['sessionQuota']);
+    }
+
     // Paket lama yang masih berjalan digantikan paket baru.
     query(
         "UPDATE subscriptions SET status = 'Dibatalkan', auto_renew = 0, replaced_at = ? WHERE user_id = ? AND status <> 'Dibatalkan' AND end_date >= ?",
         [$today, $user['id'], $today]
     );
-    return insert_paid_item('subscriptions', $user, array_merge($item, [
-        'quotaUsed' => 0,
-        'startDate' => $today,
-        'endDate' => date_wib('+' . (int) $item['periodMonths'] . ' months'),
+    $id = insert_paid_item('subscriptions', $user, array_merge($item, [
+        'quotaUsed' => $quotaUsed,
+        'startDate' => $start,
+        'endDate' => $end,
         'autoRenew' => true,
         'status' => 'Aktif',
     ]));
+    if ($previous) {
+        // Sesi yang batal setelah upgrade mengembalikan kuota ke paket baru.
+        query('UPDATE consultations SET subscription_id = ? WHERE subscription_id = ?', [$id, $previous['id']]);
+    }
+    return $id;
 }
 
 // Simpan langganan/konsultasi yang sudah lunas dengan id baru.
