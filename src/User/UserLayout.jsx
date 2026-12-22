@@ -1,14 +1,15 @@
 
 import { NavLink, useNavigate } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import './UserLayout.css'
 import CalmMindLogo from '../components/CalmMindLogo'
 import { logout } from '../api/store'
 
 function UserLayout({ children }) {
   const navigate = useNavigate()
-  const [userName, setUserName] = useState('Pengguna CalmMind')
-  const [userEmail, setUserEmail] = useState('')
+  // Dibaca setiap render agar langsung berubah setelah profil disimpan.
+  const userName = localStorage.getItem('calmmindUserName') || 'Pengguna CalmMind'
+  const userEmail = localStorage.getItem('calmmindUserEmail') || ''
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('calmmindUserLoggedIn')
@@ -16,13 +17,7 @@ function UserLayout({ children }) {
 
     if (isLoggedIn !== 'true' || role !== 'user') {
       navigate('/login')
-      return
     }
-
-    setUserName(
-      localStorage.getItem('calmmindUserName') || 'Pengguna CalmMind'
-    )
-    setUserEmail(localStorage.getItem('calmmindUserEmail') || '')
   }, [navigate])
 
   const handleLogout = () => {

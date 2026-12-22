@@ -2,8 +2,10 @@
 import { Link } from 'react-router-dom'
 import MitraLayout from './MitraLayout'
 import './MitraDashboard.css'
-import { getConsultationsForMitra, getPartners } from '../utils/calmmindData'
-import { getList } from '../api/store'
+import { toMitraConsultation } from '../utils/calmmindData'
+import { useList, useRefresh } from '../api/useList'
+
+const STATUS_CLASS = { Menunggu: 'waiting', Ditolak: 'closed', Dibatalkan: 'closed' }
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES']
 
@@ -14,8 +16,10 @@ function MitraDashboard() {
   const email = (localStorage.getItem('calmmindUserEmail') || '').toLowerCase()
 
   // Ringkasan diambil dari data konsultasi dan jadwal di database.
-  const consultations = getConsultationsForMitra(email)
-  const partner = getPartners().find((item) => item.email === email)
+  const consultations = useList('consultations').map(toMitraConsultation)
+  const schedules = useList('schedules')
+  useRefresh('consultations,schedules,partners')
+  const partner = useList('partners').find((item) => item.email === email)
   const todayISO = new Date().toLocaleDateString('en-CA')
   const todayLabel = new Date().toLocaleDateString('id-ID', {
     day: 'numeric',
@@ -28,7 +32,7 @@ function MitraDashboard() {
   const doneCount = consultations.filter((item) => item.status === 'Selesai').length
 
   const upcoming = [
-    ...getList('schedules')
+    ...schedules
       .filter((item) => item.mitraEmail === email && item.type === 'Konsultasi' && item.status !== 'Dibatalkan')
       .map((item) => ({ id: `s-${item.id}`, consultationId: item.consultationId, date: item.date, time: item.start, title: item.title.replace(/^Konsultasi\s+/, ''), method: 'Terjadwal' })),
     ...consultations
@@ -142,11 +146,7 @@ function MitraDashboard() {
                   </div>
 
                   <span
-                    className={`mitra-status ${
-                      item.status === 'Menunggu'
-                        ? 'waiting'
-                        : 'confirmed'
-                    }`}
+                    className={`mitra-status ${STATUS_CLASS[item.status] || 'confirmed'}`}
                   >
                     {item.status}
                   </span>

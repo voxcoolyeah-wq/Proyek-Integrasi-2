@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import UserLayout from '../User/UserLayout'
 import './Artikel.css'
 import { getList, saveBookmarks } from '../api/store'
+import { useList, useRefresh } from '../api/useList'
 
 const formatDate = (value) => {
   if (!value) return 'Tanggal tidak tersedia'
@@ -16,12 +17,16 @@ const formatDate = (value) => {
 
 function Artikel() {
   // Artikel berstatus Terbit dari database (dikelola Admin di Manajemen Konten).
-  const [articles] = useState(() =>
-    getList('articles').filter((item) => {
-      const status = String(item.status || '').toLowerCase()
-      return status === 'terbit' || status === 'published'
-    })
+  const allArticles = useList('articles')
+  const articles = useMemo(
+    () =>
+      allArticles.filter((item) => {
+        const status = String(item.status || '').toLowerCase()
+        return status === 'terbit' || status === 'published'
+      }),
+    [allArticles]
   )
+  useRefresh('articles')
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('Semua')
   const [selectedArticle, setSelectedArticle] = useState(null)
@@ -40,7 +45,7 @@ function Artikel() {
     [articles]
   )
 
-  const filteredArticles = articles.filter((item, index) => {
+  const filteredArticles = articles.filter((item) => {
     const keyword = search.toLowerCase()
     const matchesSearch =
       getTitle(item).toLowerCase().includes(keyword) ||

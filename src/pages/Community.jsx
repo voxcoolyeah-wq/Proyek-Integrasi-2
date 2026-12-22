@@ -61,7 +61,7 @@ function Community() {
       : posts.filter((post) => post.category === activeCategory)
 
   // MEMBUAT POSTINGAN
-  const handleCreatePost = (event) => {
+  const handleCreatePost = async (event) => {
     event.preventDefault()
 
     if (!newPost.trim()) {
@@ -92,10 +92,14 @@ function Community() {
       owner: true,
     }
 
-    addItem('communityPosts', post)
     setNewPost('')
-    setNotice('Postingan berhasil dibagikan!')
     setActiveCategory('Semua')
+    if (await addItem('communityPosts', post)) {
+      setNotice('Postingan berhasil dibagikan!')
+    } else {
+      setNewPost(post.content)
+      setNotice('Postingan belum terkirim. Coba lagi.')
+    }
   }
 
   // LIKE POSTINGAN
@@ -157,7 +161,7 @@ function Community() {
   }
 
   // MENGIRIM LAPORAN
-  const handleSubmitReport = (event) => {
+  const handleSubmitReport = async (event) => {
     event.preventDefault()
 
     if (!reportTarget) return
@@ -190,7 +194,10 @@ function Community() {
       createdAt: new Date().toISOString(),
     }
 
-    addItem('communityReports', newReport)
+    if (!(await addItem('communityReports', newReport))) {
+      setReportNotice('Laporan belum terkirim. Coba lagi.')
+      return
+    }
 
     setReportNotice(
       'Laporan berhasil dikirim dan disimpan untuk ditinjau Admin.'

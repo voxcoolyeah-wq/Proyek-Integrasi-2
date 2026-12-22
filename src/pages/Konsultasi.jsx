@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import UserLayout from '../User/UserLayout'
 import ConsultationChat from '../components/ConsultationChat'
@@ -9,6 +9,7 @@ import '../styles/Premium.css'
 import {
   getActiveCounselors,
   getAvailableTimes,
+  isFutureSlot,
 } from '../utils/calmmindData'
 import { getList, loadData, refreshLists, removeItem, updateItem } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
@@ -35,13 +36,15 @@ const formatDate = (value) =>
 
 function Konsultasi() {
   const userName = localStorage.getItem('calmmindUserName') || 'Pengguna CalmMind'
-  const [counselors] = useState(getActiveCounselors)
+  // Konselor dan tarif selalu mengikuti data terbaru dari Admin dan Mitra.
+  const partners = useList('partners')
+  const counselors = useMemo(() => getActiveCounselors(partners), [partners])
   const [selectedCounselor, setSelectedCounselor] = useState(null)
   const [detailCounselor, setDetailCounselor] = useState(null)
   const [editingBooking, setEditingBooking] = useState(null)
   // Riwayat diambil dari data bersama, sehingga status dari Mitra ikut terlihat.
   const consultations = useList('consultations')
-  useRefresh('consultations,bookedSlots')
+  useRefresh('partners,schedules,consultations,bookedSlots')
   const [searchParams] = useSearchParams()
   const [activeTab, setActiveTab] = useState(
     searchParams.get('tab') === 'history' ? 'history' : 'counselors'
@@ -135,10 +138,7 @@ function Konsultasi() {
       return
     }
 
-    const selectedDate = new Date(`${form.date}T${form.time}:00`)
-    const now = new Date()
-
-    if (selectedDate <= now) {
+    if (!isFutureSlot(form.date, form.time)) {
       setNotice('Pilih jadwal yang masih tersedia di waktu mendatang.')
       return
     }
@@ -329,7 +329,7 @@ function Konsultasi() {
               {filteredCounselors.map((counselor) => (
                 <article className="counselor-card" key={counselor.id}>
                   <div className={`counselor-avatar ${counselor.color}`}>
-                    {counselor.initials}
+                    {counselor.photo ? <img src={counselor.photo} alt="" /> : counselor.initials}
                   </div>
 
                   <div className="counselor-rating">
@@ -543,7 +543,7 @@ function Konsultasi() {
               <div
                 className={`counselor-avatar large ${detailCounselor.color}`}
               >
-                {detailCounselor.initials}
+                {detailCounselor.photo ? <img src={detailCounselor.photo} alt="" /> : detailCounselor.initials}
               </div>
 
               <h2>{detailCounselor.name}</h2>

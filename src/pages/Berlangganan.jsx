@@ -5,7 +5,6 @@ import UserLayout from '../User/UserLayout'
 import '../styles/Premium.css'
 import {
   formatRupiah,
-  getActivePlans,
   getActiveSubscription,
   getSubscriptionStatus,
   updateSubscription,
@@ -30,10 +29,10 @@ const statusClass = (status) => status.toLowerCase().replaceAll(' ', '-')
 function Berlangganan() {
   const userEmail = (localStorage.getItem('calmmindUserEmail') || '').toLowerCase()
 
-  const [plans] = useState(getActivePlans)
+  const plans = useList('plans').filter((plan) => plan.active)
   const history = useList('subscriptions')
   const active = getActiveSubscription(userEmail)
-  useRefresh('subscriptions')
+  useRefresh('plans,subscriptions')
   const [checkoutPlan, setCheckoutPlan] = useState(null)
   const [agreed, setAgreed] = useState(false)
   const [error, setError] = useState('')

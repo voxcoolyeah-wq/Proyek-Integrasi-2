@@ -164,10 +164,15 @@ function booked_slots(): array
          WHERE status IN ('Menunggu Konfirmasi', 'Dikonfirmasi') AND date >= UTC_DATE()"
     )->fetchAll();
     // Jam yang sedang menunggu pembayaran juga tidak bisa dipilih.
-    $rows = array_merge($rows, held_slots());
+    // Begitu juga jam yang dipakai agenda pribadi Mitra.
+    $agendas = query(
+        'SELECT mitra_email AS counselor_email, date, start_time AS time, end_time AS end
+         FROM mitra_schedules WHERE date >= UTC_DATE() AND ' . OWN_AGENDA_SQL
+    )->fetchAll();
     return array_map(fn($row) => [
         'counselorEmail' => $row['counselor_email'],
         'date' => $row['date'],
         'time' => $row['time'],
-    ], $rows);
+        'end' => $row['end'] ?? null,
+    ], array_merge($rows, held_slots(), $agendas));
 }

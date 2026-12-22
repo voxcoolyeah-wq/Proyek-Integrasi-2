@@ -560,6 +560,13 @@
   font-weight: 700;
 }
 
+.cm-counselor-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  object-fit: cover;
+}
+
 .cm-demo-note {
   margin: 18px auto 0;
   color: #92829f;

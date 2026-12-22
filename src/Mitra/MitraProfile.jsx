@@ -6,6 +6,20 @@ import { getPartners } from '../utils/calmmindData'
 import AccountSettings from '../components/AccountSettings'
 import { updateItem } from '../api/store'
 
+const SPECIALTIES = [
+  'Psikolog Klinis',
+  'Psikolog Pendidikan',
+  'Konselor Kesehatan Mental',
+  'Konselor Remaja',
+  'Konselor Keluarga',
+  'Lainnya',
+]
+const EDUCATIONS = ['S1', 'S2', 'S3', 'Lainnya']
+
+// Isian dari Admin yang tidak ada di pilihan tetap ditampilkan.
+const withCurrent = (options, current) =>
+  current && !options.includes(current) ? [current, ...options] : options
+
 function MitraProfile() {
   const accountName =
     localStorage.getItem('calmmindUserName') || 'Mitra CalmMind'
@@ -334,22 +348,9 @@ function MitraProfile() {
                   disabled={!isEditing}
                 >
                   <option value="">Pilih spesialisasi</option>
-                  <option value="Psikolog Klinis">
-                    Psikolog Klinis
-                  </option>
-                  <option value="Psikolog Pendidikan">
-                    Psikolog Pendidikan
-                  </option>
-                  <option value="Konselor Kesehatan Mental">
-                    Konselor Kesehatan Mental
-                  </option>
-                  <option value="Konselor Remaja">
-                    Konselor Remaja
-                  </option>
-                  <option value="Konselor Keluarga">
-                    Konselor Keluarga
-                  </option>
-                  <option value="Lainnya">Lainnya</option>
+                  {withCurrent(SPECIALTIES, profile.specialty).map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
                 </select>
               </div>
 
@@ -363,10 +364,9 @@ function MitraProfile() {
                   disabled={!isEditing}
                 >
                   <option value="">Pilih pendidikan</option>
-                  <option value="S1">S1</option>
-                  <option value="S2">S2</option>
-                  <option value="S3">S3</option>
-                  <option value="Lainnya">Lainnya</option>
+                  {withCurrent(EDUCATIONS, profile.education).map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
                 </select>
               </div>
 

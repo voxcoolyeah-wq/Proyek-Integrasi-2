@@ -72,10 +72,6 @@ export function updateSubscription(id, changes) {
    LAYANAN KONSULTASI KHUSUS
 ========================================= */
 
-export function getServices() {
-  return getList('services')
-}
-
 export function saveServices(services) {
   return saveList('services', services)
 }

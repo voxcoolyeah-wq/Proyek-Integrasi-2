@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import UserLayout from '../User/UserLayout'
 import '../styles/Premium.css'
 import {
+  CALL_METHOD,
   getActiveCounselors,
   getAvailableTimes,
 } from '../utils/calmmindData'
@@ -11,11 +12,10 @@ import {
   calculateSpecialPrice,
   formatRupiah,
   getActiveSubscription,
-  getServices,
   isCounselorRecommended,
 } from '../utils/subscriptionData'
 import { getList, loadData } from '../api/store'
-import { useList } from '../api/useList'
+import { useList, useRefresh } from '../api/useList'
 import { usePayments } from '../api/payments'
 import PendingPayments from '../components/PendingPayments'
 
@@ -58,8 +58,6 @@ function buildDateOptions() {
   return list
 }
 
-const isFutureSlot = (date, slot) => new Date(`${date}T${slot}:00`) > new Date()
-
 const UNPAID_MESSAGE =
   'Pembayaran sesi ini belum selesai. Lanjutkan atau batalkan lewat bagian Menunggu pembayaran di atas.'
 
@@ -74,8 +72,11 @@ const emptyStory = {
 function KonsultasiKhusus() {
   const userEmail = (localStorage.getItem('calmmindUserEmail') || '').toLowerCase()
 
-  const [services] = useState(() => getServices().filter((item) => item.active))
-  const [counselors] = useState(getActiveCounselors)
+  // Layanan, tarif, dan psikolog selalu mengikuti data terbaru.
+  const services = useList('services').filter((item) => item.active)
+  const partners = useList('partners')
+  const counselors = useMemo(() => getActiveCounselors(partners), [partners])
+  useRefresh('services,partners,schedules,subscriptions,bookedSlots')
   useList('subscriptions')
   const subscription = getActiveSubscription(userEmail)
 
@@ -111,8 +112,7 @@ function KonsultasiKhusus() {
 
   const [dateOptions] = useState(buildDateOptions)
 
-  const timesFor = (value) =>
-    getAvailableTimes(counselor, value).filter((slot) => isFutureSlot(value, slot))
+  const timesFor = (value) => getAvailableTimes(counselor, value)
 
   const availableTimes = date ? timesFor(date) : []
 
@@ -268,9 +268,12 @@ function KonsultasiKhusus() {
             <p>
               {booked.counselorName} akan mengonfirmasi sesi pada{' '}
               {formatDate(booked.date)} pukul {booked.time} WIB.
-              {booked.method === 'Chat'
-                ? ' Setelah dikonfirmasi, ruang chat bisa dibuka dari Riwayat Konsultasi.'
-                : ' Tautan panggilan akan dibagikan psikolog setelah konfirmasi.'}
+              {booked.method === 'Chat' &&
+                ' Setelah dikonfirmasi, ruang chat bisa dibuka dari Riwayat Konsultasi.'}
+              {booked.method === CALL_METHOD &&
+                ' Setelah dikonfirmasi, ruang video call bisa dibuka dari Riwayat Konsultasi.'}
+              {booked.method === 'Voice Call' &&
+                ' Info panggilan akan ditulis psikolog di Riwayat Konsultasi.'}
             </p>
             <div className="ks-nav" style={{ justifyContent: 'center' }}>
               <button type="button" className="pm-btn pm-btn-ghost" onClick={restart}>
@@ -455,7 +458,9 @@ function KonsultasiKhusus() {
                           <span className="ks-tag">Cocok untukmu</span>
                         )}
                         <div className="ks-counselor">
-                          <span className="ks-avatar">{item.initials}</span>
+                          <span className="ks-avatar">
+                            {item.photo ? <img src={item.photo} alt="" /> : item.initials}
+                          </span>
                           <div>
                             <strong>{item.name}</strong>
                             <br />

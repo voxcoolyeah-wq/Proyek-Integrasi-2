@@ -479,7 +479,8 @@ function slot_held(string $counselorEmail, string $date, string $time): bool
 {
     ensure_payments_table();
     return (bool) query(
-        'SELECT 1 FROM payments WHERE counselor_email = ? AND slot_date = ? AND slot_time = ? AND ' . HELD_SLOT_SQL,
+        "SELECT 1 FROM payments WHERE counselor_email = ? AND slot_date = ?
+         AND ABS(TIME_TO_SEC(CONCAT(slot_time, ':00')) - TIME_TO_SEC(CONCAT(?, ':00'))) < 3600 AND " . HELD_SLOT_SQL,
         [$counselorEmail, $date, $time]
     )->fetch();
 }

@@ -195,7 +195,7 @@ function AdminSubscriptions() {
   const revenue =
     subscriptions.reduce((sum, item) => sum + (item.price || 0), 0) +
     consultations
-      .filter((item) => item.paymentStatus === 'Lunas' && item.status !== 'Dibatalkan')
+      .filter((item) => item.paymentStatus === 'Lunas' && !['Dibatalkan', 'Ditolak'].includes(item.status))
       .reduce((sum, item) => sum + (item.price || 0), 0)
 
   return (
@@ -229,7 +229,7 @@ function AdminSubscriptions() {
             <div className="admin-stat-icon pink">Rp</div>
             <p>Pendapatan</p>
             <h3 style={{ fontSize: 20 }}>{formatRupiah(revenue)}</h3>
-            <span>Paket + semua konsultasi lunas</span>
+            <span>Paket + konsultasi lunas, tanpa yang batal</span>
           </article>
         </section>
 
