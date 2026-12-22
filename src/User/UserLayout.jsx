@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import './UserLayout.css'
 import CalmMindLogo from '../components/CalmMindLogo'
 import { logout } from '../api/store'
+import ReminderBell from '../reminders/ReminderBell'
 
 function UserLayout({ children }) {
   const navigate = useNavigate()
@@ -71,6 +72,9 @@ function UserLayout({ children }) {
             </button>
           </div>
 
+          {/* Di HP bilah atas disembunyikan, jadi lonceng tampil di sini. */}
+          <ReminderBell className="reminder-mobile" />
+
           <button className="user-logout-button" onClick={handleLogout}>
             <span>↪</span> Keluar
           </button>
@@ -85,6 +89,7 @@ function UserLayout({ children }) {
           </div>
 
           <div className="user-account">
+            <ReminderBell />
             <div className="user-avatar">
               {userName.charAt(0).toUpperCase()}
             </div>

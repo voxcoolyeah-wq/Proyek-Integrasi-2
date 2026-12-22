@@ -96,7 +96,9 @@ export function ChatThread({ consultation, role, senderName }) {
             {message.from === role && canChat && (
               <div className="chat-tools">
                 <button type="button" className="pm-link-btn" onClick={() => startEdit(message)}>Ubah</button>
-                <button type="button" className="pm-link-btn" onClick={() => handleDelete(message)}>Hapus</button>
+                {role !== 'user' && (
+                  <button type="button" className="pm-link-btn" onClick={() => handleDelete(message)}>Hapus</button>
+                )}
               </div>
             )}
           </div>

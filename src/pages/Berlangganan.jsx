@@ -9,7 +9,7 @@ import {
   getSubscriptionStatus,
   updateSubscription,
 } from '../utils/subscriptionData'
-import { getList, removeItem } from '../api/store'
+import { getList } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
 import { usePayments } from '../api/payments'
 import PendingPayments from '../components/PendingPayments'
@@ -42,12 +42,6 @@ function Berlangganan() {
     const subscription = getList('subscriptions').find((item) => item.id === payment.referenceId)
     if (subscription) setPaidSubscription(subscription)
   })
-
-  const deleteHistory = (item) => {
-    if (window.confirm(`Hapus transaksi ${item.planName} dari riwayatmu?`)) {
-      removeItem('subscriptions', item.id)
-    }
-  }
 
   const openCheckout = (plan) => {
     setCheckoutPlan(plan)
@@ -247,7 +241,6 @@ function Berlangganan() {
                     <th>Pembayaran</th>
                     <th>Total</th>
                     <th>Status</th>
-                    <th>Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -267,15 +260,6 @@ function Berlangganan() {
                         <span className={`pm-badge ${statusClass(getSubscriptionStatus(item))}`}>
                           {getSubscriptionStatus(item)}
                         </span>
-                      </td>
-                      <td>
-                        {['Dibatalkan', 'Berakhir'].includes(getSubscriptionStatus(item)) ? (
-                          <button type="button" className="pm-btn pm-btn-danger pm-btn-sm" onClick={() => deleteHistory(item)}>
-                            Hapus
-                          </button>
-                        ) : (
-                          '-'
-                        )}
                       </td>
                     </tr>
                   ))}

@@ -1,0 +1,272 @@
+/* Lonceng, daftar, pengaturan, dan kartu pengingat User */
+
+.reminder {
+  position: relative;
+}
+
+.reminder-mobile {
+  display: none;
+}
+
+.reminder-bell {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--cm-border);
+  border-radius: 50%;
+  background: var(--cm-surface);
+  color: var(--cm-purple-700);
+}
+
+.reminder-bell:hover {
+  background: var(--cm-purple-50);
+}
+
+.reminder-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  box-sizing: border-box;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #c03d62;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.reminder-panel {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 40;
+  box-sizing: border-box;
+  width: 370px;
+  max-height: min(560px, calc(100vh - 110px));
+  overflow-y: auto;
+  padding: 18px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius);
+  background: var(--cm-surface);
+  box-shadow: var(--cm-shadow-lg);
+  text-align: left;
+}
+
+.reminder-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.reminder-panel h2 {
+  margin: 0;
+  color: var(--cm-purple-800);
+  font-size: 17px;
+}
+
+.reminder-text-button {
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: var(--cm-purple-700);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.reminder-read-all {
+  display: block;
+  margin: 8px auto 0;
+}
+
+.reminder-panel .reminder-empty {
+  margin: 0;
+  padding: 14px 0;
+  color: var(--cm-text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.reminder-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reminder-item {
+  width: 100%;
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--cm-radius-sm);
+  background: none;
+  color: var(--cm-text);
+  text-align: left;
+}
+
+.reminder-item:hover,
+.reminder-item.unread {
+  background: var(--cm-purple-50);
+}
+
+.reminder-icon {
+  flex: 0 0 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--cm-purple-100);
+  color: var(--cm-purple-700);
+  font-size: 15px;
+}
+
+.reminder-text {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.reminder-text strong {
+  font-weight: 600;
+}
+
+.reminder-item.unread strong {
+  font-weight: 800;
+}
+
+.reminder-text > span {
+  color: var(--cm-text-muted);
+}
+
+.reminder-setting {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--cm-border);
+  font-size: 13px;
+}
+
+.reminder-setting label {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.reminder-setting label > span {
+  display: grid;
+  gap: 3px;
+}
+
+.reminder-setting small {
+  color: var(--cm-text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.reminder-setting input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--cm-purple-600);
+}
+
+.reminder-setting input[type='time'] {
+  padding: 7px 9px;
+  border: 1px solid var(--cm-purple-200);
+  border-radius: 8px;
+  color: var(--cm-text);
+}
+
+.reminder-alert {
+  position: fixed;
+  top: 88px;
+  right: 20px;
+  z-index: 1500;
+  display: flex;
+  align-items: flex-start;
+  width: min(360px, calc(100vw - 32px));
+  border: 1px solid var(--cm-purple-200);
+  border-radius: var(--cm-radius);
+  background: var(--cm-surface);
+  box-shadow: var(--cm-shadow-lg);
+  font-family: var(--cm-font-body);
+}
+
+.reminder-alert-body {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+  padding: 14px 0 14px 16px;
+  border: 0;
+  background: none;
+  color: var(--cm-text);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.reminder-alert-body strong {
+  color: var(--cm-purple-800);
+  font-size: 14px;
+}
+
+.reminder-alert-body small {
+  color: var(--cm-text-muted);
+}
+
+.reminder-close {
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--cm-text-muted);
+  font-size: 20px;
+  line-height: 1;
+}
+
+@media (max-width: 860px) {
+  .user-sidebar-bottom:has(> .reminder-mobile) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .reminder-mobile {
+    display: block;
+    position: static;
+  }
+
+  .reminder-mobile .reminder-bell {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* Header HP menempel di atas layar; daftar terbuka selebar layar di bawahnya. */
+  .reminder-mobile .reminder-panel {
+    top: 58px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-height: calc(100vh - 80px);
+  }
+
+  .reminder-alert {
+    top: auto;
+    right: 16px;
+    bottom: 16px;
+  }
+}

@@ -290,6 +290,32 @@ export function callItem(name, id, path, method, body) {
 }
 
 /* =========================================
+   PENGINGAT USER
+========================================= */
+
+// Server membalas daftar pengingat dan pengaturan terbaru.
+function putReminders(path, body) {
+  return enqueue('reminders', [
+    async () => {
+      Object.assign(cache, await api(`reminders/${path}`, { method: 'PUT', body }))
+    },
+  ])
+}
+
+export function markRemindersRead(ids) {
+  if (ids.length === 0) return Promise.resolve(true)
+  cache.reminders = getList('reminders').map((item) =>
+    ids.includes(item.id) ? { ...item, read: true } : item
+  )
+  return putReminders('read', { ids })
+}
+
+export function saveReminderSettings(settings) {
+  cache.reminderSettings = settings
+  return putReminders('settings', { settings })
+}
+
+/* =========================================
    PROFIL, AKUN, DAN BOOKMARK
 ========================================= */
 

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import UserLayout from '../User/UserLayout'
 import './SelfAssessment.css'
 import '../styles/Premium.css'
-import { addItem, removeItem, updateItem } from '../api/store'
+import { addItem, updateItem } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
 
 const questions = [
@@ -144,12 +144,6 @@ function SelfAssessment() {
     event.preventDefault()
     const saved = await updateItem('selfAssessments', result.id, { note: note.trim() })
     setNoteMessage(saved ? 'Catatan berhasil disimpan.' : 'Catatan belum tersimpan. Coba lagi.')
-  }
-
-  const deleteRecord = (id) => {
-    if (!window.confirm('Hapus hasil refleksi ini?')) return
-    removeItem('selfAssessments', id)
-    if (result?.id === id) restartAssessment()
   }
 
   const restartAssessment = () => {
@@ -410,7 +404,7 @@ function SelfAssessment() {
               <div>
                 <span className="assessment-eyebrow">PERJALANANMU</span>
                 <h2>Riwayat Refleksi</h2>
-                <p>Buka, ubah jawaban, atau hapus hasil sebelumnya.</p>
+                <p>Buka atau ubah jawaban dari hasil sebelumnya.</p>
               </div>
             </div>
 
@@ -426,7 +420,6 @@ function SelfAssessment() {
                     {Array.isArray(item.answers) && (
                       <button type="button" className="pm-link-btn" onClick={() => editAnswers(item)}>Ubah jawaban</button>
                     )}
-                    <button type="button" className="pm-link-btn danger" onClick={() => deleteRecord(item.id)}>Hapus</button>
                   </div>
                 </div>
                 <span>{item.score}/24</span>

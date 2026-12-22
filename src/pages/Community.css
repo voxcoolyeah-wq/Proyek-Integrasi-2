@@ -290,12 +290,12 @@
   text-align: center;
 }
 
-.community-delete-button {
+.community-edit-button {
   padding: 6px 9px;
-  border: 1px solid #f0dede;
+  border: 1px solid var(--cm-purple-200);
   border-radius: 8px;
   background: #fff;
-  color: #b66a6a;
+  color: var(--cm-purple-700);
   cursor: pointer;
   font: inherit;
   font-size: 11px;
@@ -636,9 +636,4 @@
 .community-report-button:hover {
   color: #9b4c70;
   background: #fff0f4;
-}
-
-.community-edit-button {
-  border-color: var(--cm-purple-200);
-  color: var(--cm-purple-700);
 }

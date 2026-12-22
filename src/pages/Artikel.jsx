@@ -134,8 +134,8 @@ function Artikel() {
                         type="button"
                         className={`article-bookmark ${isBookmarked ? 'saved' : ''}`}
                         onClick={() => toggleBookmark(article, index)}
-                        aria-label={isBookmarked ? 'Hapus dari tersimpan' : 'Simpan artikel'}
-                        title={isBookmarked ? 'Hapus dari tersimpan' : 'Simpan artikel'}
+                        aria-label={isBookmarked ? 'Batal simpan' : 'Simpan artikel'}
+                        title={isBookmarked ? 'Batal simpan' : 'Simpan artikel'}
                       >
                         {isBookmarked ? '♥' : '♡'}
                       </button>

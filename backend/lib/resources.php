@@ -186,16 +186,12 @@ function cancel_active_consultations(string $column, string $value): void
     }
 }
 
-// Hapus akun User/Mitra beserta data pribadinya.
-function delete_account(array $user): void
+// Hapus akun Mitra beserta data pribadinya. Akun User hanya dihapus oleh Admin.
+function delete_mitra_account(array $user): void
 {
-    if ($user['role'] === 'mitra') {
-        cancel_active_consultations('counselor_email', $user['email']);
-        query('DELETE FROM mitra_schedules WHERE mitra_email = ?', [$user['email']]);
-        query('DELETE FROM counselors WHERE email = ?', [$user['email']]);
-    } else {
-        cancel_active_consultations('user_id', $user['id']);
-    }
+    cancel_active_consultations('counselor_email', $user['email']);
+    query('DELETE FROM mitra_schedules WHERE mitra_email = ?', [$user['email']]);
+    query('DELETE FROM counselors WHERE email = ?', [$user['email']]);
     query('DELETE FROM users WHERE id = ?', [$user['id']]);
 }
 
@@ -407,10 +403,7 @@ function resources(): array
             'canUpdate' => fn($me, $old) => is_role($me, 'admin')
                 || (is_role($me, 'mitra') && $old['counselorEmail'] === $me['email'])
                 || (is_role($me, 'user') && $old['userEmail'] === $me['email']),
-            'canDelete' => fn($me, $old) => is_role($me, 'admin')
-                || (is_role($me, 'user') && !in_array($old['status'], ACTIVE_BOOKING, true)),
-            // User hanya menghapus dari riwayatnya; catatan Mitra dan Admin tetap utuh.
-            'hideColumn' => fn($me) => is_role($me, 'user') ? 'hidden_by_user' : null,
+            'canDelete' => fn($me, $old) => is_role($me, 'admin'),
             'prepare' => function ($me, array $item, ?array $old) {
                 if ($old) require_package_room($item, $old);
                 if ($old && is_role($me, 'user')) return prepare_user_booking_change($item, $old);
@@ -482,7 +475,6 @@ function resources(): array
                 if ($wasClosed && !$isClosed) retake_quota($item);
             },
             'beforeDelete' => function ($me, $old) {
-                if (is_role($me, 'user')) return; // hanya disembunyikan dari riwayat
                 query('DELETE FROM mitra_schedules WHERE consultation_id = ?', [$old['id']]);
                 if (in_array($old['status'], ACTIVE_BOOKING, true)) release_quota($old);
             },
@@ -703,9 +695,7 @@ function resources(): array
             'canCreate' => fn($me) => is_role($me, 'admin'),
             'canUpdate' => fn($me, $old) => is_role($me, 'admin')
                 || (is_role($me, 'user') && $old['userEmail'] === $me['email']),
-            'canDelete' => fn($me, $old) => is_role($me, 'admin')
-                || (is_role($me, 'user') && ($old['status'] === 'Dibatalkan' || $old['endDate'] < gmdate('Y-m-d'))),
-            'hideColumn' => fn($me) => is_role($me, 'user') ? 'hidden_by_user' : null,
+            'canDelete' => fn($me, $old) => is_role($me, 'admin'),
             'prepare' => function ($me, array $item, ?array $old) {
                 if ($old) {
                     if (is_role($me, 'admin')) {
@@ -872,7 +862,7 @@ function resources(): array
                 return $me ? ['user_id = ?', [$me['id']]] : null;
             },
             'canCreate' => fn($me) => $me !== null,
-            // Pelapor boleh mengubah/menarik laporannya selama belum ditinjau.
+            // Pelapor boleh mengubah laporannya selama belum ditinjau.
             'canUpdate' => fn($me, $old) => is_role($me, 'admin') || $old['status'] === 'Menunggu',
             'canDelete' => fn($me, $old) => is_role($me, 'admin') || $old['status'] === 'Menunggu',
             'prepare' => function ($me, array $item, ?array $old) {
@@ -1110,6 +1100,10 @@ function update_item(string $name, ?array $me, string $id, array $changes): arra
 
 function delete_item(string $name, ?array $me, string $id): void
 {
+    // Peran User tidak punya fitur hapus untuk data apa pun.
+    if (is_role($me, 'user')) {
+        throw new ApiError('Data tidak bisa dihapus dari akun User.', 403);
+    }
     $res = resource($name);
     $old = find_item($name, $me, $id);
     if (!$old) {
@@ -1120,11 +1114,6 @@ function delete_item(string $name, ?array $me, string $id): void
     }
     if (isset($res['beforeDelete'])) {
         $res['beforeDelete']($me, $old);
-    }
-    $hideColumn = isset($res['hideColumn']) ? $res['hideColumn']($me) : null;
-    if ($hideColumn) {
-        query("UPDATE {$res['table']} SET $hideColumn = 1 WHERE id = ?", [$id]);
-        return;
     }
     query("DELETE FROM {$res['table']} WHERE id = ?", [$id]);
 }
