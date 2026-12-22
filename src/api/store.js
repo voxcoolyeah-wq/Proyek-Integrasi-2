@@ -19,7 +19,7 @@ let revision = 0 // naik setiap ada perubahan dari pengguna
 const EMPTY = []
 
 // Data yang boleh dilihat tanpa login (dipakai halaman Beranda).
-const PUBLIC_LISTS = ['partners', 'schedules', 'articles', 'plans', 'services', 'bookedSlots']
+const PUBLIC_LISTS = ['partners', 'schedules', 'articles', 'plans', 'services', 'bookedSlots', 'orgPackages']
 
 export const DATA_EVENT = 'calmmind:data'
 export const ERROR_EVENT = 'calmmind:error'

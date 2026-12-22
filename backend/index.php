@@ -14,6 +14,7 @@
 
 require __DIR__ . '/lib/core.php';
 require __DIR__ . '/lib/resources.php';
+require __DIR__ . '/lib/organizations.php';
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/community.php';
 require __DIR__ . '/lib/midtrans.php';
@@ -22,6 +23,7 @@ require __DIR__ . '/lib/calls.php';
 
 try {
     handle_cors();
+    ensure_organization_tables();
 
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     $route = $_GET['route'] ?? ($_SERVER['PATH_INFO'] ?? '');
@@ -101,6 +103,16 @@ try {
     // Suka dan komentar: /communityPosts/{id}/like dan /communityPosts/{id}/comments[/{idKomentar}]
     if ($name === 'communityPosts' && isset($parts[2])) {
         handle_community($method, $id, $parts[2], isset($parts[3]) ? urldecode($parts[3]) : null);
+    }
+
+    // Program perusahaan & sekolah: /instansi/join, /instansi/sessions, /instansi/code
+    if ($name === 'instansi') {
+        handle_organizations($method, (string) $id);
+    }
+    if ($name === 'payments' && $id === 'organization' && $method === 'POST') {
+        ensure_payments_table();
+        $payment = start_organization_payment(require_user(['user']), request_body());
+        send_json(payment_response(['payment' => present_payment($payment)]), 201);
     }
 
     // Pembayaran Midtrans: /payments, /payments/subscription, /payments/{id}/sync, dst.

@@ -215,6 +215,11 @@ function MitraConsultation() {
                           Khusus
                         </span>
                       )}
+                      {item.category === 'Instansi' && (
+                        <span className="pm-badge khusus" style={{ marginLeft: 6 }}>
+                          Instansi
+                        </span>
+                      )}
                     </td>
 
                     <td>
@@ -322,6 +327,12 @@ function MitraConsultation() {
 
               {selected.category !== 'Khusus' && selected.paymentStatus && (
                 <div className="mc-detail-list">
+                  {selected.category === 'Instansi' && (
+                    <div>
+                      <span>Dibayar oleh</span>
+                      <strong>{selected.serviceName}</strong>
+                    </div>
+                  )}
                   <div>
                     <span>Pembayaran</span>
                     <strong>{selected.paymentStatus}</strong>

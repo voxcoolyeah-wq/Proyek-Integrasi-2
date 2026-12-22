@@ -216,6 +216,77 @@ CREATE TABLE payments (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------
+-- PROGRAM INSTANSI (konseling untuk perusahaan dan sekolah)
+-- Struktur yang sama dibuat otomatis oleh lib/organizations.php
+-- untuk database yang diimpor sebelum fitur ini ada.
+-- ---------------------------------------------------------
+CREATE TABLE organizations (
+  id               VARCHAR(64)  NOT NULL PRIMARY KEY,
+  owner_id         VARCHAR(64)  NOT NULL,
+  name             VARCHAR(160) NOT NULL,
+  type             VARCHAR(20)  NOT NULL,
+  city             VARCHAR(80)  NOT NULL DEFAULT '',
+  pic_title        VARCHAR(80)  NOT NULL DEFAULT '',
+  pic_phone        VARCHAR(30)  NOT NULL DEFAULT '',
+  people_count     INT          NOT NULL DEFAULT 0,
+  guardian_consent TINYINT(1)   NOT NULL DEFAULT 0,
+  status           VARCHAR(30)  NOT NULL DEFAULT 'Menunggu Verifikasi',
+  admin_note       VARCHAR(300) NOT NULL DEFAULT '',
+  join_code        VARCHAR(12)  NOT NULL UNIQUE,
+  session_limit    INT          NOT NULL DEFAULT 3,
+  created_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (owner_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE organization_members (
+  id        VARCHAR(64) NOT NULL PRIMARY KEY,
+  org_id    VARCHAR(64) NOT NULL,
+  user_id   VARCHAR(64) NOT NULL,
+  unit      VARCHAR(80) NOT NULL DEFAULT '',
+  status    VARCHAR(20) NOT NULL DEFAULT 'Aktif',
+  joined_at DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY (org_id, user_id),
+  INDEX (user_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE organization_programs (
+  id             VARCHAR(64)  NOT NULL PRIMARY KEY,
+  org_id         VARCHAR(64)  NOT NULL,
+  package_id     VARCHAR(64)  NOT NULL,
+  package_name   VARCHAR(120) NOT NULL,
+  price          INT          NOT NULL DEFAULT 0,
+  session_quota  INT          NOT NULL,
+  member_limit   INT          NOT NULL,
+  start_date     DATE         NOT NULL,
+  end_date       DATE         NOT NULL,
+  payment_method VARCHAR(60)  NOT NULL DEFAULT '',
+  status         VARCHAR(20)  NOT NULL DEFAULT 'Aktif',
+  created_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (org_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE organization_sessions (
+  consultation_id VARCHAR(64) NOT NULL PRIMARY KEY,
+  org_id          VARCHAR(64) NOT NULL,
+  program_id      VARCHAR(64) NOT NULL,
+  user_id         VARCHAR(64) NOT NULL,
+  INDEX (org_id),
+  INDEX (program_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE organization_packages (
+  id            VARCHAR(64)  NOT NULL PRIMARY KEY,
+  name          VARCHAR(120) NOT NULL,
+  type          VARCHAR(20)  NOT NULL,
+  price         INT          NOT NULL,
+  session_quota INT          NOT NULL,
+  member_limit  INT          NOT NULL,
+  period_months INT          NOT NULL,
+  description   VARCHAR(300) NOT NULL DEFAULT '',
+  active        TINYINT(1)   NOT NULL DEFAULT 1
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------
 -- ARTIKEL
 -- ---------------------------------------------------------
 CREATE TABLE articles (
@@ -362,6 +433,12 @@ INSERT INTO special_services (id, name, method, duration, price, description, ic
 ('voice-45', 'Voice Call', 'Voice Call', 'Panggilan suara 45 menit', 120000, 'Bicara langsung tanpa kamera. Nyaman untuk kamu yang ingin tetap privat.', '☏', 1, 2),
 ('video-60', 'Video Call', 'Video Call', 'Tatap muka online 60 menit', 150000, 'Sesi tatap muka online agar psikolog bisa memahami ceritamu lebih utuh.', '▶', 1, 3),
 ('video-pack-4', 'Paket Pemulihan 4 Sesi', 'Video Call', '4 sesi video call, 60 menit', 520000, 'Pendampingan berkelanjutan dengan psikolog yang sama. Sesi pertama dijadwalkan sekarang.', '✦', 1, 4);
+
+INSERT INTO organization_packages (id, name, type, price, session_quota, member_limit, period_months, description) VALUES
+('sekolah-peduli', 'Sekolah Peduli', 'Sekolah', 1250000, 10, 50, 6, 'Untuk memulai layanan konseling online di satu angkatan atau beberapa kelas.'),
+('sekolah-sehat', 'Sekolah Sehat Mental', 'Sekolah', 2875000, 25, 200, 6, 'Untuk mendampingi siswa satu sekolah selama satu semester.'),
+('tim-sehat', 'Tim Sehat', 'Perusahaan', 1400000, 10, 25, 3, 'Untuk tim kecil yang ingin mencoba program konseling karyawan.'),
+('perusahaan-sejahtera', 'Perusahaan Sejahtera', 'Perusahaan', 3900000, 30, 100, 6, 'Untuk program kesehatan mental karyawan yang berjalan rutin.');
 
 INSERT INTO articles (id, title, category, author, status, date, excerpt, content) VALUES
 ('1', 'Mengenal Kesehatan Mental dan Pentingnya Menjaganya', 'Kesehatan Mental', 'Tim Edukasi CalmMind', 'Terbit', '2026-11-01',

@@ -399,6 +399,21 @@ function Home() {
           </p>
         </section>
 
+        {/* PERUSAHAAN DAN SEKOLAH */}
+        <section className="cm-section cm-partner">
+          <div>
+            <span className="cm-eyebrow">PROGRAM INSTANSI</span>
+            <h2>Konseling untuk perusahaan dan sekolah.</h2>
+            <p>
+              Sediakan sesi konseling bagi karyawan atau siswa. Instansi yang
+              membayar, dan cerita mereka tetap rahasia.
+            </p>
+          </div>
+          <Link to="/untuk-instansi" className="cm-partner-button">
+            Lihat Program <span>→</span>
+          </Link>
+        </section>
+
         {/* AKSES MITRA */}
         <section className="cm-section cm-partner">
           <div>

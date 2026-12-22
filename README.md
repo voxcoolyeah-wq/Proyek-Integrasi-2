@@ -79,6 +79,8 @@ Buka <http://localhost/calmmind-api> di browser. Bila berhasil akan tampil:
 {"ok":true,"message":"API CalmMind berjalan dan terhubung ke database.","tables":18}
 ```
 
+Angka `tables` bisa lebih besar, karena tabel untuk fitur baru dibuat otomatis.
+
 ### 6. Jalankan frontend React
 
 1. Di folder proyek, salin file **`.env.example`** lalu beri nama **`.env`**.
@@ -212,6 +214,36 @@ Catatan:
 | Admin | Komunitas | postingan sendiri | ✓ | postingan sendiri, status laporan | semua konten |
 
 "Hapus dari riwayat" milik User hanya menyembunyikan data dari akunnya. Catatan Mitra dan Admin tetap utuh.
+
+---
+
+## Program Instansi (perusahaan dan sekolah)
+
+Perusahaan atau sekolah membeli kuota sesi, lalu karyawan atau siswa berkonsultasi tanpa membayar.
+Tabelnya dibuat otomatis, jadi cukup salin ulang isi folder `backend` ke `C:\xampp\htdocs\calmmind-api`.
+Database **tidak perlu** diimpor ulang.
+
+1. **Penanggung jawab** (HRD atau guru BK) masuk sebagai User, lalu membuka
+   **Program Instansi → Saya mewakili instansi** dan mendaftarkan instansinya.
+2. **Admin** membuka **Program Instansi**, lalu menekan **Setujui**.
+3. Penanggung jawab membeli paket lewat Midtrans. Bila instansi membayar dengan cara lain, Admin mencatatnya
+   lewat **Catat Paket**.
+4. Penanggung jawab membagikan **kode instansi**. Karyawan atau siswa memasukkannya di
+   **Program Instansi → Saya karyawan / siswa**, lalu memesan sesi.
+5. **Mitra** melihat sesi itu dengan tanda **Instansi** dan mengonfirmasinya seperti konsultasi biasa.
+
+- Sesi yang dibatalkan atau ditolak mengembalikan kuota.
+- Penanggung jawab hanya melihat jumlah sesi, bukan siapa yang berkonsultasi. Topik baru tampil bila
+  minimal 5 orang sudah berkonsultasi, dan hanya topik yang dibahas minimal 3 orang.
+- Harga dan isi paket diatur Admin di **Program Instansi → Daftar Paket**.
+
+| Metode | Alamat | Keterangan |
+| --- | --- | --- |
+| POST | `/instansi/join` | Gabung ke instansi (`code`, `unit`) |
+| POST | `/instansi/sessions` | Pesan sesi dengan kuota instansi |
+| POST | `/instansi/code` | Ganti kode instansi (penanggung jawab) |
+| POST | `/payments/organization` | Buat tagihan paket (`orgId`, `packageId`) |
+| GET, POST, PUT, DELETE | `/organizations`, `/orgMembers`, `/orgPrograms`, `/orgPackages` | Data instansi, anggota, paket terjual, dan daftar paket (aturan akses di `lib/organizations.php`) |
 
 ---
 

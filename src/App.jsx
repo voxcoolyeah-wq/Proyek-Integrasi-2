@@ -18,6 +18,8 @@ import Profile from './pages/Profile'
 import Community from './pages/Community'
 import Berlangganan from './pages/Berlangganan'
 import KonsultasiKhusus from './pages/KonsultasiKhusus'
+import ProgramInstansi from './pages/ProgramInstansi'
+import UntukInstansi from './pages/UntukInstansi'
 
 // Halaman admin
 import AdminDashboard from './admin/AdminDashboard'
@@ -26,6 +28,7 @@ import AdminPartners from './admin/AdminPartners'
 import AdminContent from './admin/AdminContent'
 import AdminSubscriptions from './admin/AdminSubscriptions'
 import AdminConsultations from './admin/AdminConsultations'
+import AdminOrganizations from './admin/AdminOrganizations'
 import AdminCommunity from './admin/AdminCommunity'
 import AdminAccount from './admin/AdminAccount'
 
@@ -80,6 +83,8 @@ function App() {
         <Route path="/community" element={<Community />} />
         <Route path="/berlangganan" element={<Berlangganan />} />
         <Route path="/konsultasi-khusus" element={<KonsultasiKhusus />} />
+        <Route path="/program-instansi" element={<ProgramInstansi />} />
+        <Route path="/untuk-instansi" element={<UntukInstansi />} />
 
         {/* RUANG VIDEO CALL, dipakai User dan Mitra */}
         <Route path="/ruang-video/:consultationId" element={<CallRoom />} />
@@ -134,6 +139,11 @@ function App() {
         <Route
           path="/admin/konsultasi"
           element={<AdminConsultations />}
+        />
+
+        <Route
+          path="/admin/instansi"
+          element={<AdminOrganizations />}
         />
 
         <Route

@@ -198,6 +198,7 @@ function AdminConsultations() {
               <option value="Semua">Semua Jenis</option>
               <option>Reguler</option>
               <option>Khusus</option>
+              <option>Instansi</option>
             </select>
           </div>
 
