@@ -84,6 +84,12 @@ export function clearSession() {
   })
 }
 
+// Halaman pertama sesuai peran akun.
+export function homePath(role) {
+  if (role === 'admin') return '/admin/dashboard'
+  return role === 'mitra' ? '/mitra/dashboard' : '/dashboard'
+}
+
 export async function login(email, password) {
   const { token, user } = await api('auth/login', {
     method: 'POST',
@@ -92,6 +98,16 @@ export async function login(email, password) {
   setSession(user, token)
   await loadData()
   return user
+}
+
+// Hasil: akun yang masuk, atau { needs: 'role' | 'password', name, email } bila server
+// masih memerlukan peran (akun baru) atau password (email sudah terdaftar).
+export async function loginWithGoogle(credential, extra) {
+  const result = await api('auth/google', { method: 'POST', body: { credential, ...extra } })
+  if (result.needs) return result
+  setSession(result.user, result.token)
+  await loadData()
+  return result.user
 }
 
 export function logout() {
@@ -277,8 +293,9 @@ export function callItem(name, id, path, method, body) {
    PROFIL, AKUN, DAN BOOKMARK
 ========================================= */
 
-export function changePassword(currentPassword, password) {
-  return api('auth/password', { method: 'PUT', body: { currentPassword, password } })
+export async function changePassword(currentPassword, password) {
+  await api('auth/password', { method: 'PUT', body: { currentPassword, password } })
+  currentUser = { ...currentUser, hasPassword: true }
 }
 
 export async function deleteAccount(password) {

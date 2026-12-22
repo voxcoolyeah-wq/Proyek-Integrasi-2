@@ -3,13 +3,15 @@ import { useNavigate } from 'react-router-dom'
 import Modal from './Modal'
 import '../styles/Premium.css'
 import { validatePassword } from '../utils/validation'
-import { changePassword, deleteAccount } from '../api/store'
+import { changePassword, deleteAccount, getCurrentUser } from '../api/store'
 
 const emptyPasswords = { current: '', next: '', confirm: '' }
 
 // Ganti password dan hapus akun, dipakai di profil User, Mitra, dan Admin.
 function AccountSettings({ canDelete = true }) {
   const navigate = useNavigate()
+  // Akun yang dibuat lewat Google belum punya password.
+  const [hasPassword, setHasPassword] = useState(getCurrentUser()?.hasPassword !== false)
   const [passwords, setPasswords] = useState(emptyPasswords)
   const [message, setMessage] = useState({ type: '', text: '' })
   const [busy, setBusy] = useState(false)
@@ -26,7 +28,7 @@ function AccountSettings({ canDelete = true }) {
     event.preventDefault()
 
     const problem =
-      (!passwords.current && 'Isi password saat ini.') ||
+      (hasPassword && !passwords.current && 'Isi password saat ini.') ||
       validatePassword(passwords.next) ||
       (passwords.next !== passwords.confirm && 'Konfirmasi password belum sama.')
     if (problem) {
@@ -38,7 +40,8 @@ function AccountSettings({ canDelete = true }) {
     try {
       await changePassword(passwords.current, passwords.next)
       setPasswords(emptyPasswords)
-      setMessage({ type: 'success', text: 'Password berhasil diganti.' })
+      setHasPassword(true)
+      setMessage({ type: 'success', text: 'Password berhasil disimpan.' })
     } catch (error) {
       setMessage({ type: 'error', text: error.message })
     } finally {
@@ -54,7 +57,7 @@ function AccountSettings({ canDelete = true }) {
 
   const handleDelete = async (event) => {
     event.preventDefault()
-    if (!deletePassword) {
+    if (hasPassword && !deletePassword) {
       setDeleteError('Isi password untuk mengonfirmasi.')
       return
     }
@@ -72,12 +75,19 @@ function AccountSettings({ canDelete = true }) {
   return (
     <>
       <section className="pm-panel">
-        <h2>Ganti Password</h2>
-        <p>Perangkat lain yang sedang masuk ke akun ini akan dikeluarkan.</p>
+        <h2>{hasPassword ? 'Ganti Password' : 'Buat Password'}</h2>
+        <p>
+          {!hasPassword && 'Akun ini masuk lewat Google. Buat password bila ingin bisa masuk dengan email juga. '}
+          Perangkat lain yang sedang masuk ke akun ini akan dikeluarkan.
+        </p>
 
         <form className="ks-form" onSubmit={handleChangePassword} noValidate>
-          <label htmlFor="acc-current">Password saat ini</label>
-          <input id="acc-current" type="password" autoComplete="current-password" value={passwords.current} onChange={change('current')} />
+          {hasPassword && (
+            <>
+              <label htmlFor="acc-current">Password saat ini</label>
+              <input id="acc-current" type="password" autoComplete="current-password" value={passwords.current} onChange={change('current')} />
+            </>
+          )}
 
           <label htmlFor="acc-next">Password baru</label>
           <input id="acc-next" type="password" autoComplete="new-password" value={passwords.next} onChange={change('next')} />
@@ -114,17 +124,21 @@ function AccountSettings({ canDelete = true }) {
       {showDelete && (
         <Modal eyebrow="Tidak bisa dibatalkan" title="Hapus akun ini?" onClose={closeDelete}>
           <form className="ks-form" onSubmit={handleDelete} noValidate>
-            <label htmlFor="acc-delete">Masukkan password untuk melanjutkan</label>
-            <input
-              id="acc-delete"
-              type="password"
-              autoComplete="current-password"
-              value={deletePassword}
-              onChange={(event) => {
-                setDeletePassword(event.target.value)
-                setDeleteError('')
-              }}
-            />
+            {hasPassword && (
+              <>
+                <label htmlFor="acc-delete">Masukkan password untuk melanjutkan</label>
+                <input
+                  id="acc-delete"
+                  type="password"
+                  autoComplete="current-password"
+                  value={deletePassword}
+                  onChange={(event) => {
+                    setDeletePassword(event.target.value)
+                    setDeleteError('')
+                  }}
+                />
+              </>
+            )}
             {deleteError && <p className="pm-error" role="alert">{deleteError}</p>}
             <div className="ks-nav">
               <button type="button" className="pm-btn pm-btn-ghost" onClick={closeDelete}>Batal</button>

@@ -1,6 +1,36 @@
 <?php
 // Endpoint akun: daftar, masuk, keluar, profil, dan lupa password.
 
+// Akun baru User atau Mitra. $passwordHash kosong berarti akun hanya masuk lewat Google.
+function create_account(string $name, string $email, string $passwordHash, string $role): array
+{
+    if (email_taken($email) || counselor_of($email)) {
+        throw new ApiError('Email sudah terdaftar. Silakan gunakan email lain.', 409);
+    }
+    $id = new_id($role === 'mitra' ? 'MT' : 'CM');
+    query(
+        'INSERT INTO users (id, name, email, password_hash, role) VALUES (?, ?, ?, ?, ?)',
+        [$id, $name, $email, $passwordHash, $role]
+    );
+    if ($role === 'mitra') {
+        // Mitra baru langsung masuk daftar konselor Admin.
+        query(
+            'INSERT INTO counselors (id, user_id, name, email, specialization, phone, status, experience, rating, sessions, available_days)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [(string) round(microtime(true) * 1000), $id, $name, $email, 'Konselor', '-', 'Aktif',
+             'Mitra CalmMind', 'Baru', 'Mitra baru', '[]']
+        );
+    }
+    return query('SELECT * FROM users WHERE id = ?', [$id])->fetch();
+}
+
+function require_active(array $user): void
+{
+    if ($user['status'] !== 'Aktif') {
+        throw new ApiError('Akun kamu sedang dinonaktifkan. Hubungi Admin CalmMind.', 403);
+    }
+}
+
 function handle_auth(string $method, string $action): void
 {
     $body = in_array($method, ['POST', 'PUT', 'DELETE'], true) ? request_body() : [];
@@ -15,25 +45,7 @@ function handle_auth(string $method, string $action): void
         if (mb_strlen($name) < 3) throw new ApiError('Nama minimal terdiri dari 3 karakter.');
         if (!valid_email($email)) throw new ApiError('Format email belum benar, contoh: nama@email.com.');
         validate_password($password);
-        if (email_taken($email) || counselor_of($email)) {
-            throw new ApiError('Email sudah terdaftar. Silakan gunakan email lain.', 409);
-        }
-
-        $id = new_id($role === 'mitra' ? 'MT' : 'CM');
-        query(
-            'INSERT INTO users (id, name, email, password_hash, role) VALUES (?, ?, ?, ?, ?)',
-            [$id, $name, $email, password_hash($password, PASSWORD_DEFAULT), $role]
-        );
-        if ($role === 'mitra') {
-            // Mitra baru langsung masuk daftar konselor Admin.
-            query(
-                'INSERT INTO counselors (id, user_id, name, email, specialization, phone, status, experience, rating, sessions, available_days)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [(string) round(microtime(true) * 1000), $id, $name, $email, 'Konselor', '-', 'Aktif',
-                 'Mitra CalmMind', 'Baru', 'Mitra baru', '[]']
-            );
-        }
-        $user = query('SELECT * FROM users WHERE id = ?', [$id])->fetch();
+        $user = create_account($name, $email, password_hash($password, PASSWORD_DEFAULT), $role);
         send_json(['user' => public_user($user)], 201);
     }
 
@@ -43,13 +55,24 @@ function handle_auth(string $method, string $action): void
         $password = (string) ($body['password'] ?? '');
         $user = query('SELECT * FROM users WHERE email = ?', [$email])->fetch();
 
+        if ($user && $user['password_hash'] === '') {
+            throw new ApiError('Akun ini dibuat dengan Google. Masuk lewat tombol Google, atau buat password lewat Lupa password.', 401);
+        }
         if (!$user || !password_verify($password, $user['password_hash'])) {
             throw new ApiError('Email atau password tidak sesuai. Silakan periksa kembali.', 401);
         }
-        if ($user['status'] !== 'Aktif') {
-            throw new ApiError('Akun kamu sedang dinonaktifkan. Hubungi Admin CalmMind.', 403);
-        }
+        require_active($user);
         send_json(['token' => issue_token($user['id']), 'user' => public_user($user)]);
+    }
+
+    // GET /auth/config -> Client ID Google untuk browser (memang boleh terlihat publik)
+    if ($action === 'config' && $method === 'GET') {
+        send_json(['googleClientId' => google_client_id()]);
+    }
+
+    // POST /auth/google { credential, role?, password? }
+    if ($action === 'google' && $method === 'POST') {
+        google_login($body);
     }
 
     // POST /auth/logout
@@ -69,7 +92,8 @@ function handle_auth(string $method, string $action): void
             if ($me['role'] === 'admin') {
                 throw new ApiError('Akun Admin tidak bisa dihapus dari halaman ini.', 403);
             }
-            if (!password_verify((string) ($body['password'] ?? ''), $me['password_hash'])) {
+            // Akun yang dibuat lewat Google belum punya password.
+            if ($me['password_hash'] !== '' && !password_verify((string) ($body['password'] ?? ''), $me['password_hash'])) {
                 throw new ApiError('Password tidak sesuai. Akun belum dihapus.');
             }
             delete_account($me);
@@ -112,7 +136,8 @@ function handle_auth(string $method, string $action): void
     if ($action === 'password' && $method === 'PUT') {
         $me = require_user();
         $password = (string) ($body['password'] ?? '');
-        if (!password_verify((string) ($body['currentPassword'] ?? ''), $me['password_hash'])) {
+        // Akun yang dibuat lewat Google belum punya password lama.
+        if ($me['password_hash'] !== '' && !password_verify((string) ($body['currentPassword'] ?? ''), $me['password_hash'])) {
             throw new ApiError('Password saat ini tidak sesuai.');
         }
         validate_password($password);

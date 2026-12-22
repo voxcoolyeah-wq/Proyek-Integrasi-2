@@ -39,6 +39,6 @@ return [
         ['urls' => 'stun:stun.l.google.com:19302'],
     ],
 
-    // Key Midtrans TIDAK diisi di sini, melainkan di config.local.php
+    // Key Midtrans dan Client ID Google TIDAK diisi di sini, melainkan di config.local.php
     // (salin dari config.local.example.php).
 ];
