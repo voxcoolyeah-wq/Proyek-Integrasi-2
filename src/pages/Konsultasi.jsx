@@ -6,12 +6,16 @@ import ConsultationChat from '../components/ConsultationChat'
 import './Konsultasi.css'
 import '../styles/Premium.css'
 import {
-  USER_PENDING_STATUS,
   getActiveCounselors,
   getAvailableTimes,
 } from '../utils/calmmindData'
-import { addItem, refreshLists, removeItem, updateItem } from '../api/store'
+import { getList, loadData, refreshLists, removeItem, updateItem } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
+import { usePayments } from '../api/payments'
+import PendingPayments from '../components/PendingPayments'
+
+const UNPAID_MESSAGE =
+  'Pembayaran untuk jadwal ini belum selesai. Tutup formulir ini, lalu lanjutkan atau batalkan lewat bagian Menunggu pembayaran.'
 
 const formatRupiah = (value) =>
   new Intl.NumberFormat('id-ID', {
@@ -29,7 +33,6 @@ const formatDate = (value) =>
   })
 
 function Konsultasi() {
-  const userEmail = (localStorage.getItem('calmmindUserEmail') || '').toLowerCase()
   const userName = localStorage.getItem('calmmindUserName') || 'Pengguna CalmMind'
   const [counselors] = useState(getActiveCounselors)
   const [selectedCounselor, setSelectedCounselor] = useState(null)
@@ -46,12 +49,18 @@ function Konsultasi() {
   const [search, setSearch] = useState('')
   const [filterSpecialty, setFilterSpecialty] = useState('Semua')
   const [notice, setNotice] = useState('')
+  const [paidBooking, setPaidBooking] = useState(null)
   const [form, setForm] = useState({
     date: '',
     time: '',
     method: 'Video Call',
     topic: '',
     description: '',
+  })
+
+  const payments = usePayments('Konsultasi Reguler', (payment) => {
+    setPaidBooking(getList('consultations').find((item) => item.id === payment.referenceId) || null)
+    setActiveTab('history')
   })
 
   const today = new Date().toLocaleDateString('en-CA')
@@ -76,6 +85,7 @@ function Konsultasi() {
   })
 
   const openBooking = (counselor) => {
+    setPaidBooking(null)
     setSelectedCounselor(counselor)
     setDetailCounselor(null)
     setForm({
@@ -114,7 +124,7 @@ function Konsultasi() {
     setNotice('')
   }
 
-  const handleBooking = (event) => {
+  const handleBooking = async (event) => {
     event.preventDefault()
 
     if (!selectedCounselor) return
@@ -153,39 +163,48 @@ function Konsultasi() {
       return
     }
 
-    const newConsultation = {
-      id: `KNS-${Date.now()}`,
-      counselorId: selectedCounselor.id,
-      counselorEmail: selectedCounselor.email,
-      userEmail,
-      userName,
-      counselorName: selectedCounselor.name,
-      specialty: selectedCounselor.specialty,
-      date: form.date,
-      time: form.time,
-      method: form.method,
-      topic: form.topic.trim(),
-      description: form.description.trim(),
-      price: selectedCounselor.price,
-      status: USER_PENDING_STATUS,
-      createdAt: new Date().toISOString(),
+    if (payments.pending.some((item) =>
+      item.counselorEmail === selectedCounselor.email &&
+      item.slotDate === form.date && item.slotTime === form.time)) {
+      setNotice(UNPAID_MESSAGE)
+      return
     }
 
-    addItem('consultations', newConsultation)
-    setSelectedCounselor(null)
-    setActiveTab('history')
     setNotice('')
+    try {
+      const { consultation } = await payments.checkout('consultation', {
+        counselorEmail: selectedCounselor.email,
+        date: form.date,
+        time: form.time,
+        method: form.method,
+        topic: form.topic.trim(),
+        description: form.description.trim(),
+      })
+      if (consultation) {
+        // Konselor tanpa tarif: pengajuan langsung terkirim.
+        await loadData(['consultations', 'bookedSlots'], { force: true })
+        setActiveTab('history')
+      }
+      // Bila belum lunas, tagihannya tampil di bagian Menunggu pembayaran.
+      closeBooking()
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    } catch (error) {
+      setNotice(error.message)
+    }
   }
 
-  const cancelConsultation = async (id) => {
+  const cancelConsultation = async (item) => {
+    const isPaid = item.paymentStatus === 'Lunas' && item.price > 0
     const confirmed = window.confirm(
-      'Apakah kamu yakin ingin membatalkan pengajuan konsultasi ini?'
+      isPaid
+        ? 'Batalkan konsultasi ini? Dana yang sudah dibayar tidak kembali otomatis. Hubungi Admin untuk pengembalian dana.'
+        : 'Apakah kamu yakin ingin membatalkan pengajuan konsultasi ini?'
     )
 
     if (!confirmed) return
 
     // Server mengembalikan kuota langganan bila sesi ini memakai kuota.
-    if (await updateItem('consultations', id, { status: 'Dibatalkan' })) {
+    if (await updateItem('consultations', item.id, { status: 'Dibatalkan' })) {
       refreshLists(['subscriptions', 'bookedSlots'])
     }
   }
@@ -240,6 +259,26 @@ function Konsultasi() {
             </Link>
           </div>
         </div>
+
+        <PendingPayments payments={payments} />
+
+        {paidBooking && (
+          <div className="pm-status-card" role="status">
+            <div>
+              <span className="pm-badge lunas">Pembayaran berhasil</span>
+              <h3>Konsultasi dengan {paidBooking.counselorName} sudah dipesan</h3>
+              <p>
+                {formatDate(paidBooking.date)} pukul {paidBooking.time} WIB. Konselor
+                akan mengonfirmasi sesimu.
+              </p>
+            </div>
+            <div className="pm-status-actions">
+              <button type="button" className="pm-btn pm-btn-ghost" onClick={() => setPaidBooking(null)}>
+                Tutup
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="consultation-tabs">
           <button
@@ -307,7 +346,7 @@ function Konsultasi() {
                   </p>
 
                   <div className="counselor-price">
-                    <span>Mulai dari</span>
+                    <span>Tarif</span>
                     <strong>{formatRupiah(counselor.price)}</strong>
                     <small>/ sesi</small>
                   </div>
@@ -412,6 +451,9 @@ function Konsultasi() {
                         {item.status}
                       </span>
                       <strong>{formatRupiah(item.price)}</strong>
+                      {item.paymentStatus && (
+                        <small style={{ fontSize: 11 }}>{item.paymentStatus} · {item.paymentMethod}</small>
+                      )}
 
                       {item.method === 'Chat' && item.status === 'Dikonfirmasi' && (
                         <button
@@ -445,7 +487,7 @@ function Konsultasi() {
                       {item.status === 'Menunggu Konfirmasi' && (
                         <button
                           className="pm-btn pm-btn-danger pm-btn-sm"
-                          onClick={() => cancelConsultation(item.id)}
+                          onClick={() => cancelConsultation(item)}
                         >
                           Batalkan
                         </button>
@@ -462,8 +504,8 @@ function Konsultasi() {
           <strong>Informasi layanan</strong>
           <p>
             Daftar konselor mengikuti data Manajemen Konselor admin, dan
-            pengajuanmu dikirim ke halaman Konsultasi milik konselor. Harga
-            dan rating masih berupa data demonstrasi. Untuk kebutuhan darurat atau ketika keselamatanmu
+            pengajuanmu dikirim ke halaman Konsultasi milik konselor. Tarif sesi
+            diatur Admin dan dibayar lewat Midtrans, sedangkan rating masih data contoh. Untuk kebutuhan darurat atau ketika keselamatanmu
             terancam, segera hubungi layanan darurat setempat atau
             fasilitas kesehatan terdekat.
           </p>
@@ -638,9 +680,16 @@ function Konsultasi() {
                 />
 
                 <div className="booking-total">
-                  <span>Biaya sesi (contoh)</span>
+                  <span>{editingBooking ? 'Biaya sesi' : 'Total bayar'}</span>
                   <strong>{formatRupiah(editingBooking ? editingBooking.price : selectedCounselor.price)}</strong>
                 </div>
+
+                {!editingBooking && selectedCounselor.price > 0 && (
+                  <p className="ks-hint">
+                    Pilih cara bayar di jendela Midtrans. Jadwalmu ditahan 60 menit, dan
+                    pengajuan terkirim ke konselor setelah pembayaran lunas.
+                  </p>
+                )}
 
                 {notice && (
                   <p className="booking-notice" role="alert">
@@ -651,8 +700,15 @@ function Konsultasi() {
                 <button
                   type="submit"
                   className="counselor-book-button full"
+                  disabled={payments.busy}
                 >
-                  {editingBooking ? 'Simpan Perubahan' : 'Kirim Pengajuan Konsultasi'}
+                  {payments.busy
+                    ? 'Memproses...'
+                    : editingBooking
+                      ? 'Simpan Perubahan'
+                      : selectedCounselor.price > 0
+                        ? `Bayar ${formatRupiah(selectedCounselor.price)}`
+                        : 'Kirim Pengajuan Konsultasi'}
                 </button>
               </form>
             </div>

@@ -39,7 +39,8 @@ function AdminSubscriptions() {
   const plans = useList('plans')
   const services = useList('services')
   const subscriptions = useList('subscriptions')
-  const specialSessions = useList('consultations').filter((item) => item.category === 'Khusus')
+  const consultations = useList('consultations')
+  const specialSessions = consultations.filter((item) => item.category === 'Khusus')
   useRefresh('plans,services,subscriptions,consultations')
 
   const [editing, setEditing] = useState(null) // { type: 'plan'|'service', id }
@@ -193,8 +194,8 @@ function AdminSubscriptions() {
   )
   const revenue =
     subscriptions.reduce((sum, item) => sum + (item.price || 0), 0) +
-    specialSessions
-      .filter((item) => item.status !== 'Dibatalkan')
+    consultations
+      .filter((item) => item.paymentStatus === 'Lunas' && item.status !== 'Dibatalkan')
       .reduce((sum, item) => sum + (item.price || 0), 0)
 
   return (
@@ -228,7 +229,7 @@ function AdminSubscriptions() {
             <div className="admin-stat-icon pink">Rp</div>
             <p>Pendapatan</p>
             <h3 style={{ fontSize: 20 }}>{formatRupiah(revenue)}</h3>
-            <span>Paket + Konsultasi Khusus</span>
+            <span>Paket + semua konsultasi lunas</span>
           </article>
         </section>
 
