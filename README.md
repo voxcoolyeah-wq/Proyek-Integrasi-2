@@ -223,6 +223,10 @@ sekarang tersimpan di database MySQL, bukan lagi di browser.
 
 Akun `dinda@example.com` sengaja berstatus **Nonaktif** sehingga tidak bisa masuk.
 
+Semua peran masuk lewat satu halaman, yaitu `/login`. Setelah masuk, halaman yang dibuka mengikuti
+peran akun: User ke `/dashboard`, Mitra ke `/mitra/dashboard`, dan Admin ke `/admin/dashboard`.
+Alamat lama `/admin/login` otomatis dialihkan ke `/login`.
+
 Catatan:
 
 - Pengguna yang ditambahkan Admin dari **Manajemen Pengguna** mendapat password awal `User123!`.

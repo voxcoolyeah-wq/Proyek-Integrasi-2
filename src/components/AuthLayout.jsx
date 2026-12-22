@@ -9,7 +9,7 @@ const LINKS = [
   { to: '/#komunitas', label: 'Komunitas' },
 ]
 
-// Kerangka halaman Masuk, Daftar, dan Lupa Password: bilah ungu dan satu kartu putih.
+// Kerangka halaman Daftar dan Lupa Password: bilah ungu dan satu kartu putih.
 function AuthLayout({ title, subtitle, icon, backTo = '/', children }) {
   const navigate = useNavigate()
 

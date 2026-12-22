@@ -1,6 +1,14 @@
 /* =====================================
-   MASUK, DAFTAR, LUPA PASSWORD (desain Figma)
+   DAFTAR DAN LUPA PASSWORD (desain Figma)
+   Halaman Masuk memakai pages/Login.css
 ===================================== */
+
+:root {
+  --auth-purple: #9b69bd;
+  --auth-text: #30263a;
+  --auth-muted: #766c7d;
+  --auth-border: #e9e1ee;
+}
 
 .auth-page {
   min-height: 100vh;
