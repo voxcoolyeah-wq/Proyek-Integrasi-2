@@ -10,7 +10,7 @@ import {
   getActiveCounselors,
   getAvailableTimes,
 } from '../utils/calmmindData'
-import { getList, loadData, refreshLists, removeItem, updateItem } from '../api/store'
+import { getList, loadData, refreshLists, updateItem } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
 import { usePayments } from '../api/payments'
 import PendingPayments from '../components/PendingPayments'
@@ -207,12 +207,6 @@ function Konsultasi() {
     // Server mengembalikan kuota langganan bila sesi ini memakai kuota.
     if (await updateItem('consultations', item.id, { status: 'Dibatalkan' })) {
       refreshLists(['subscriptions', 'bookedSlots'])
-    }
-  }
-
-  const deleteConsultation = (item) => {
-    if (window.confirm(`Hapus konsultasi dengan ${item.counselorName} dari riwayatmu?`)) {
-      removeItem('consultations', item.id)
     }
   }
 
@@ -474,16 +468,6 @@ function Konsultasi() {
                           onClick={() => openEditBooking(item)}
                         >
                           Ubah
-                        </button>
-                      )}
-
-                      {['Selesai', 'Ditolak', 'Dibatalkan'].includes(item.status) && (
-                        <button
-                          type="button"
-                          className="pm-btn pm-btn-danger pm-btn-sm"
-                          onClick={() => deleteConsultation(item)}
-                        >
-                          Hapus
                         </button>
                       )}
 

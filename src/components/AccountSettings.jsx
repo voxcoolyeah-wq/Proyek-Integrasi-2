@@ -7,7 +7,7 @@ import { changePassword, deleteAccount } from '../api/store'
 
 const emptyPasswords = { current: '', next: '', confirm: '' }
 
-// Ganti password dan hapus akun, dipakai di profil User, Mitra, dan Admin.
+// Ganti password untuk semua peran. Hapus akun hanya tersedia untuk Mitra.
 function AccountSettings({ canDelete = true }) {
   const navigate = useNavigate()
   const [passwords, setPasswords] = useState(emptyPasswords)

@@ -300,6 +300,23 @@ CREATE TABLE community_reports (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
+-- ---------------------------------------------------------
+-- PENGINGAT USER
+-- Struktur yang sama dibuat otomatis oleh lib/reminders.php
+-- untuk database yang diimpor sebelum fitur ini ada.
+-- ---------------------------------------------------------
+CREATE TABLE reminder_settings (
+  user_id  VARCHAR(64) NOT NULL PRIMARY KEY,
+  settings TEXT        NOT NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE reminder_reads (
+  user_id      VARCHAR(64)  NOT NULL,
+  reminder_key VARCHAR(160) NOT NULL,
+  read_at      DATETIME     NOT NULL,
+  PRIMARY KEY (user_id, reminder_key)
+) ENGINE=InnoDB;
+
 -- =========================================================
 -- DATA AWAL
 -- Password akun demo:

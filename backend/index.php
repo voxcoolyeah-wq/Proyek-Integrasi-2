@@ -19,6 +19,7 @@ require __DIR__ . '/lib/community.php';
 require __DIR__ . '/lib/midtrans.php';
 require __DIR__ . '/lib/payments.php';
 require __DIR__ . '/lib/calls.php';
+require __DIR__ . '/lib/reminders.php';
 
 try {
     handle_cors();
@@ -79,6 +80,10 @@ try {
         if ($me && (!$only || in_array('activeCalls', $only, true))) {
             $collections['activeCalls'] = active_calls($me);
         }
+        if (is_role($me, 'user') && (!$only || in_array('reminders', $only, true))) {
+            $collections['reminders'] = list_reminders($me);
+            $collections['reminderSettings'] = reminder_settings($me);
+        }
         send_json([
             'user' => $me ? public_user($me) : null,
             'collections' => $collections,
@@ -111,6 +116,11 @@ try {
     // Ruang video call: /calls/{idKonsultasi}
     if ($name === 'calls' && $id !== null) {
         handle_calls($method, $id);
+    }
+
+    // Pengingat User: /reminders, /reminders/read, /reminders/settings
+    if ($name === 'reminders') {
+        handle_reminders($method, $id);
     }
 
     // CRUD umum untuk setiap resource.

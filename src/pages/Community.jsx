@@ -4,7 +4,7 @@ import UserLayout from '../User/UserLayout'
 import './Community.css'
 
 import Modal from '../components/Modal'
-import { addItem, callItem, removeItem, updateItem } from '../api/store'
+import { addItem, callItem, updateItem } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
 
 const categories = [
@@ -200,30 +200,6 @@ function Community() {
       setReportTarget(null)
       setReportNotice('')
     }, 1300)
-  }
-
-  // MENGHAPUS POSTINGAN SENDIRI
-  const handleDeletePost = (postId) => {
-    const confirmed = window.confirm(
-      'Apakah kamu yakin ingin menghapus postingan ini?'
-    )
-
-    if (!confirmed) return
-
-    removeItem('communityPosts', postId)
-  }
-
-  // MENGHAPUS KOMENTAR ATAU BALASAN SENDIRI
-  const handleDeleteComment = (postId, commentId, label) => {
-    if (!window.confirm(`Hapus ${label} ini?`)) return
-    callItem('communityPosts', postId, `comments/${encodeURIComponent(commentId)}`, 'DELETE')
-  }
-
-  // MENARIK LAPORAN YANG BELUM DITINJAU
-  const handleDeleteReport = (report) => {
-    if (window.confirm('Tarik kembali laporan ini?')) {
-      removeItem('communityReports', report.id)
-    }
   }
 
   // MENGUBAH POSTINGAN, KOMENTAR, BALASAN, ATAU LAPORAN
@@ -442,7 +418,7 @@ function Community() {
                     {post.owner && (
                       <button
                         type="button"
-                        className="community-delete-button community-edit-button"
+                        className="community-edit-button"
                         onClick={() =>
                           openEdit({ type: 'post', id: post.id, text: post.content, category: post.category })
                         }
@@ -451,16 +427,6 @@ function Community() {
                       </button>
                     )}
 
-                    {post.owner && (
-                      <button
-                        type="button"
-                        className="community-delete-button"
-                        onClick={() => handleDeletePost(post.id)}
-                        title="Hapus postingan"
-                      >
-                        Hapus
-                      </button>
-                    )}
                   </div>
 
                   <p className="community-post-content">
@@ -535,24 +501,15 @@ function Community() {
                               </span>
 
                               {comment.owner && (
-                                <>
-                                  <button
-                                    type="button"
-                                    className="pm-link-btn"
-                                    onClick={() =>
-                                      openEdit({ type: 'comment', id: comment.id, postId: post.id, text: comment.content })
-                                    }
-                                  >
-                                    Ubah
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="pm-link-btn danger"
-                                    onClick={() => handleDeleteComment(post.id, comment.id, 'komentar')}
-                                  >
-                                    Hapus
-                                  </button>
-                                </>
+                                <button
+                                  type="button"
+                                  className="pm-link-btn"
+                                  onClick={() =>
+                                    openEdit({ type: 'comment', id: comment.id, postId: post.id, text: comment.content })
+                                  }
+                                >
+                                  Ubah
+                                </button>
                               )}
 
                               {!comment.owner && (
@@ -601,13 +558,6 @@ function Community() {
                                           }
                                         >
                                           Ubah
-                                        </button>
-                                        <button
-                                          type="button"
-                                          className="pm-link-btn danger"
-                                          onClick={() => handleDeleteComment(post.id, reply.id, 'balasan')}
-                                        >
-                                          Hapus
                                         </button>
                                       </div>
                                     )}
@@ -854,7 +804,7 @@ function Community() {
         {reports.length > 0 && (
           <section className="pm-panel">
             <h2>Laporan Saya</h2>
-            <p>Laporan bisa diubah atau ditarik selama belum ditinjau Admin.</p>
+            <p>Laporan bisa diubah selama belum ditinjau Admin.</p>
             {reports.map((report) => (
               <div key={report.id} className="pm-session-note">
                 <strong>
@@ -872,9 +822,6 @@ function Community() {
                       }
                     >
                       Ubah
-                    </button>
-                    <button type="button" className="pm-link-btn danger" onClick={() => handleDeleteReport(report)}>
-                      Tarik Laporan
                     </button>
                   </div>
                 )}

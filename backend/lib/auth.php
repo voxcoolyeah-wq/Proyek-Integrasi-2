@@ -64,15 +64,15 @@ function handle_auth(string $method, string $action): void
     // GET /auth/me  |  PUT /auth/me { name, email, phone, gender, birthDate, bio, photo }
     if ($action === 'me') {
         $me = require_user();
-        // DELETE /auth/me { password } -> hapus akun sendiri
+        // DELETE /auth/me { password } -> hapus akun sendiri (hanya Mitra)
         if ($method === 'DELETE') {
-            if ($me['role'] === 'admin') {
-                throw new ApiError('Akun Admin tidak bisa dihapus dari halaman ini.', 403);
+            if ($me['role'] !== 'mitra') {
+                throw new ApiError('Akun ini tidak bisa dihapus sendiri. Hubungi Admin CalmMind.', 403);
             }
             if (!password_verify((string) ($body['password'] ?? ''), $me['password_hash'])) {
                 throw new ApiError('Password tidak sesuai. Akun belum dihapus.');
             }
-            delete_account($me);
+            delete_mitra_account($me);
             send_json(['ok' => true]);
         }
         if ($method === 'PUT') {

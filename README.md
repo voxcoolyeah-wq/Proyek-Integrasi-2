@@ -76,7 +76,7 @@ MySQL XAMPP   (database "calmmind")
 Buka <http://localhost/calmmind-api> di browser. Bila berhasil akan tampil:
 
 ```json
-{"ok":true,"message":"API CalmMind berjalan dan terhubung ke database.","tables":18}
+{"ok":true,"message":"API CalmMind berjalan dan terhubung ke database.","tables":20}
 ```
 
 ### 6. Jalankan frontend React
@@ -162,6 +162,19 @@ lalu tambahkan di `config.local.php`:
 ],
 ```
 
+### 9. Coba pengingat User
+
+Ikon lonceng di kepala halaman User menampilkan pengingat jadwal konsultasi (saat dikonfirmasi, 24 jam,
+dan 1 jam sebelum sesi), mood harian yang belum dicatat, refleksi mingguan, tagihan yang belum dibayar,
+dan langganan yang akan berakhir. Jenis pengingat dan jam mood diatur lewat **lonceng → Atur**.
+
+1. Salin ulang isi folder `backend` ke `C:\xampp\htdocs\calmmind-api`. Tabel `reminder_settings` dan
+   `reminder_reads` dibuat otomatis, jadi database **tidak perlu** diimpor ulang.
+2. Masuk sebagai User yang belum mencatat mood hari ini, buka **lonceng → Atur**, lalu ubah jam mood
+   ke jam yang sudah lewat. Pengingatnya langsung muncul.
+3. Klik **Aktifkan pemberitahuan** agar pengingat juga muncul di layar saat kamu membuka tab lain.
+   CalmMind harus tetap terbuka di salah satu tab.
+
 Selesai. Semua data (akun, konsultasi, jadwal, chat, langganan, artikel, mood, dan lainnya)
 sekarang tersimpan di database MySQL, bukan lagi di browser.
 
@@ -193,16 +206,17 @@ Catatan:
 
 | Peran | Data | Tambah | Lihat | Ubah | Hapus |
 | --- | --- | --- | --- | --- | --- |
-| User | Mood Tracker | ✓ | ✓ | ✓ | ✓ |
-| User | Self Assessment | ✓ | ✓ | jawaban & catatan | ✓ |
-| User | Konsultasi | setelah membayar | ✓ | selama menunggu konfirmasi | batalkan, lalu hapus dari riwayat |
-| User & Mitra | Pesan chat | ✓ | ✓ | pesan sendiri | pesan sendiri |
-| User | Postingan, komentar, balasan | ✓ | ✓ | milik sendiri | milik sendiri |
-| User | Laporan komunitas | ✓ | ✓ | sebelum ditinjau | sebelum ditinjau |
-| User | Langganan | setelah membayar | ✓ | pengingat perpanjangan | riwayat yang sudah berakhir |
-| User | Tagihan Midtrans | ✓ | ✓ | lanjutkan pembayaran | batalkan |
-| User | Artikel tersimpan | ✓ | ✓ | - | ✓ |
-| User & Mitra | Akun sendiri | daftar | ✓ | profil & password | ✓ |
+| User | Mood Tracker | ✓ | ✓ | ✓ | - |
+| User | Self Assessment | ✓ | ✓ | jawaban & catatan | - |
+| User | Konsultasi | setelah membayar | ✓ | selama menunggu konfirmasi | - (bisa dibatalkan) |
+| User & Mitra | Pesan chat | ✓ | ✓ | pesan sendiri | hanya Mitra, pesan sendiri |
+| User | Postingan, komentar, balasan | ✓ | ✓ | milik sendiri | - |
+| User | Laporan komunitas | ✓ | ✓ | sebelum ditinjau | - |
+| User | Langganan | setelah membayar | ✓ | pengingat perpanjangan | - |
+| User | Pengingat | otomatis | ✓ | pengaturan, tandai dibaca | - |
+| User | Tagihan Midtrans | ✓ | ✓ | lanjutkan pembayaran | - (bisa dibatalkan) |
+| User | Artikel tersimpan | ✓ | ✓ | - | - (bisa batal simpan) |
+| User & Mitra | Akun sendiri | daftar | ✓ | profil & password | hanya Mitra |
 | Mitra | Konsultasi masuk | dari User | ✓ | terima, tolak, selesai, batalkan | - |
 | Mitra | Catatan sesi | ✓ | ✓ | ✓ | ✓ |
 | Mitra | Jadwal | ✓ | ✓ | ✓ | ✓ |
@@ -211,7 +225,8 @@ Catatan:
 | Admin | Paket, layanan khusus, langganan | ✓ | ✓ | ✓ | ✓ |
 | Admin | Komunitas | postingan sendiri | ✓ | postingan sendiri, status laporan | semua konten |
 
-"Hapus dari riwayat" milik User hanya menyembunyikan data dari akunnya. Catatan Mitra dan Admin tetap utuh.
+Peran User tidak punya fitur hapus, dan server menolak permintaan hapus dari akun User. Akun User dihapus oleh Admin
+lewat Manajemen Pengguna.
 
 ---
 
@@ -250,6 +265,7 @@ backend/                  ← disalin ke C:\xampp\htdocs\calmmind-api
   lib/midtrans.php        penghubung ke Midtrans
   lib/payments.php        tagihan, cek status, dan pengaktifan pembelian
   lib/calls.php           ruang video call: kehadiran dan penghubung antar-browser
+  lib/reminders.php       pengingat User: aturan, pengaturan, dan tanda dibaca
   lib/community.php       suka, komentar, dan balasan di Community
   database/calmmind.sql   skema tabel + data awal
 src/
@@ -259,6 +275,7 @@ src/
   api/useList.js          hook useList('nama') agar halaman ikut berubah saat data berubah
   components/DataGate.jsx memuat data sebelum halaman tampil
   call/                   ruang video call (WebRTC)
+  reminders/              lonceng, kartu, dan pengaturan pengingat User
   pages/, User/, Mitra/, admin/   halaman User, Mitra, dan Admin
   utils/                  logika konsultasi, jadwal, langganan
 ```
@@ -285,12 +302,14 @@ header `Authorization: Bearer <token>` dari hasil login.
 | POST | `/auth/register` | Daftar akun User atau Mitra (`name`, `email`, `password`, `role`) |
 | POST | `/auth/login` | Masuk, menghasilkan `token` |
 | POST | `/auth/logout` | Keluar (token dihapus) |
-| GET / PUT / DELETE | `/auth/me` | Lihat / ubah / hapus akun yang login (hapus butuh `password`) |
+| GET / PUT / DELETE | `/auth/me` | Lihat / ubah / hapus akun yang login (hapus hanya untuk Mitra, butuh `password`) |
 | PUT | `/auth/password` | Ganti password (`currentPassword`, `password`) |
 | POST | `/auth/forgot-password` | Buat kode verifikasi 6 angka |
 | POST | `/auth/verify-code` | Cek kode, menghasilkan `resetToken` |
 | POST | `/auth/reset-password` | Simpan password baru |
 | GET | `/bootstrap` | Semua data yang boleh dilihat pengguna (`?only=consultations,chats` untuk sebagian) |
+| GET | `/reminders` | Pengingat dan pengaturannya (User) |
+| PUT | `/reminders/read`, `/reminders/settings` | Tandai dibaca (`ids`) / simpan pengaturan (`settings`) |
 | GET / PUT | `/bookmarks` | Artikel yang disimpan pengguna |
 | PUT | `/communityPosts/{id}/like` | Suka / batal suka (`liked`) |
 | POST | `/communityPosts/{id}/comments` | Tambah komentar, atau balasan bila ada `parentId` |

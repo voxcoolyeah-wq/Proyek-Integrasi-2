@@ -134,8 +134,7 @@
   margin-top: 5px;
 }
 
-.profile-upload-button,
-.profile-remove-photo {
+.profile-upload-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -153,12 +152,6 @@
 
 .profile-upload-button input {
   display: none;
-}
-
-.profile-remove-photo {
-  border: 1px solid #eaddec;
-  background: #fff;
-  color: #876c92;
 }
 
 .profile-photo-actions small,

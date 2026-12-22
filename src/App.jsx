@@ -1,5 +1,5 @@
 
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Link, useLocation } from 'react-router-dom'
 import { CalmMindMark } from './components/CalmMindLogo'
 
 // Halaman utama dan autentikasi
@@ -38,6 +38,9 @@ import MitraProfile from './Mitra/MitraProfile'
 // Ruang video call (User dan Mitra)
 import CallRoom from './call/CallRoom'
 
+// Pemberitahuan pengingat User, tampil di semua halaman
+import ReminderAlerts from './reminders/ReminderAlerts'
+
 // Tata letak bersama dimuat terakhir agar menyeragamkan semua halaman
 import './styles/layout.css'
 
@@ -57,9 +60,15 @@ function NotFound() {
   )
 }
 
+// Dibuka ulang setiap kali dituju, agar ?tab=history dari pengingat selalu terbaca.
+function KonsultasiRoute() {
+  return <Konsultasi key={useLocation().key} />
+}
+
 function App() {
   return (
     <BrowserRouter>
+      <ReminderAlerts />
       <Routes>
 
         {/* HALAMAN UTAMA DAN AUTENTIKASI */}
@@ -74,7 +83,7 @@ function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/self-assessment" element={<SelfAssessment />} />
         <Route path="/mood-tracker" element={<MoodTracker />} />
-        <Route path="/konsultasi" element={<Konsultasi />} />
+        <Route path="/konsultasi" element={<KonsultasiRoute />} />
         <Route path="/artikel" element={<Artikel />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/community" element={<Community />} />

@@ -62,6 +62,9 @@ function handle_community(string $method, string $postId, string $action, ?strin
             });
         } elseif ($method === 'DELETE' && $commentId !== null) {
             $comments = change_comment($comments, $commentId, function ($comment) use ($me) {
+                if ($me['role'] === 'user') {
+                    throw new ApiError('Data tidak bisa dihapus dari akun User.', 403);
+                }
                 if (($comment['userId'] ?? null) !== $me['id'] && $me['role'] !== 'admin') {
                     throw new ApiError('Kamu hanya bisa menghapus komentarmu sendiri.', 403);
                 }
