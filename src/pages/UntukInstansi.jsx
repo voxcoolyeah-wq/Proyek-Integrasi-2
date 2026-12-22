@@ -57,12 +57,12 @@ function UntukInstansi() {
 
         <section className="pm-section">
           <div className="pm-section-title"><h2>Pilihan paket</h2></div>
-          <div className="org-tabs">
+          <div className="ui-pills org-tabs">
             {ORG_TYPES.map((item) => (
               <button
                 type="button"
                 key={item.id}
-                className={`pm-btn ${type === item.id ? 'pm-btn-primary' : 'pm-btn-ghost'}`}
+                className={`ui-pill ${type === item.id ? 'active' : ''}`}
                 aria-pressed={type === item.id}
                 onClick={() => setType(item.id)}
               >

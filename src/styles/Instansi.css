@@ -28,7 +28,7 @@
 .org-stats span,
 .org-stats small {
   color: var(--cm-text-muted);
-  font-size: 12.5px;
+  font-size: 14px;
 }
 
 .org-stats strong {
@@ -93,7 +93,7 @@
   grid-template-columns: minmax(130px, 220px) 1fr 70px;
   align-items: center;
   gap: 14px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .org-topics meter {
@@ -135,6 +135,7 @@
 .org-public {
   min-height: 100vh;
   padding: 0 20px 60px;
+  background: var(--cm-wave) center / cover fixed;
 }
 
 .org-public-header,
@@ -170,8 +171,8 @@
 .org-public-hero p {
   max-width: 60ch;
   margin: 0 0 22px;
-  color: var(--cm-text-muted);
-  font-size: 15px;
+  color: var(--cm-text);
+  font-size: 16px;
   line-height: 1.7;
 }
 
@@ -179,7 +180,7 @@
   display: block;
   margin-top: 12px;
   color: var(--cm-text-muted);
-  font-size: 12.5px;
+  font-size: 14px;
 }
 
 .org-steps {
@@ -211,7 +212,7 @@
 .org-steps p {
   margin: 0;
   color: var(--cm-text-muted);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
 }
 

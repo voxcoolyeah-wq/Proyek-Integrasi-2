@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import '../Auth.css'
 import { api } from '../api/client'
-import CalmMindLogo from '../components/CalmMindLogo'
+import AuthField, { PasswordToggle } from '../components/AuthField'
+import AuthLayout from '../components/AuthLayout'
 import {
   passwordStrength,
   validateEmail,
@@ -10,6 +10,7 @@ import {
 } from '../utils/validation'
 
 const STRENGTH_LABELS = ['Lemah', 'Cukup', 'Baik', 'Kuat']
+const STEP_TITLES = ['Lupa Password?', 'Verifikasi Email', 'Buat Password Baru', 'Password diperbarui']
 
 // XAMPP tidak bisa mengirim email, jadi server mengirim balik kode verifikasi
 // dan kode ditampilkan di layar sebagai simulasi email masuk.
@@ -122,287 +123,141 @@ function ForgotPassword() {
   }
 
   const strength = passwordStrength(password)
+  const errorBox = error && (
+    <div className="auth-error" role="alert"><span>!</span>{error}</div>
+  )
 
   return (
-    <div className="auth-page">
-      <div className="auth-background-shape auth-shape-one"></div>
-      <div className="auth-background-shape auth-shape-two"></div>
-
-      <div className="auth-container">
-        <div className="auth-left">
-          <Link to="/" className="auth-brand" aria-label="CalmMind beranda">
-            <CalmMindLogo size={42} tone="light" />
-          </Link>
-
-          <div className="auth-left-content">
-            <span className="auth-eyebrow">ACCOUNT RECOVERY</span>
-
-            <h1>
-              Lupa password?
-              <br />
-              <span>Tidak apa-apa.</span>
-            </h1>
-
-            <p>
-              Kami bantu kamu kembali masuk dalam tiga langkah singkat:
-              masukkan email, verifikasi kode, lalu buat password baru.
-            </p>
-
-            <div className="auth-benefit-list">
-              <div>
-                <span>1</span>
-                <p>Masukkan email akun CalmMind.</p>
-              </div>
-              <div>
-                <span>2</span>
-                <p>Masukkan kode verifikasi 6 angka.</p>
-              </div>
-              <div>
-                <span>3</span>
-                <p>Buat password baru yang aman.</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="auth-left-footer">
-            Your safe space to grow and heal.
-          </div>
+    <AuthLayout
+      title={STEP_TITLES[step - 1]}
+      icon={step === 4 ? 'check' : 'lock'}
+      backTo="/login"
+    >
+      {step < 4 && (
+        <div className="auth-steps" aria-label={`Langkah ${step} dari 3`}>
+          {[1, 2, 3].map((item) => (
+            <span key={item} className={item <= step ? 'done' : ''} />
+          ))}
         </div>
+      )}
 
-        <div className="auth-right">
-          <div className="auth-form-wrapper">
-            <div className="auth-mobile-brand">
-              <Link to="/" className="auth-brand" aria-label="CalmMind beranda">
-                <CalmMindLogo size={40} />
-              </Link>
-            </div>
+      {step === 1 && (
+        <form onSubmit={handleSendCode} className="auth-form" noValidate>
+          <AuthField
+            id="forgot-email"
+            label="E-mail"
+            icon="mail"
+            type="email"
+            placeholder="nama@email.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+          />
+          {errorBox}
+          <button type="submit" className="auth-submit" disabled={busy}>Kirim Kode Verifikasi</button>
+        </form>
+      )}
 
-            {step < 4 && (
-              <div className="auth-steps" aria-label={`Langkah ${step} dari 3`}>
-                {[1, 2, 3].map((item) => (
-                  <span key={item} className={item <= step ? 'done' : ''} />
-                ))}
-              </div>
-            )}
-
-            {step === 1 && (
+      {step === 2 && (
+        <form onSubmit={handleVerify} className="auth-form" noValidate>
+          <p className="auth-subtitle">
+            Masukkan kode yang dikirim ke <strong>{normalizedEmail}</strong>.
+          </p>
+          <div className="auth-info">
+            {demoCode ? (
               <>
-                <div className="auth-heading">
-                  <span className="auth-eyebrow">LANGKAH 1 DARI 3</span>
-                  <h2>Atur Ulang Password</h2>
-                  <p>Masukkan email yang kamu gunakan saat mendaftar.</p>
-                </div>
-
-                <form onSubmit={handleSendCode} className="auth-form" noValidate>
-                  {error && (
-                    <div className="auth-error" role="alert">
-                      <span>!</span>
-                      {error}
-                    </div>
-                  )}
-
-                  <div className="auth-field">
-                    <label htmlFor="forgot-email">Alamat Email</label>
-                    <div className="auth-input-wrapper">
-                      <span className="auth-input-icon">✉</span>
-                      <input
-                        id="forgot-email"
-                        type="email"
-                        placeholder="nama@email.com"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        autoComplete="email"
-                      />
-                    </div>
-                  </div>
-
-                  <button type="submit" className="auth-submit" disabled={busy}>
-                    Kirim Kode Verifikasi
-                    <span>→</span>
-                  </button>
-                </form>
+                Mode demo: XAMPP belum bisa mengirim email. Kode verifikasimu
+                <strong className="auth-code">{demoCode}</strong>
+                berlaku 10 menit.
               </>
+            ) : (
+              'Kode verifikasi berlaku 10 menit.'
             )}
-
-            {step === 2 && (
-              <>
-                <div className="auth-heading">
-                  <span className="auth-eyebrow">LANGKAH 2 DARI 3</span>
-                  <h2>Verifikasi Email</h2>
-                  <p>
-                    Masukkan kode yang dikirim ke <strong>{normalizedEmail}</strong>.
-                  </p>
-                </div>
-
-                <form onSubmit={handleVerify} className="auth-form" noValidate>
-                  {demoCode ? (
-                    <div className="auth-info">
-                      Mode demo: XAMPP belum bisa mengirim email.
-                      Kode verifikasimu
-                      <strong className="auth-code">{demoCode}</strong>
-                      berlaku 10 menit.
-                    </div>
-                  ) : (
-                    <div className="auth-info">
-                      Kode verifikasi berlaku 10 menit.
-                    </div>
-                  )}
-
-                  {error && (
-                    <div className="auth-error" role="alert">
-                      <span>!</span>
-                      {error}
-                    </div>
-                  )}
-
-                  <div className="auth-field">
-                    <label htmlFor="forgot-code">Kode Verifikasi</label>
-                    <div className="auth-input-wrapper">
-                      <span className="auth-input-icon">#</span>
-                      <input
-                        id="forgot-code"
-                        className="auth-code-input"
-                        inputMode="numeric"
-                        maxLength={6}
-                        placeholder="••••••"
-                        value={code}
-                        onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                        autoComplete="one-time-code"
-                      />
-                    </div>
-                  </div>
-
-                  <button type="submit" className="auth-submit" disabled={busy}>
-                    Verifikasi Kode
-                    <span>→</span>
-                  </button>
-
-                  <p className="auth-switch">
-                    Tidak menerima kode?{' '}
-                    <button type="button" className="auth-link-button" onClick={resendCode}>
-                      Kirim ulang
-                    </button>
-                    {' · '}
-                    <button
-                      type="button"
-                      className="auth-link-button"
-                      onClick={() => {
-                        setStep(1)
-                        setError('')
-                      }}
-                    >
-                      Ganti email
-                    </button>
-                  </p>
-                </form>
-              </>
-            )}
-
-            {step === 3 && (
-              <>
-                <div className="auth-heading">
-                  <span className="auth-eyebrow">LANGKAH 3 DARI 3</span>
-                  <h2>Buat Password Baru</h2>
-                  <p>Gunakan minimal 8 karakter berisi huruf dan angka.</p>
-                </div>
-
-                <form onSubmit={handleReset} className="auth-form" noValidate>
-                  {error && (
-                    <div className="auth-error" role="alert">
-                      <span>!</span>
-                      {error}
-                    </div>
-                  )}
-
-                  <div className="auth-field">
-                    <label htmlFor="forgot-password">Password Baru</label>
-                    <div className="auth-input-wrapper">
-                      <span className="auth-input-icon">⌑</span>
-                      <input
-                        id="forgot-password"
-                        type={showPassword ? 'text' : 'password'}
-                        placeholder="Minimal 8 karakter"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        autoComplete="new-password"
-                      />
-                      <button
-                        type="button"
-                        className="auth-toggle-password"
-                        onClick={() => setShowPassword(!showPassword)}
-                      >
-                        {showPassword ? 'Sembunyikan' : 'Lihat'}
-                      </button>
-                    </div>
-                    {password && (
-                      <div className={`auth-strength level-${strength}`} aria-live="polite">
-                        <span className="auth-strength-bar"><i /></span>
-                        <small>Kekuatan password: {STRENGTH_LABELS[strength]}</small>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="auth-field">
-                    <label htmlFor="forgot-confirm">Konfirmasi Password Baru</label>
-                    <div className="auth-input-wrapper">
-                      <span className="auth-input-icon">⌑</span>
-                      <input
-                        id="forgot-confirm"
-                        type={showPassword ? 'text' : 'password'}
-                        placeholder="Masukkan ulang password"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        autoComplete="new-password"
-                      />
-                    </div>
-                    {confirmPassword && confirmPassword !== password && (
-                      <small className="auth-field-error">
-                        Konfirmasi password belum sama.
-                      </small>
-                    )}
-                  </div>
-
-                  <button type="submit" className="auth-submit" disabled={busy}>
-                    Simpan Password Baru
-                    <span>→</span>
-                  </button>
-                </form>
-              </>
-            )}
-
-            {step === 4 && (
-              <div className="auth-success-card">
-                <div className="auth-success-icon">✓</div>
-                <div className="auth-heading">
-                  <span className="auth-eyebrow">BERHASIL</span>
-                  <h2>Password diperbarui</h2>
-                  <p>Silakan masuk kembali menggunakan password barumu.</p>
-                </div>
-                <button
-                  type="button"
-                  className="auth-submit"
-                  onClick={() => navigate('/login')}
-                >
-                  Masuk Sekarang
-                  <span>→</span>
-                </button>
-              </div>
-            )}
-
-            {step < 4 && (
-              <p className="auth-switch">
-                Ingat password?
-                <Link to="/login"> Kembali masuk</Link>
-              </p>
-            )}
-
-            <Link to="/" className="auth-back-home">
-              ← Kembali ke Beranda
-            </Link>
           </div>
-        </div>
-      </div>
-    </div>
+          <AuthField
+            id="forgot-code"
+            label="Kode Verifikasi"
+            icon="shield"
+            className="auth-code-input"
+            inputMode="numeric"
+            maxLength={6}
+            placeholder="6 angka"
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+            autoComplete="one-time-code"
+          />
+          {errorBox}
+          <button type="submit" className="auth-submit" disabled={busy}>Verifikasi Kode</button>
+          <p className="auth-switch">
+            Tidak menerima kode?{' '}
+            <button type="button" className="auth-link-button" onClick={resendCode}>Kirim ulang</button>
+            {' · '}
+            <button
+              type="button"
+              className="auth-link-button"
+              onClick={() => {
+                setStep(1)
+                setError('')
+              }}
+            >
+              Ganti email
+            </button>
+          </p>
+        </form>
+      )}
+
+      {step === 3 && (
+        <form onSubmit={handleReset} className="auth-form" noValidate>
+          <AuthField
+            id="forgot-password"
+            label="Kata Sandi Baru"
+            icon="lock"
+            type={showPassword ? 'text' : 'password'}
+            placeholder="Minimal 8 karakter, huruf dan angka"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="new-password"
+            action={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword(!showPassword)} />}
+            hint={password && (
+              <div className={`auth-strength level-${strength}`} aria-live="polite">
+                <span className="auth-strength-bar"><i /></span>
+                <small>Kekuatan password: {STRENGTH_LABELS[strength]}</small>
+              </div>
+            )}
+          />
+          <AuthField
+            id="forgot-confirm"
+            label="Konfirmasi Kata Sandi Baru"
+            icon="shield"
+            type={showPassword ? 'text' : 'password'}
+            placeholder="Masukkan ulang password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            autoComplete="new-password"
+            hint={confirmPassword && confirmPassword !== password && (
+              <small className="auth-field-error">Konfirmasi password belum sama.</small>
+            )}
+          />
+          {errorBox}
+          <button type="submit" className="auth-submit" disabled={busy}>Perbarui Password</button>
+        </form>
+      )}
+
+      {step === 4 && (
+        <>
+          <p className="auth-subtitle">Silakan masuk kembali menggunakan password barumu.</p>
+          <button type="button" className="auth-submit" onClick={() => navigate('/login')}>
+            Masuk Sekarang
+          </button>
+        </>
+      )}
+
+      {step < 4 && (
+        <p className="auth-switch">
+          Ingat password? <Link to="/login">Kembali masuk</Link>
+        </p>
+      )}
+    </AuthLayout>
   )
 }
 

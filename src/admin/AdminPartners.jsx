@@ -1,7 +1,10 @@
 
 import { useMemo, useState } from 'react'
 import AdminLayout from './AdminLayout'
-import './AdminPartners.css'
+import Avatar from '../components/Avatar'
+import Icon from '../components/Icon'
+import Modal from '../components/Modal'
+import '../components/Consultation.css'
 import { validateEmail, validateName, validatePhone } from '../utils/validation'
 import { addItem, removeItem, updateItem } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
@@ -152,37 +155,42 @@ function AdminPartners() {
         subtitle="Kelola profil konselor dan mitra layanan CalmMind."
       >
 
-        <section className="partners-summary-grid">
-          <article className="partners-summary-card">
-            <span>Total Konselor</span>
-            <strong>{partners.length}</strong>
+        <section className="admin-stats-grid">
+          <article className="admin-stat-card">
+            <Icon name="doctor" />
+            <p>Total Konselor</p>
+            <h3>{partners.length}</h3>
           </article>
-          <article className="partners-summary-card">
-            <span>Konselor Aktif</span>
-            <strong>{activeCount}</strong>
+          <article className="admin-stat-card">
+            <Icon name="shieldCheck" />
+            <p>Terverifikasi</p>
+            <h3>{activeCount}</h3>
+            <span>Tampil di halaman Konsultasi</span>
           </article>
-          <article className="partners-summary-card">
-            <span>Konselor Nonaktif</span>
-            <strong>{partners.length - activeCount}</strong>
+          <article className="admin-stat-card">
+            <Icon name="clock" />
+            <p>Belum Aktif</p>
+            <h3>{partners.length - activeCount}</h3>
+            <span>Menunggu verifikasi atau dinonaktifkan</span>
           </article>
         </section>
 
-        <section className="admin-panel partners-panel">
-          <div className="partners-toolbar">
+        <section className="admin-panel">
+          <div className="admin-panel-heading">
             <div>
               <h2>Daftar Konselor</h2>
               <p>Konselor berstatus Aktif tampil di halaman Konsultasi pengguna.</p>
             </div>
             <button
               type="button"
-              className="partners-add-button"
+              className="pm-btn pm-btn-primary"
               onClick={openAddForm}
             >
               + Tambah Konselor
             </button>
           </div>
 
-          <div className="partners-filters">
+          <div className="pm-filters">
             <input
               type="search"
               value={search}
@@ -201,8 +209,8 @@ function AdminPartners() {
             </select>
           </div>
 
-          <div className="partners-table-wrapper">
-            <table className="partners-table">
+          <div className="pm-table-wrap">
+            <table className="pm-table">
               <thead>
                 <tr>
                   <th>Konselor</th>
@@ -216,41 +224,33 @@ function AdminPartners() {
                 {filteredPartners.map((partner) => (
                   <tr key={partner.id}>
                     <td>
-                      <div className="partners-identity">
-                        <div className="partners-avatar">
-                          {partner.name.charAt(0).toUpperCase()}
-                        </div>
+                      <div className="admin-person">
+                        <Avatar name={partner.name} photo={partner.photo} size={42} />
                         <div>
                           <strong>{partner.name}</strong>
-                          <span>{partner.email}</span>
+                          <small>{partner.email}</small>
                         </div>
                       </div>
                     </td>
                     <td>{partner.specialization}</td>
                     <td>{partner.phone || '-'}</td>
                     <td>
-                      <span
-                        className={`partners-status ${
-                          partner.status === 'Aktif'
-                            ? 'is-active'
-                            : 'is-inactive'
-                        }`}
-                      >
+                      <span className={`status-tag ${partner.status.toLowerCase()}`}>
                         {partner.status}
                       </span>
                     </td>
                     <td>
-                      <div className="partners-actions">
+                      <div className="pm-row-actions">
                         <button
                           type="button"
-                          className="partners-edit-button"
+                          className="pm-btn pm-btn-ghost pm-btn-sm"
                           onClick={() => openEditForm(partner)}
                         >
                           Edit
                         </button>
                         <button
                           type="button"
-                          className="partners-delete-button"
+                          className="pm-btn pm-btn-danger pm-btn-sm"
                           onClick={() => handleDelete(partner)}
                         >
                           Hapus
@@ -262,7 +262,7 @@ function AdminPartners() {
 
                 {filteredPartners.length === 0 && (
                   <tr>
-                    <td colSpan="5" className="partners-empty">
+                    <td colSpan="5">
                       Data konselor tidak ditemukan.
                     </td>
                   </tr>
@@ -271,174 +271,145 @@ function AdminPartners() {
             </table>
           </div>
 
-          <div className="partners-table-footer">
+          <p className="ui-note">
             Menampilkan {filteredPartners.length} dari {partners.length} konselor
-          </div>
+          </p>
         </section>
       </AdminLayout>
 
       {showForm && (
-        <div
-          className="partners-modal-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) closeForm()
-          }}
-        >
-          <section
-            className="partners-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="partners-modal-title"
-          >
-            <div className="partners-modal-heading">
-              <div>
-                <h2 id="partners-modal-title">
-                  {editingId !== null ? 'Edit Konselor' : 'Tambah Konselor'}
-                </h2>
-                <p>Masukkan informasi profil konselor.</p>
-              </div>
-              <button
-                type="button"
-                className="partners-modal-close"
-                onClick={closeForm}
-                aria-label="Tutup formulir"
-              >
-                ×
-              </button>
+        <Modal title={editingId !== null ? 'Edit Konselor' : 'Tambah Konselor'} onClose={closeForm}>
+          <form className="ks-form" onSubmit={handleSubmit}>
+            <label htmlFor="partner-name">Nama lengkap</label>
+            <input
+              id="partner-name"
+              value={form.name}
+              onChange={(event) =>
+                setForm({ ...form, name: event.target.value })
+              }
+              placeholder="Nama konselor"
+              required
+            />
+
+            <label htmlFor="partner-email">Alamat email</label>
+            <input
+              id="partner-email"
+              type="email"
+              value={form.email}
+              onChange={(event) =>
+                setForm({ ...form, email: event.target.value })
+              }
+              placeholder="konselor@email.com"
+              required
+            />
+
+            <label htmlFor="partner-specialization">Spesialisasi</label>
+            <input
+              id="partner-specialization"
+              value={form.specialization}
+              onChange={(event) =>
+                setForm({ ...form, specialization: event.target.value })
+              }
+              placeholder="Contoh: Konseling Remaja"
+              required
+            />
+
+            <label htmlFor="partner-phone">Nomor HP</label>
+            <input
+              id="partner-phone"
+              type="tel"
+              value={form.phone}
+              onChange={(event) =>
+                setForm({ ...form, phone: event.target.value })
+              }
+              placeholder="08xxxxxxxxxx"
+            />
+
+            <label htmlFor="partner-status">Status konselor</label>
+            <select
+              id="partner-status"
+              value={form.status}
+              onChange={(event) =>
+                setForm({ ...form, status: event.target.value })
+              }
+            >
+              <option value="Aktif">Aktif</option>
+              <option value="Nonaktif">Nonaktif</option>
+            </select>
+
+            <label htmlFor="partner-price">Harga per sesi (Rp)</label>
+            <input
+              id="partner-price"
+              inputMode="numeric"
+              value={form.price}
+              onChange={(event) =>
+                setForm({ ...form, price: event.target.value.replace(/\D/g, '') })
+              }
+            />
+
+            <label htmlFor="partner-experience">Pengalaman</label>
+            <input
+              id="partner-experience"
+              value={form.experience}
+              onChange={(event) =>
+                setForm({ ...form, experience: event.target.value })
+              }
+              placeholder="Contoh: 5 tahun pengalaman"
+              maxLength={80}
+            />
+
+            <label htmlFor="partner-description">Deskripsi singkat</label>
+            <input
+              id="partner-description"
+              value={form.description}
+              onChange={(event) =>
+                setForm({ ...form, description: event.target.value })
+              }
+              placeholder="Fokus pendampingan konselor"
+              maxLength={300}
+            />
+
+            <label>Hari layanan</label>
+            <div className="pm-day-list">
+              {DAY_NAMES.map((day) => (
+                <label key={day}>
+                  <input
+                    type="checkbox"
+                    checked={form.availableDays.includes(day)}
+                    onChange={(event) =>
+                      setForm({
+                        ...form,
+                        availableDays: event.target.checked
+                          ? [...form.availableDays, day]
+                          : form.availableDays.filter((item) => item !== day),
+                      })
+                    }
+                  />
+                  {day}
+                </label>
+              ))}
             </div>
 
-            <form onSubmit={handleSubmit}>
-              <label htmlFor="partner-name">Nama lengkap</label>
-              <input
-                id="partner-name"
-                value={form.name}
-                onChange={(event) =>
-                  setForm({ ...form, name: event.target.value })
-                }
-                placeholder="Nama konselor"
-                required
-              />
+            {formError && (
+              <p className="pm-error" role="alert">
+                {formError}
+              </p>
+            )}
 
-              <label htmlFor="partner-email">Alamat email</label>
-              <input
-                id="partner-email"
-                type="email"
-                value={form.email}
-                onChange={(event) =>
-                  setForm({ ...form, email: event.target.value })
-                }
-                placeholder="konselor@email.com"
-                required
-              />
-
-              <label htmlFor="partner-specialization">Spesialisasi</label>
-              <input
-                id="partner-specialization"
-                value={form.specialization}
-                onChange={(event) =>
-                  setForm({ ...form, specialization: event.target.value })
-                }
-                placeholder="Contoh: Konseling Remaja"
-                required
-              />
-
-              <label htmlFor="partner-phone">Nomor HP</label>
-              <input
-                id="partner-phone"
-                type="tel"
-                value={form.phone}
-                onChange={(event) =>
-                  setForm({ ...form, phone: event.target.value })
-                }
-                placeholder="08xxxxxxxxxx"
-              />
-
-              <label htmlFor="partner-status">Status konselor</label>
-              <select
-                id="partner-status"
-                value={form.status}
-                onChange={(event) =>
-                  setForm({ ...form, status: event.target.value })
-                }
+            <div className="admin-form-actions">
+              <button
+                type="button"
+                className="ui-button outline"
+                onClick={closeForm}
               >
-                <option value="Aktif">Aktif</option>
-                <option value="Nonaktif">Nonaktif</option>
-              </select>
-
-              <label htmlFor="partner-price">Harga per sesi (Rp)</label>
-              <input
-                id="partner-price"
-                inputMode="numeric"
-                value={form.price}
-                onChange={(event) =>
-                  setForm({ ...form, price: event.target.value.replace(/\D/g, '') })
-                }
-              />
-
-              <label htmlFor="partner-experience">Pengalaman</label>
-              <input
-                id="partner-experience"
-                value={form.experience}
-                onChange={(event) =>
-                  setForm({ ...form, experience: event.target.value })
-                }
-                placeholder="Contoh: 5 tahun pengalaman"
-                maxLength={80}
-              />
-
-              <label htmlFor="partner-description">Deskripsi singkat</label>
-              <input
-                id="partner-description"
-                value={form.description}
-                onChange={(event) =>
-                  setForm({ ...form, description: event.target.value })
-                }
-                placeholder="Fokus pendampingan konselor"
-                maxLength={300}
-              />
-
-              <label>Hari layanan</label>
-              <div className="pm-day-list">
-                {DAY_NAMES.map((day) => (
-                  <label key={day}>
-                    <input
-                      type="checkbox"
-                      checked={form.availableDays.includes(day)}
-                      onChange={(event) =>
-                        setForm({
-                          ...form,
-                          availableDays: event.target.checked
-                            ? [...form.availableDays, day]
-                            : form.availableDays.filter((item) => item !== day),
-                        })
-                      }
-                    />
-                    {day}
-                  </label>
-                ))}
-              </div>
-
-              {formError && (
-                <p className="partners-form-error" role="alert">
-                  {formError}
-                </p>
-              )}
-
-              <div className="partners-modal-actions">
-                <button
-                  type="button"
-                  className="partners-cancel-button"
-                  onClick={closeForm}
-                >
-                  Batal
-                </button>
-                <button type="submit" className="partners-save-button">
-                  {editingId !== null ? 'Simpan Perubahan' : 'Simpan Konselor'}
-                </button>
-              </div>
-            </form>
-          </section>
-        </div>
+                Batal
+              </button>
+              <button type="submit" className="ui-button">
+                {editingId !== null ? 'Simpan Perubahan' : 'Simpan Konselor'}
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
     </>
   )

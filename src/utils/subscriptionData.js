@@ -77,13 +77,13 @@ export function saveServices(services) {
 }
 
 export const SPECIAL_TOPICS = [
-  { id: 'anxiety', label: 'Kecemasan & Stres', icon: '◌', keywords: ['klinis', 'stres', 'mental'] },
-  { id: 'mood', label: 'Suasana Hati & Depresi', icon: '☁', keywords: ['klinis', 'mental'] },
-  { id: 'relationship', label: 'Hubungan & Percintaan', icon: '♡', keywords: ['keluarga', 'konselor'] },
-  { id: 'family', label: 'Keluarga', icon: '⌂', keywords: ['keluarga'] },
-  { id: 'study', label: 'Akademik & Karier', icon: '✎', keywords: ['remaja', 'konselor'] },
-  { id: 'self', label: 'Pengembangan Diri', icon: '✧', keywords: ['remaja', 'konselor', 'keluarga'] },
-  { id: 'grief', label: 'Trauma & Kehilangan', icon: '❀', keywords: ['klinis'] },
+  { id: 'anxiety', label: 'Kecemasan & Stres', icon: 'anxious', keywords: ['klinis', 'stres', 'mental'] },
+  { id: 'mood', label: 'Suasana Hati & Depresi', icon: 'sad', keywords: ['klinis', 'mental'] },
+  { id: 'relationship', label: 'Hubungan & Percintaan', icon: 'heart', keywords: ['keluarga', 'konselor'] },
+  { id: 'family', label: 'Keluarga', icon: 'home', keywords: ['keluarga'] },
+  { id: 'study', label: 'Akademik & Karier', icon: 'briefcase', keywords: ['remaja', 'konselor'] },
+  { id: 'self', label: 'Pengembangan Diri', icon: 'sprout', keywords: ['remaja', 'konselor', 'keluarga'] },
+  { id: 'grief', label: 'Trauma & Kehilangan', icon: 'leaf', keywords: ['klinis'] },
 ]
 
 // Konselor cocok bila spesialisasinya memuat kata kunci topik.

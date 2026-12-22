@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import AdminLayout from './AdminLayout'
+import Icon from '../components/Icon'
 import Modal from '../components/Modal'
 import { addItem, removeItem, updateItem } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
@@ -174,39 +175,39 @@ function AdminOrganizations() {
     >
       <section className="admin-stats-grid">
         <article className="admin-stat-card">
-          <div className="admin-stat-icon pink">◷</div>
+          <Icon name="clock" />
           <p>Menunggu Verifikasi</p>
           <h3>{waiting}</h3>
           <span>Dari {organizations.length} instansi</span>
         </article>
         <article className="admin-stat-card">
-          <div className="admin-stat-icon purple">⌂</div>
+          <Icon name="briefcase" />
           <p>Instansi Aktif</p>
           <h3>{activeOrganizations.length}</h3>
           <span>{activeOrganizations.reduce((sum, item) => sum + item.memberCount, 0)} anggota bergabung</span>
         </article>
         <article className="admin-stat-card">
-          <div className="admin-stat-icon blue">☏</div>
+          <Icon name="video" />
           <p>Kuota Terpakai</p>
           <h3>{running.reduce((sum, item) => sum + item.used, 0)}</h3>
           <span>Dari {running.reduce((sum, item) => sum + item.sessionQuota, 0)} sesi yang berjalan</span>
         </article>
         <article className="admin-stat-card">
-          <div className="admin-stat-icon green">Rp</div>
+          <Icon name="wallet" />
           <p>Penjualan Paket</p>
-          <h3 style={{ fontSize: 20 }}>
+          <h3>
             {formatRupiah(programs.filter((item) => item.status !== 'Dibatalkan').reduce((sum, item) => sum + item.price, 0))}
           </h3>
           <span>Tanpa paket yang dibatalkan</span>
         </article>
       </section>
 
-      <div className="org-tabs" style={{ marginTop: 26 }}>
+      <div className="ui-pills admin-tabs">
         {TABS.map(([id, label]) => (
           <button
             type="button"
             key={id}
-            className={`pm-btn ${tab === id ? 'pm-btn-primary' : 'pm-btn-ghost'}`}
+            className={`ui-pill ${tab === id ? 'active' : ''}`}
             aria-pressed={tab === id}
             onClick={() => setTab(id)}
           >

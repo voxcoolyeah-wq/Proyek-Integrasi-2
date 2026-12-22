@@ -129,8 +129,9 @@ function CallStage({ consultation, role, me, partner, media, voice, call, hand, 
 
       <header className="call-top">
         <div>
-          <strong>{consultation.topic}</strong>
-          <span>{partner.name}</span>
+          <strong>Ruang Konsultasi</strong>
+          <span>{partner.name}, {consultation.topic}</span>
+          {peer && <span className="call-active">SESI BERLANGSUNG</span>}
         </div>
         {everConnected && <span className="call-timer" aria-label="Lama sesi">{duration}</span>}
       </header>

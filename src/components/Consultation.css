@@ -1,0 +1,199 @@
+/* Formulir jadwal, riwayat, dan daftar konselor untuk User */
+
+.booking-counselor {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 18px 0;
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: #ede5f0;
+}
+
+.booking-counselor > div,
+.counselor-detail-top > div {
+  display: grid;
+  gap: 6px;
+  color: var(--cm-purple-600);
+}
+
+.booking-counselor strong {
+  font-size: 18px;
+}
+
+.booking-form {
+  display: grid;
+  gap: 16px;
+}
+
+.booking-form .ui-input {
+  border-color: var(--cm-purple-600);
+  background: #fff;
+}
+
+.booking-form .ui-input:disabled {
+  background: var(--cm-purple-50);
+}
+
+.consult-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.consult-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 26px 32px;
+}
+
+.consult-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.counselor-detail-top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 10px 0 20px;
+}
+
+.counselor-detail h3 {
+  margin: 20px 0 8px;
+  color: var(--cm-purple-600);
+  font-size: 16px;
+}
+
+.history-item {
+  display: flex;
+  gap: 20px;
+  padding: 22px;
+  border: 1.5px solid #cbb5e2;
+  border-radius: 26px;
+  background: #fff;
+}
+
+.history-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.history-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.history-info h3 {
+  margin: 8px 0;
+  color: var(--cm-purple-600);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.history-info ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-info li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--cm-text-muted);
+  font-size: 14px;
+}
+
+.history-info li .cm-icon {
+  color: var(--cm-purple-600);
+}
+
+.history-actions {
+  display: grid;
+  align-content: center;
+  justify-items: stretch;
+  gap: 8px;
+  min-width: 128px;
+}
+
+.history-actions .ui-button {
+  min-height: 42px;
+  padding: 0 18px;
+}
+
+.history-actions .ui-link {
+  justify-content: center;
+}
+
+.ui-button.danger {
+  border-color: #cf6a78;
+  color: #b0293c;
+}
+
+.ui-button.danger:hover:not(:disabled) {
+  background: #fdf0f2;
+}
+
+.status-tag {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #fdf0c4;
+  color: #735300;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.status-tag.dikonfirmasi,
+.status-tag.terbit,
+.status-tag.aktif {
+  background: #dcf5e6;
+  color: #1d6b41;
+}
+
+.status-tag.selesai {
+  background: #e4ecfb;
+  color: #34508a;
+}
+
+.status-tag.dibatalkan,
+.status-tag.ditolak {
+  background: #fde4e7;
+  color: #97263a;
+}
+
+.status-tag.berakhir,
+.status-tag.draft {
+  background: #ece7f0;
+  color: #5d4f6d;
+}
+
+@media (max-width: 700px) {
+  .history-item {
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 18px;
+  }
+
+  .history-info {
+    flex-basis: calc(100% - 92px);
+  }
+
+  .history-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    width: 100%;
+  }
+
+  .history-actions .ui-button {
+    flex: 1;
+  }
+}

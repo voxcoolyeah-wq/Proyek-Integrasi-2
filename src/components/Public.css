@@ -1,0 +1,123 @@
+/* =====================================
+   HALAMAN UMUM (Beranda, Tentang, Masuk)
+   Bilah navigasi ungu sesuai desain Figma
+===================================== */
+
+.pub-nav {
+  position: sticky;
+  top: 14px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  box-sizing: border-box;
+  min-height: 84px;
+  margin: 14px 16px 0;
+  padding: 10px 28px;
+  border-radius: 24px;
+  background: #a491b9;
+  color: #fff;
+}
+
+.pub-nav-links {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 3vw, 40px);
+  margin-left: auto;
+}
+
+.pub-nav-links a {
+  color: #fff;
+  font-family: var(--cm-font-slab);
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+
+.pub-nav-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+.pub-nav-links a.strong {
+  font-weight: 700;
+}
+
+.pub-nav-sos {
+  display: grid;
+  justify-items: center;
+  margin-left: auto;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pub-nav-sos:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.pub-nav-toggle {
+  display: none;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: #fff;
+}
+
+.pub-sos-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+@media (max-width: 760px) {
+  .pub-nav {
+    top: 8px;
+    min-height: 66px;
+    gap: 10px;
+    margin: 8px 10px 0;
+    padding: 8px 14px;
+    border-radius: 18px;
+  }
+
+  .pub-nav-logo img {
+    width: 46px !important;
+  }
+
+  .pub-nav-toggle {
+    display: grid;
+    margin-left: auto;
+  }
+
+  .pub-nav-sos + .pub-nav-toggle {
+    margin-left: 0;
+  }
+
+  .pub-nav-links {
+    display: none;
+  }
+
+  .pub-nav-links.open {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    display: grid;
+    gap: 0;
+    padding: 10px 18px;
+    border-radius: 18px;
+    background: #a491b9;
+  }
+
+  .pub-nav-links a {
+    padding: 13px 4px;
+    font-size: 16px;
+  }
+}

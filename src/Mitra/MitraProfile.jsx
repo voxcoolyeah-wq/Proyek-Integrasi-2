@@ -1,10 +1,13 @@
 
 import { useState } from 'react'
 import MitraLayout from './MitraLayout'
-import './MitraProfile.css'
+import '../components/Consultation.css'
+import Avatar from '../components/Avatar'
+import Icon from '../components/Icon'
+import { useList } from '../api/useList'
 import { getPartners } from '../utils/calmmindData'
 import AccountSettings from '../components/AccountSettings'
-import { updateItem } from '../api/store'
+import { getCurrentUser, loadData, updateItem } from '../api/store'
 
 const SPECIALTIES = [
   'Psikolog Klinis',
@@ -27,7 +30,6 @@ function MitraProfile() {
   const accountEmail =
     localStorage.getItem('calmmindUserEmail') || ''
 
-  const [isEditing, setIsEditing] = useState(false)
   const [message, setMessage] = useState('')
 
   // Profil Mitra = data konselor miliknya di tabel counselors.
@@ -95,16 +97,9 @@ function MitraProfile() {
     reader.readAsDataURL(file)
   }
 
-  const handleEdit = () => {
-    setForm(profile)
-    setMessage('')
-    setIsEditing(true)
-  }
-
   const handleCancel = () => {
     setForm(profile)
     setMessage('')
-    setIsEditing(false)
   }
 
   const handleSubmit = async (e) => {
@@ -161,272 +156,126 @@ function MitraProfile() {
     setProfile(updatedProfile)
     setForm(updatedProfile)
 
-    // Perbarui informasi nama dan email untuk sidebar Mitra.
-    localStorage.setItem('calmmindUserName', updatedProfile.name)
+    // Nama, email, dan foto di sidebar ikut diperbarui.
     localStorage.setItem('calmmindUserEmail', updatedProfile.email)
+    await loadData(['partners'], { force: true }).catch(() => {})
 
-    setIsEditing(false)
     setMessage('Profil berhasil diperbarui.')
   }
 
-  const initials = profile.name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0])
-    .join('')
-    .toUpperCase()
+  const partner = useList('partners').find((item) => item.id === profile.id)
+  const consultations = useList('consultations')
+  const articles = useList('articles').filter((item) => item.authorId && item.authorId === getCurrentUser()?.id)
+  const hasSchedule = useList('schedules').some((item) => item.type === 'Ketersediaan')
+
+  const checks = [
+    ['Informasi pribadi', Boolean(profile.name && profile.phone && profile.gender)],
+    ['Informasi profesional', Boolean(profile.specialty && profile.education && profile.experience)],
+    ['Tentang saya', Boolean(profile.biography)],
+    ['Foto profil', Boolean(profile.photo)],
+    ['Jadwal praktik', hasSchedule || (partner?.availableDays || []).length > 0],
+  ]
+  const complete = Math.round((checks.filter(([, done]) => done).length / checks.length) * 100)
+  const changed = JSON.stringify(form) !== JSON.stringify(profile)
 
   return (
     <MitraLayout>
-      <div className="mp-page">
-        <header className="mp-header">
-          <div>
-            <div className="mp-breadcrumb">Mitra / Profil Saya</div>
-            <h1>Profil Mitra</h1>
-            <p>
-              Kelola informasi diri dan identitas profesionalmu di CalmMind.
-            </p>
-          </div>
+      <header className="ui-head">
+        <h1>Pengaturan Profil</h1>
+        <p>Kelola informasi profesional dan ketersediaan layanan Anda.</p>
+      </header>
 
-          {!isEditing && (
-            <button
-              type="button"
-              className="mp-edit-button"
-              onClick={handleEdit}
-            >
-              <span>✎</span> Edit Profil
-            </button>
-          )}
-        </header>
-
-        {message && (
-          <div
-            className={`mp-message ${
-              message.includes('berhasil') ? 'success' : 'error'
-            }`}
-            role="status"
-          >
-            {message}
-          </div>
-        )}
-
-        <section className="mp-profile-banner">
-          <div className="mp-banner-decoration">♡</div>
-
-          <div className="mp-banner-content">
-            <div className="mp-avatar">
-              {profile.photo ? (
-                <img src={profile.photo} alt="Foto profil Mitra" />
-              ) : (
-                <span>{initials || 'CM'}</span>
-              )}
-            </div>
-
-            <div className="mp-banner-info">
-              <span className="mp-banner-label">PROFIL MITRA CALMMIND</span>
-              <h2>{profile.name || 'Nama Mitra'}</h2>
-              <p>{profile.specialty || 'Spesialisasi belum diisi'}</p>
-              <span className="mp-account-status">
-                <span></span> Akun Mitra
-              </span>
-            </div>
-          </div>
-        </section>
-
-        <form onSubmit={handleSubmit}>
-          <section className="mp-card">
-            <div className="mp-card-heading">
+      <div className="ui-side">
+        <div className="ui-stack">
+          <form className="ui-stack" onSubmit={handleSubmit} noValidate>
+            <section className="ui-card m-photo">
+              <Avatar name={form.name} photo={form.photo} size={104} />
               <div>
-                <h3>Informasi Pribadi</h3>
-                <p>Informasi dasar mengenai identitas Mitra.</p>
-              </div>
-              <span className="mp-heading-icon">♙</span>
-            </div>
-
-            {isEditing && (
-              <div className="mp-photo-upload">
-                <div className="mp-photo-preview">
-                  {form.photo ? (
-                    <img src={form.photo} alt="Preview foto profil" />
-                  ) : (
-                    <span>{initials || 'CM'}</span>
-                  )}
-                </div>
-
-                <div>
-                  <label htmlFor="mp-photo">Foto Profil</label>
-                  <input
-                    id="mp-photo"
-                    type="file"
-                    accept="image/*"
-                    onChange={handlePhotoChange}
-                  />
-                  <small>Format gambar, ukuran maksimal 2 MB.</small>
+                <h2 className="ui-title">Foto Profil</h2>
+                <p className="ui-text">Format gambar JPG atau PNG dengan ukuran maksimal 2 MB.</p>
+                <div className="pm-row-actions">
+                  <label className="ui-button">
+                    Upload Foto Baru
+                    <input type="file" accept="image/*" onChange={handlePhotoChange} />
+                  </label>
+                  {form.photo && <button type="button" className="ui-button outline" onClick={() => setForm({ ...form, photo: '' })}>Hapus</button>}
                 </div>
               </div>
-            )}
+            </section>
 
-            <div className="mp-form-grid">
-              <div className="mp-field">
-                <label htmlFor="mp-name">Nama Lengkap</label>
-                <input
-                  id="mp-name"
-                  name="name"
-                  type="text"
-                  value={isEditing ? form.name : profile.name}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                  placeholder="Masukkan nama lengkap"
-                />
+            <section className="ui-card">
+              <h2 className="ui-title icon m-line"><Icon name="person" size={22} /> Informasi Pribadi</h2>
+              <div className="m-fields">
+                <Field label="Nama Lengkap"><input className="ui-input" name="name" type="text" value={form.name} onChange={handleChange} placeholder="Masukkan nama lengkap" /></Field>
+                <Field label="Alamat Email"><input className="ui-input" name="email" type="email" value={form.email} onChange={handleChange} placeholder="nama@email.com" /></Field>
+                <Field label="Nomor Telepon"><input className="ui-input" name="phone" type="tel" value={form.phone} onChange={handleChange} placeholder="Contoh: 081234567890" /></Field>
+                <Field label="Jenis Kelamin">
+                  <select className="ui-input" name="gender" value={form.gender} onChange={handleChange}>
+                    <option value="">Pilih jenis kelamin</option>
+                    <option>Laki-laki</option>
+                    <option>Perempuan</option>
+                    <option>Tidak ingin menyebutkan</option>
+                  </select>
+                </Field>
+                <Field label="Spesialisasi">
+                  <select className="ui-input" name="specialty" value={form.specialty} onChange={handleChange}>
+                    <option value="">Pilih spesialisasi</option>
+                    {withCurrent(SPECIALTIES, profile.specialty).map((item) => <option key={item}>{item}</option>)}
+                  </select>
+                </Field>
+                <Field label="Pendidikan Terakhir">
+                  <select className="ui-input" name="education" value={form.education} onChange={handleChange}>
+                    <option value="">Pilih pendidikan</option>
+                    {withCurrent(EDUCATIONS, profile.education).map((item) => <option key={item}>{item}</option>)}
+                  </select>
+                </Field>
+                <Field label="Pengalaman Profesional"><input className="ui-input" name="experience" type="text" value={form.experience} onChange={handleChange} placeholder="Contoh: 3 tahun pengalaman" /></Field>
               </div>
+            </section>
 
-              <div className="mp-field">
-                <label htmlFor="mp-email">Alamat Email</label>
-                <input
-                  id="mp-email"
-                  name="email"
-                  type="email"
-                  value={isEditing ? form.email : profile.email}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                  placeholder="nama@email.com"
-                />
+            <section className="ui-card">
+              <div className="ui-row m-line">
+                <h2 className="ui-title icon"><Icon name="pencil" size={22} /> Tentang Saya</h2>
+                <small>{form.biography.length} / 1000</small>
               </div>
+              <textarea className="ui-input m-bio" name="biography" rows="7" maxLength={1000} aria-label="Tentang saya" value={form.biography} onChange={handleChange} placeholder="Ceritakan pengalaman, pendekatan layanan, dan informasi profesionalmu..." />
+            </section>
 
-              <div className="mp-field">
-                <label htmlFor="mp-phone">Nomor Telepon</label>
-                <input
-                  id="mp-phone"
-                  name="phone"
-                  type="tel"
-                  value={isEditing ? form.phone : profile.phone}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                  placeholder="Contoh: 081234567890"
-                />
-              </div>
-
-              <div className="mp-field">
-                <label htmlFor="mp-gender">Jenis Kelamin</label>
-                <select
-                  id="mp-gender"
-                  name="gender"
-                  value={isEditing ? form.gender : profile.gender}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                >
-                  <option value="">Pilih jenis kelamin</option>
-                  <option value="Laki-laki">Laki-laki</option>
-                  <option value="Perempuan">Perempuan</option>
-                  <option value="Tidak ingin menyebutkan">
-                    Tidak ingin menyebutkan
-                  </option>
-                </select>
-              </div>
+            {message && <p className={`ui-message ${message.includes('berhasil') ? '' : 'error'}`} role="status">{message}</p>}
+            <div className="ui-card m-savebar">
+              <button type="button" className="ui-button outline" onClick={handleCancel} disabled={!changed || saving}>Batal</button>
+              <button type="submit" className="ui-button" disabled={!changed || saving}>{saving ? 'Menyimpan...' : 'Simpan Perubahan'}</button>
             </div>
+          </form>
+
+          <div className="m-security"><AccountSettings /></div>
+        </div>
+
+        <aside className="ui-stack">
+          <section className="ui-card m-side-card">
+            <span className={`status-tag ${partner?.status === 'Aktif' ? 'aktif' : 'berakhir'}`}>{partner?.status === 'Aktif' ? 'Terverifikasi' : 'Menunggu verifikasi'}</span>
+            <h2 className="ui-title">Status Profesional</h2>
+            <div className="m-mini-stats">
+              <div><small>Total Konsultasi</small><strong>{consultations.length}</strong></div>
+              <div><small>Total Artikel</small><strong>{articles.length}</strong></div>
+            </div>
+            <p className="m-rating">Rating Keseluruhan <span><Icon name="star" size={20} /> {partner?.rating || 'Baru'}</span></p>
           </section>
-
-          <section className="mp-card">
-            <div className="mp-card-heading">
-              <div>
-                <h3>Informasi Profesional</h3>
-                <p>Informasi keahlian dan latar belakang profesional.</p>
-              </div>
-              <span className="mp-heading-icon">✧</span>
-            </div>
-
-            <div className="mp-form-grid">
-              <div className="mp-field">
-                <label htmlFor="mp-specialty">Spesialisasi</label>
-                <select
-                  id="mp-specialty"
-                  name="specialty"
-                  value={isEditing ? form.specialty : profile.specialty}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                >
-                  <option value="">Pilih spesialisasi</option>
-                  {withCurrent(SPECIALTIES, profile.specialty).map((item) => (
-                    <option key={item}>{item}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="mp-field">
-                <label htmlFor="mp-education">Pendidikan Terakhir</label>
-                <select
-                  id="mp-education"
-                  name="education"
-                  value={isEditing ? form.education : profile.education}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                >
-                  <option value="">Pilih pendidikan</option>
-                  {withCurrent(EDUCATIONS, profile.education).map((item) => (
-                    <option key={item}>{item}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="mp-field">
-                <label htmlFor="mp-experience">Pengalaman Profesional</label>
-                <input
-                  id="mp-experience"
-                  name="experience"
-                  type="text"
-                  value={isEditing ? form.experience : profile.experience}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                  placeholder="Contoh: 3 tahun pengalaman"
-                />
-              </div>
-            </div>
-
-            <div className="mp-field mp-biography-field">
-              <label htmlFor="mp-biography">Deskripsi Singkat / Biografi</label>
-              <textarea
-                id="mp-biography"
-                name="biography"
-                rows="5"
-                value={isEditing ? form.biography : profile.biography}
-                onChange={handleChange}
-                disabled={!isEditing}
-                placeholder="Ceritakan pengalaman, pendekatan layanan, dan informasi profesionalmu..."
-              />
-              <small>
-                Tuliskan informasi profesional secara jelas dan sesuai
-                dengan kualifikasi yang kamu miliki.
-              </small>
-            </div>
+          <section className="ui-card">
+            <h2 className="ui-title">Kelengkapan Profil</h2>
+            <div className="m-bar plain"><span>{complete}%<b>{complete === 100 ? 'Lengkap' : 'Belum lengkap'}</b></span><i><b style={{ width: `${complete}%` }} /></i></div>
+            <ul className="m-checks">
+              {checks.map(([label, done]) => <li key={label} className={done ? 'done' : ''}><Icon name={done ? 'checkCircle' : 'info'} size={18} />{label}</li>)}
+            </ul>
           </section>
-
-          {isEditing && (
-            <div className="mp-form-actions">
-              <button
-                type="button"
-                className="mp-cancel-button"
-                onClick={handleCancel}
-              >
-                Batal
-              </button>
-
-              <button type="submit" className="mp-save-button" disabled={saving}>
-                {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
-              </button>
-            </div>
-          )}
-        </form>
-
-        <AccountSettings />
-
-        <footer className="mp-footer">
-          © 2026 CalmMind. Ruang aman untuk tumbuh dan pulih.
-        </footer>
+        </aside>
       </div>
     </MitraLayout>
   )
+}
+
+function Field({ label, children }) {
+  return <label className="ui-label">{label}{children}</label>
 }
 
 export default MitraProfile

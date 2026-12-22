@@ -1,454 +1,164 @@
-
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import '../styles/Home.css'
-import { getActivePlans } from '../utils/subscriptionData'
+import CalmMindLogo from '../components/CalmMindLogo'
+import CounselorCard from '../components/CounselorCard'
+import Icon from '../components/Icon'
+import PlanCard from '../components/PlanCard'
+import PublicNav from '../components/PublicNav'
+import { getCurrentUser, homePath } from '../api/store'
+import { useList } from '../api/useList'
 import { getActiveCounselors } from '../utils/calmmindData'
-import CalmMindLogo, { CalmMindMark } from '../components/CalmMindLogo'
+
+const benefits = [
+  { icon: 'shieldCheck', title: 'Privasi Terjamin', text: 'Semua sesi konsultasi bersifat rahasia dan aman.' },
+  { icon: 'person', title: 'Dukungan Profesional', text: 'Dibimbing oleh psikolog dan konselor berpengalaman.' },
+  { icon: 'calendarMonth', title: 'Mudah & Fleksibel', text: 'Pilih jadwal yang sesuai dengan waktumu.' },
+  { icon: 'heart', title: 'Ruang Aman', text: 'Tempat berbagi keluhan tanpa dihakimi.' },
+]
 
 const services = [
   {
-    icon: '♡',
-    title: 'Konsultasi Online',
-    description: 'Temukan dukungan profesional dan konsultasikan kebutuhanmu.',
-    link: '/konsultasi',
+    title: 'Calmmind Protege',
+    text: 'Akses layanan ini ditujukan untuk seluruh pelajar, mahasiswa, dan pengajar, untuk layanan dan dukungan kesehatan mental education.',
   },
   {
-    icon: '◎',
-    title: 'Self Assessment',
-    description: 'Kenali kondisi emosional dan kesehatan mentalmu.',
-    link: '/self-assessment',
-  },
-  {
-    icon: '◷',
-    title: 'Mood Tracker',
-    description: 'Catat dan pantau perubahan suasana hatimu.',
-    link: '/mood-tracker',
-  },
-  {
-    icon: '✧',
-    title: 'Edukasi Mental',
-    description: 'Pelajari informasi kesehatan mental dari berbagai artikel.',
-    link: '/artikel',
+    title: 'Calmmind Expert',
+    text: 'Akses layanan ini ditujukan untuk generasi muda yang sudah memasuki ranah pekerjaan atau fresh graduate yang membutuhkan bimbingan konseling di lingkup pekerjaan.',
   },
 ]
-
-const benefits = [
-  ['♡', 'Privasi Terjaga', 'Ruang aman untuk bercerita dan mendapatkan dukungan.'],
-  ['✧', 'Profesional', 'Dukungan dari tenaga profesional sesuai kebutuhan.'],
-  ['◷', 'Fleksibel', 'Akses layanan secara lebih mudah dan praktis.'],
-  ['◎', 'Berpusat pada Pengguna', 'Pengalaman yang dirancang untuk menemani perjalananmu.'],
-]
-
-// Paket mengikuti data yang dikelola Admin di menu Langganan & Layanan.
-const formatPrice = (value) =>
-  value === 0
-    ? 'Gratis'
-    : new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0,
-      }).format(value)
-
-function SectionTitle({ eyebrow, title, description }) {
-  return (
-    <div className="cm-section-heading">
-      <span className="cm-eyebrow">{eyebrow}</span>
-      <h2>{title}</h2>
-      {description && <p>{description}</p>}
-    </div>
-  )
-}
 
 function Home() {
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [plans] = useState(getActivePlans)
-  // Tiga konselor aktif dari data yang dikelola Admin.
-  const [counselors] = useState(() => getActiveCounselors().slice(0, 3))
+  const { hash } = useLocation()
+  const user = getCurrentUser()
+  const counselors = getActiveCounselors(useList('partners')).slice(0, 3)
+  const plans = useList('plans').filter((plan) => plan.active && plan.price > 0)
+  const articles = useList('articles').filter((item) => item.status === 'Terbit').slice(0, 3)
 
-  const closeMenu = () => setMenuOpen(false)
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' })
+  }, [hash])
 
   return (
-    <div className="cm-home">
-
-      {/* NAVBAR */}
-      <header className="cm-navbar">
-        <div className="cm-navbar-inner">
-          <Link to="/" className="cm-nav-logo" onClick={closeMenu} aria-label="CalmMind beranda">
-            <CalmMindLogo size={40} />
-          </Link>
-
-          <button
-            className="cm-menu-toggle"
-            type="button"
-            onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Buka navigasi"
-            aria-expanded={menuOpen}
-          >
-            {menuOpen ? '✕' : '☰'}
-          </button>
-
-          <nav className={`cm-nav ${menuOpen ? 'cm-nav-open' : ''}`}>
-            <a href="#layanan" onClick={closeMenu}>Layanan</a>
-            <a href="#tentang" onClick={closeMenu}>Tentang Kami</a>
-            <a href="#konselor" onClick={closeMenu}>Konselor</a>
-            <a href="#edukasi" onClick={closeMenu}>Edukasi</a>
-            <a href="#komunitas" onClick={closeMenu}>Komunitas</a>
-
-            <div className="cm-mobile-actions">
-              <Link to="/login" onClick={closeMenu}>Masuk</Link>
-              <Link to="/register" onClick={closeMenu}>Daftar sebagai User</Link>
-              <Link to="/login?role=mitra" onClick={closeMenu}>Akses Mitra</Link>
-            </div>
-          </nav>
-
-          <div className="cm-navbar-actions">
-            <Link to="/login" className="cm-nav-login">Masuk</Link>
-            <Link to="/register" className="cm-nav-register">Daftar</Link>
-          </div>
-        </div>
-      </header>
+    <div className="home">
+      <PublicNav
+        links={[
+          { to: '/#layanan', label: 'Layanan' },
+          { to: '/tentang', label: 'About Us' },
+          { to: '/#edukasi', label: 'Edukasi' },
+          { to: '/#komunitas', label: 'Komunitas' },
+        ]}
+      />
 
       <main>
-
-        {/* HERO */}
-        <section className="cm-hero">
-          <div className="cm-hero-content">
-            <span className="cm-hero-label">
-              YOUR MENTAL WELLNESS COMPANION
-            </span>
-
-            <h1>
-              Tidak apa-apa untuk
-              <span> tidak selalu baik-baik saja.</span>
-            </h1>
-
-            <p>
-              Setiap perasaanmu berarti. CalmMind hadir sebagai ruang aman
-              untuk mengenali diri, memahami perasaan, dan menemukan
-              dukungan kesehatan mental.
-            </p>
-
-            <div className="cm-hero-actions">
-              <Link to="/register" className="cm-primary-button">
-                Mulai Perjalananmu <span>→</span>
-              </Link>
-              <a href="#layanan" className="cm-secondary-button">
-                Jelajahi Layanan
-              </a>
-            </div>
-
-            <div className="cm-hero-trust">
-              <span>✦</span>
-              Ruang aman untuk tumbuh dan memahami diri
-            </div>
-          </div>
-
-          <div className="cm-hero-visual">
-            <div className="cm-hero-decoration cm-decoration-one">✧</div>
-            <div className="cm-hero-decoration cm-decoration-two">✦</div>
-
-            <div className="cm-hero-logo-card">
-              <div className="cm-hero-brand" role="img" aria-label="Logo CalmMind">
-                <CalmMindMark size={96} />
-                <span className="cm-hero-brand-word">
-                  Calm<span>Mind</span>
-                </span>
-              </div>
-              <div className="cm-hero-note">
-                <span>♡</span>
-                <div>
-                  <strong>Take a moment for yourself</strong>
-                  <small>One step at a time.</small>
-                </div>
-              </div>
-            </div>
-          </div>
+        <section className="home-hero">
+          <h1><CalmMindLogo variant="hero" size={620} /></h1>
+          <Link to={user ? homePath(user.role) : '/login'} className="home-hero-button">
+            {user ? 'Buka Dashboard' : 'Masuk/Daftar'}
+          </Link>
         </section>
 
-        {/* STATISTIK */}
-        <section className="cm-statistics">
-          <div className="cm-stat-item">
-            <strong>20K+</strong>
-            <span>Generasi Muda Terbantu</span>
-          </div>
-          <div className="cm-stat-item">
-            <strong>100+</strong>
-            <span>Psikolog Profesional</span>
-          </div>
-          <div className="cm-stat-item">
-            <strong>4.9/5</strong>
-            <span>Rating Kepuasan</span>
-          </div>
+        <section className="home-stats" aria-label="CalmMind dalam angka">
+          <div><strong>20K+</strong><span>Generasi Muda terbantu</span></div>
+          <div><strong>100+</strong><span>Psikolog Profesional</span></div>
+          <div><strong>4.9/5</strong><span>Rating Kepuasan</span></div>
         </section>
 
-        {/* LAYANAN */}
-        <section className="cm-section cm-services" id="layanan">
-          <SectionTitle
-            eyebrow="LAYANAN CALMMIND"
-            title="Dukungan untuk setiap langkahmu"
-            description="Pilih layanan yang sesuai dengan kebutuhan dan perjalanan kesehatan mentalmu."
-          />
-
-          <div className="cm-service-grid">
-            {services.map((service) => (
-              <article className="cm-service-card" key={service.title}>
-                <div className="cm-service-icon">{service.icon}</div>
-                <h3>{service.title}</h3>
-                <p>{service.description}</p>
-                <Link to={service.link} className="cm-service-link">
-                  Pelajari lebih lanjut <span>→</span>
-                </Link>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {/* KONSELOR */}
-        <section className="cm-section cm-counselors" id="konselor">
-          <SectionTitle
-            eyebrow="TENAGA PROFESIONAL"
-            title="Temukan konselor yang tepat untukmu"
-            description="Kenali pilihan konselor dan temukan pendampingan yang sesuai dengan kebutuhanmu."
-          />
-
-          <div className="cm-counselor-grid">
-            {counselors.map((counselor) => (
-              <article className="cm-counselor-card" key={counselor.id}>
-                <div className="cm-counselor-top">
-                  <div className="cm-counselor-avatar">
-                    {counselor.photo ? <img src={counselor.photo} alt="" /> : counselor.initials}
-                  </div>
-                  <div className="cm-counselor-info">
-                    <span>{counselor.specialty}</span>
-                    <h3>{counselor.name}</h3>
-                    <small>{counselor.experience}</small>
-                  </div>
-                </div>
-
-                <div className="cm-counselor-bottom">
-                  <div>
-                    <small>Biaya konsultasi</small>
-                    <strong>{formatPrice(counselor.price)}</strong>
-                    <small> / sesi</small>
-                  </div>
-                  <Link to="/konsultasi" className="cm-book-button">
-                    Lihat Profil
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {/* ABOUT / BENEFITS */}
-        <section className="cm-section cm-benefits" id="tentang">
-          <div className="cm-about-layout">
-            <div className="cm-about-copy">
-              <span className="cm-eyebrow">TENTANG CALMMIND</span>
-              <h2>Karena kesehatan mental sama pentingnya dengan kesehatan fisik.</h2>
-              <p>
-                CalmMind merupakan platform digital yang dirancang untuk
-                membantu generasi muda mengenali kondisi diri, memperoleh
-                informasi, dan mengakses dukungan kesehatan mental.
-              </p>
-              <Link to="/register" className="cm-primary-button">
-                Kenali CalmMind <span>→</span>
-              </Link>
-            </div>
-
-            <div className="cm-benefit-grid">
-              {benefits.map(([icon, title, description]) => (
-                <article className="cm-benefit-card" key={title}>
-                  <div className="cm-benefit-icon">{icon}</div>
-                  <h3>{title}</h3>
-                  <p>{description}</p>
-                </article>
+        {counselors.length > 0 && (
+          <section className="home-section" id="konselor">
+            <h2>Konselor &amp; Psikolog terbaik untukmu</h2>
+            <p className="home-lead">Pilih psikolog klinis atau konselor yang paling memahami kebutuhanmu.</p>
+            <div className="home-counselors">
+              {counselors.map((counselor) => (
+                <CounselorCard key={counselor.id} counselor={counselor}>
+                  <Link to={user ? '/konsultasi' : '/login'} className="counselor-book">Booking Jadwal</Link>
+                </CounselorCard>
               ))}
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
-        {/* EDUKASI */}
-        <section className="cm-section cm-education" id="edukasi">
-          <SectionTitle
-            eyebrow="RUANG EDUKASI"
-            title="Mulai dengan memahami dirimu"
-            description="Temukan informasi yang membantu kamu mengenali emosi dan menjaga kesehatan mental."
-          />
-
-          <div className="cm-education-grid">
-            <article className="cm-education-card cm-education-main">
-              <span className="cm-education-category">SELF DEVELOPMENT</span>
-              <div className="cm-education-art">✧</div>
-              <h3>Belajar memahami perasaan sendiri</h3>
-              <p>
-                Mengenali emosi merupakan salah satu langkah awal untuk
-                memahami kebutuhan diri.
-              </p>
-              <Link to="/artikel">Baca selengkapnya →</Link>
-            </article>
-
-            <article className="cm-education-card">
-              <span className="cm-education-category">MENTAL WELLNESS</span>
-              <div className="cm-education-art">♡</div>
-              <h3>Menjaga kesehatan mental sehari-hari</h3>
-              <p>
-                Bangun kebiasaan sederhana untuk menjaga keseimbangan diri.
-              </p>
-              <Link to="/artikel">Baca selengkapnya →</Link>
-            </article>
-
-            <article className="cm-education-card">
-              <span className="cm-education-category">SELF CARE</span>
-              <div className="cm-education-art">☁</div>
-              <h3>Memberikan waktu untuk diri sendiri</h3>
-              <p>
-                Belajar memberikan ruang untuk beristirahat dan melakukan refleksi.
-              </p>
-              <Link to="/artikel">Baca selengkapnya →</Link>
-            </article>
-          </div>
-        </section>
-
-        {/* KOMUNITAS */}
-        <section className="cm-section cm-community" id="komunitas">
-          <div className="cm-community-content">
-            <span className="cm-eyebrow">COMMUNITY SUPPORT</span>
-            <h2>Kamu tidak harus menghadapi semuanya sendirian.</h2>
-            <p>
-              Temukan ruang untuk berbagi pengalaman, saling mendukung,
-              dan belajar bersama komunitas yang positif.
-            </p>
-            <Link to="/login" className="cm-primary-button">
-              Jelajahi Komunitas <span>→</span>
-            </Link>
-          </div>
-          <div className="cm-community-visual">♡</div>
-        </section>
-
-        {/* PAKET */}
-        <section className="cm-section cm-subscriptions" id="berlangganan">
-          <SectionTitle
-            eyebrow="PILIH PAKETMU"
-            title="Temukan pengalaman yang sesuai kebutuhanmu"
-            description="Pilih paket CalmMind untuk mendapatkan akses layanan yang tersedia."
-          />
-
-          <div className="cm-plan-grid">
-            {plans.map((plan) => (
-              <article
-                className={`cm-plan-card ${plan.recommended ? 'cm-plan-featured' : ''}`}
-                key={plan.id}
-              >
-                {plan.recommended && (
-                  <span className="cm-plan-recommended">Pilihan populer</span>
-                )}
-
-                <h3>{plan.name}</h3>
-                <p>{plan.description}</p>
-
-                <div className="cm-plan-price">
-                  <strong>{formatPrice(plan.price)}</strong>
-                  {plan.price > 0 && <span>{plan.periodLabel}</span>}
-                </div>
-
-                <ul>
-                  {plan.features.map((feature) => (
-                    <li key={feature}>
-                      <span>✓</span> {feature}
-                    </li>
-                  ))}
-                </ul>
-
-                <Link to="/berlangganan" className="cm-plan-button">
-                  {plan.price === 0 ? 'Mulai Gratis' : 'Pilih Paket'}
-                </Link>
+        <section className="home-section">
+          <h2>Mengapa harus di CalmMind?</h2>
+          <div className="home-panel home-benefits">
+            {benefits.map((item) => (
+              <article key={item.title}>
+                <span className="home-benefit-icon"><Icon name={item.icon} size={32} /></span>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
               </article>
             ))}
           </div>
-
-          <p className="cm-demo-note">
-            Harga dan fitur paket diatur Admin CalmMind. Konfirmasi fasilitas
-            dan harga sebelum layanan diluncurkan.
-          </p>
         </section>
 
-        {/* PERUSAHAAN DAN SEKOLAH */}
-        <section className="cm-section cm-partner">
-          <div>
-            <span className="cm-eyebrow">PROGRAM INSTANSI</span>
-            <h2>Konseling untuk perusahaan dan sekolah.</h2>
-            <p>
-              Sediakan sesi konseling bagi karyawan atau siswa. Instansi yang
-              membayar, dan cerita mereka tetap rahasia.
-            </p>
+        {plans.length > 0 && (
+          <section className="home-section" id="berlangganan">
+            <h2>Akses Fitur Berlangganan untuk pengalaman yang lebih baik</h2>
+            <div className="plan-grid">
+              {plans.map((plan) => (
+                <PlanCard key={plan.id} plan={plan}>
+                  <Link to={user ? '/berlangganan' : '/login'} className="plan-button">
+                    Berlangganan {plan.name}
+                  </Link>
+                </PlanCard>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="home-section" id="layanan">
+          <h2>Layanan Kami</h2>
+          <div className="home-services">
+            {services.map((item) => (
+              <article key={item.title}>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
+              </article>
+            ))}
           </div>
-          <Link to="/untuk-instansi" className="cm-partner-button">
-            Lihat Program <span>→</span>
-          </Link>
         </section>
 
-        {/* AKSES MITRA */}
-        <section className="cm-section cm-partner">
-          <div>
-            <span className="cm-eyebrow">CALMMIND PARTNER</span>
-            <h2>Jadilah bagian dari perjalanan kesehatan mental.</h2>
-            <p>
-              Bergabunglah sebagai mitra profesional dan bantu lebih banyak
-              orang memperoleh dukungan yang mereka butuhkan.
-            </p>
+        {articles.length > 0 && (
+          <section className="home-section" id="edukasi">
+            <h2>Edukasi pilihan</h2>
+            <div className="home-articles">
+              {articles.map((article) => (
+                <Link key={article.id} to={user ? `/artikel?baca=${article.id}` : '/login'}>
+                  <span className="cm-tag">{article.category}</span>
+                  <h3>{article.title}</h3>
+                  <p>{article.excerpt}</p>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="home-section" id="komunitas">
+          <div className="home-panel home-community">
+            <div>
+              <h2>Komunitas CalmMind</h2>
+              <p>Berbagi cerita dan saling mendukung bersama anggota lainnya.</p>
+            </div>
+            <Link to={user ? '/community' : '/login'} className="counselor-book">Buka Komunitas</Link>
           </div>
-          <Link to="/login?role=mitra" className="cm-partner-button">
-            Akses Mitra <span>→</span>
-          </Link>
         </section>
 
-        {/* FINAL CTA */}
-        <section className="cm-final-cta">
-          <span className="cm-eyebrow">YOUR JOURNEY STARTS HERE</span>
-          <h2>Mulai langkah kecil untuk dirimu hari ini.</h2>
-          <p>
-            Tidak perlu terburu-buru. Setiap langkah kecil tetap berarti.
-          </p>
-          <Link to="/register" className="cm-primary-button">
-            Mulai Bersama CalmMind <span>→</span>
-          </Link>
+        <section className="home-section" id="instansi">
+          <div className="home-panel home-community">
+            <div>
+              <h2>Konseling untuk perusahaan dan sekolah</h2>
+              <p>Instansi yang membayar sesi untuk karyawan atau siswa, dan cerita mereka tetap rahasia.</p>
+            </div>
+            <Link to="/untuk-instansi" className="counselor-book">Lihat Program</Link>
+          </div>
         </section>
-
       </main>
 
-      {/* FOOTER */}
-      <footer className="cm-footer">
-        <div className="cm-footer-main">
-          <div className="cm-footer-brand">
-            <CalmMindLogo size={42} />
-            <p>
-              Ruang digital untuk mengenali diri, memahami perasaan,
-              dan menemukan dukungan kesehatan mental.
-            </p>
-          </div>
-
-          <div className="cm-footer-column">
-            <h3>Jelajahi</h3>
-            <a href="#tentang">Tentang Kami</a>
-            <a href="#layanan">Layanan</a>
-            <a href="#edukasi">Edukasi</a>
-            <a href="#komunitas">Komunitas</a>
-          </div>
-
-          <div className="cm-footer-column">
-            <h3>Akun</h3>
-            <Link to="/login">Masuk</Link>
-            <Link to="/register">Daftar User</Link>
-            <Link to="/login?role=mitra">Akses Mitra</Link>
-          </div>
-        </div>
-
-        <div className="cm-footer-bottom">
-          <span>© {new Date().getFullYear()} CalmMind. All rights reserved.</span>
-          <span>Designed for mental wellness.</span>
-        </div>
+      <footer className="home-footer">
+        <strong>CALM MIND</strong>
+        <span>© {new Date().getFullYear()} Calm Mind Platform. All rights reserved.</span>
+        <Link to="/tentang">Tentang</Link>
+        <Link to="/register?role=mitra">Daftar sebagai Mitra</Link>
       </footer>
     </div>
   )

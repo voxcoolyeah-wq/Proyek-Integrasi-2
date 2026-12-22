@@ -1,290 +1,222 @@
-
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import UserLayout from '../User/UserLayout'
-import './MoodTracker.css'
-import '../styles/Premium.css'
+import Icon from '../components/Icon'
+import LineChart from '../components/LineChart'
+import MoodPicker from '../components/MoodPicker'
 import { addItem, updateItem } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
+import { MOODS, getDailyMoods, getMood, getTodayEntry } from '../utils/moods'
+import './MoodTracker.css'
 
-const moodOptions = [
-  { value: 'Senang', emoji: '😄', color: '#fff1c9' },
-  { value: 'Tenang', emoji: '😌', color: '#e4f5e9' },
-  { value: 'Biasa saja', emoji: '😐', color: '#edf0f7' },
-  { value: 'Sedih', emoji: '😢', color: '#e7eaff' },
-  { value: 'Cemas', emoji: '😟', color: '#fce8ef' },
+const RANGES = [
+  { days: 7, label: 'Ringkasan 7 Hari', title: 'Ringkasan Mingguan' },
+  { days: 30, label: 'Ringkasan 30 Hari', title: 'Ringkasan Bulanan' },
 ]
 
-function MoodTracker() {
-  const [selectedMood, setSelectedMood] = useState('')
-  const [note, setNote] = useState('')
-  const [editingId, setEditingId] = useState(null)
-  const [showAll, setShowAll] = useState(false)
-  const entries = useList('moodEntries')
-  useRefresh('moodEntries')
-  const [message, setMessage] = useState('')
-
-  const today = new Date().toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
+const formatDateTime = (date) =>
+  new Date(date).toLocaleString('id-ID', {
+    day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
   })
 
-  const resetForm = () => {
-    setEditingId(null)
-    setSelectedMood('')
-    setNote('')
+// Kalimat singkat yang dihitung dari catatan pengguna sendiri.
+function getInsights(daily) {
+  const filled = daily.filter((day) => day.entry)
+  if (filled.length === 0) {
+    return ['Belum ada catatan. Pilih mood hari ini untuk mulai melihat polamu.', 'Catat mood di jam yang sama setiap hari agar mudah diingat.']
+  }
+
+  const counts = {}
+  filled.forEach(({ entry }) => {
+    counts[entry.mood] = (counts[entry.mood] || 0) + 1
+  })
+  const [topMood, topCount] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]
+  const heavy = filled.filter(({ entry }) => getMood(entry.mood).level <= 3).length
+
+  return [
+    `Mood yang paling sering kamu catat adalah ${topMood}, ${topCount} dari ${filled.length} hari.`,
+    heavy > filled.length / 2
+      ? 'Beberapa hari terasa berat. Coba latihan napas 5 menit atau ceritakan pada orang yang kamu percaya.'
+      : 'Moodmu cenderung baik. Pertahankan kegiatan yang membuatmu nyaman.',
+  ]
+}
+
+function MoodTracker() {
+  const entries = useList('moodEntries')
+  useRefresh('moodEntries')
+  const today = getTodayEntry(entries)
+
+  const [draft, setDraft] = useState(null) // { id, mood, note } saat sedang diisi
+  const [range, setRange] = useState(RANGES[0])
+  const [showAll, setShowAll] = useState(false)
+  const [message, setMessage] = useState('')
+  const formRef = useRef(null)
+
+  const current = draft || { id: today?.id, mood: today?.mood || '', note: today?.note || '' }
+  const editingOld = Boolean(draft?.id) && draft.id !== today?.id
+  const name = localStorage.getItem('calmmindUserName') || 'Pengguna CalmMind'
+
+  const change = (changes) => {
+    setDraft({ ...current, ...changes })
+    setMessage('')
   }
 
   const saveMood = async (event) => {
     event.preventDefault()
-
-    if (!selectedMood) {
+    if (!current.mood) {
       setMessage('Silakan pilih suasana hatimu terlebih dahulu.')
       return
     }
 
-    const data = { mood: selectedMood, note: note.trim() }
-    const saving = editingId
-      ? updateItem('moodEntries', editingId, data)
-      : addItem('moodEntries', { id: Date.now(), ...data, date: new Date().toISOString() })
-    const successText = editingId
-      ? 'Catatan suasana hati berhasil diperbarui.'
-      : 'Catatan suasana hati berhasil disimpan.'
-
-    resetForm()
-    setMessage((await saving) ? successText : 'Catatan belum tersimpan. Coba lagi.')
+    const data = { mood: current.mood, note: current.note.trim() }
+    const saved = current.id
+      ? await updateItem('moodEntries', current.id, data)
+      : await addItem('moodEntries', { id: Date.now(), ...data, date: new Date().toISOString() })
+    if (saved) setDraft(null)
+    setMessage(saved ? 'Catatan mood berhasil disimpan.' : 'Catatan belum tersimpan. Coba lagi.')
   }
 
   const startEdit = (entry) => {
-    setEditingId(entry.id)
-    setSelectedMood(entry.mood)
-    setNote(entry.note || '')
-    setMessage('')
-    document.querySelector('.mood-form-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    change({ id: entry.id, mood: entry.mood, note: entry.note || '' })
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
-  const getMoodEmoji = (mood) => {
-    return moodOptions.find((item) => item.value === mood)?.emoji || '🙂'
-  }
-
-  const getMoodColor = (mood) => {
-    return moodOptions.find((item) => item.value === mood)?.color || '#f5eff8'
-  }
-
-  const recentEntries = showAll ? entries : entries.slice(0, 7)
-
-  const moodCounts = moodOptions.map((mood) => ({
-    ...mood,
-    count: entries.filter((entry) => entry.mood === mood.value).length,
+  const daily = getDailyMoods(entries, range.days)
+  const points = daily.map(({ date, entry }, index) => ({
+    label:
+      index === daily.length - 1
+        ? 'Hari ini'
+        : date.toLocaleDateString('id-ID', range.days > 7 ? { day: 'numeric', month: 'short' } : { weekday: 'long' }),
+    value: entry ? getMood(entry.mood).level : null,
+    title: entry ? `${date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long' })}: ${entry.mood}` : '',
   }))
+  const insights = getInsights(daily)
+  const history = showAll ? entries : entries.slice(0, 5)
 
   return (
     <UserLayout>
-      <div className="mood-page">
-        <div className="mood-heading">
-          <div>
-            <span className="mood-eyebrow">KENALI DIRIMU LEBIH BAIK</span>
-            <h1>Mood Tracker</h1>
-            <p>
-              Luangkan waktu sejenak untuk mengenali dan mencatat
-              perasaanmu hari ini.
-            </p>
+      <header className="ui-head">
+        <h1>Hallo, {name}</h1>
+        <p>Bagaimana keadaanmu dan pikiranmu hari ini?</p>
+      </header>
+
+      <div className="ui-stack">
+        <form className="ui-card" onSubmit={saveMood} ref={formRef}>
+          <h2 className="ui-title">
+            {editingOld ? 'Ubah catatan mood' : 'Bagaimana perasaanmu, kondisi pikiran, energi, dan perasaanmu hari ini?'}
+          </h2>
+          <p className="ui-text">
+            {editingOld ? 'Perbaiki mood atau cerita pada catatan yang kamu pilih.' : 'Pilih satu mood untuk mencatat kondisi mentalmu hari ini.'}
+          </p>
+          <MoodPicker selected={current.mood} onSelect={(mood) => change({ mood })} />
+
+          <label className="ui-label mood-note">
+            Apa yang ingin kamu ceritakan? (opsional)
+            <textarea
+              className="ui-input"
+              value={current.note}
+              onChange={(event) => change({ note: event.target.value })}
+              placeholder="Tuliskan hal yang membuatmu merasa seperti ini..."
+              rows="3"
+            />
+          </label>
+
+          {message && <p className="ui-message mood-note" role="status">{message}</p>}
+          <div className="mood-actions">
+            {draft && (
+              <button type="button" className="ui-button outline" onClick={() => { setDraft(null); setMessage('') }}>Batal</button>
+            )}
+            <button type="submit" className="ui-button">{current.id ? 'Simpan Perubahan' : 'Simpan Catatan'}</button>
           </div>
+        </form>
 
-          <div className="mood-heading-illustration">🌷</div>
-        </div>
-
-        <div className="mood-welcome-card">
-          <div>
-            <span>HARI INI</span>
-            <h2>Bagaimana perasaanmu?</h2>
-            <p>{today}</p>
+        <section className="ui-card">
+          <div className="ui-row">
+            <h2 className="ui-title">{range.title}</h2>
+            <select
+              className="ui-select"
+              aria-label="Rentang ringkasan"
+              value={range.days}
+              onChange={(event) => setRange(RANGES.find((item) => item.days === Number(event.target.value)))}
+            >
+              {RANGES.map((item) => <option key={item.days} value={item.days}>{item.label}</option>)}
+            </select>
           </div>
-          <div className="mood-welcome-emoji">☁️</div>
-        </div>
+          <div className="mood-chart">
+            <LineChart
+              points={points}
+              ticks={MOODS.map((mood) => ({ value: mood.level, icon: mood.icon, label: mood.value }))}
+              min={0.6}
+              max={5}
+              label={`Grafik mood ${range.days} hari terakhir. ${points.filter((point) => point.title).map((point) => point.title).join(', ') || 'Belum ada catatan.'}`}
+            />
+          </div>
+        </section>
 
-        <div className="mood-content-grid">
-          <section className="mood-form-card">
-            <div className="mood-card-heading">
-              <div>
-                <h3>{editingId ? 'Ubah catatan mood' : 'Ceritakan perasaanmu'}</h3>
-                <p>Tidak ada perasaan yang salah. Semua perasaan valid.</p>
-              </div>
-              <span className="mood-heading-heart">♡</span>
-            </div>
-
-            <form onSubmit={saveMood}>
-              <label className="mood-field-label">
-                Apa yang sedang kamu rasakan?
-              </label>
-
-              <div className="mood-options">
-                {moodOptions.map((mood) => (
-                  <button
-                    type="button"
-                    key={mood.value}
-                    className={
-                      selectedMood === mood.value
-                        ? 'mood-option selected'
-                        : 'mood-option'
-                    }
-                    onClick={() => {
-                      setSelectedMood(mood.value)
-                      setMessage('')
-                    }}
-                  >
-                    <span
-                      className="mood-option-emoji"
-                      style={{ background: mood.color }}
-                    >
-                      {mood.emoji}
-                    </span>
-                    <span>{mood.value}</span>
-                  </button>
-                ))}
-              </div>
-
-              <label className="mood-field-label" htmlFor="mood-note">
-                Apa yang ingin kamu ceritakan?
-                <span> (Opsional)</span>
-              </label>
-
-              <textarea
-                id="mood-note"
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-                placeholder="Tuliskan hal yang membuatmu merasa seperti ini..."
-                rows="5"
+        <div className="ui-side">
+          <section className="ui-card">
+            <h2 className="ui-title">Insight untuk kamu</h2>
+            <div className="mood-insights">
+              <Insight icon="heartFill" title="Pola Moodmu" text={insights[0]} />
+              <Insight icon="leaf" title="Saran untukmu" text={insights[1]} />
+              <Insight
+                icon="star"
+                title="Jangan Lupa"
+                text={today ? 'Kamu sudah meluangkan waktu untuk dirimu hari ini. Terus jaga kesehatan mentalmu.' : 'Kamu belum mencatat mood hari ini. Luangkan satu menit untuk dirimu.'}
               />
-
-              {message && (
-                <p className="mood-feedback">{message}</p>
-              )}
-
-              <button type="submit" className="mood-save-button">
-                {editingId ? 'Simpan Perubahan' : 'Simpan Catatan'}
-              </button>
-
-              {editingId && (
-                <button
-                  type="button"
-                  className="pm-btn pm-btn-ghost pm-btn-block"
-                  style={{ marginTop: 10 }}
-                  onClick={resetForm}
-                >
-                  Batal Mengubah
-                </button>
-              )}
-            </form>
+            </div>
           </section>
-
-          <section className="mood-summary-card">
-            <div className="mood-card-heading">
-              <div>
-                <h3>Ringkasan Mood</h3>
-                <p>Catatan suasana hati yang tersimpan</p>
-              </div>
-              <span className="mood-summary-icon">♡</span>
-            </div>
-
-            <div className="mood-total">
-              <strong>{entries.length}</strong>
-              <span>Total catatan</span>
-            </div>
-
-            <div className="mood-count-list">
-              {moodCounts.map((mood) => (
-                <div className="mood-count-item" key={mood.value}>
-                  <span>{mood.emoji} {mood.value}</span>
-                  <strong>{mood.count}</strong>
-                </div>
-              ))}
-            </div>
-
-            <div className="mood-reminder">
-              <span>🌱</span>
-              <p>
-                Mengenali perasaan adalah salah satu langkah kecil
-                untuk lebih memahami diri sendiri.
-              </p>
-            </div>
+          <section className="ui-card">
+            <h2 className="ui-title">Butuh bantuan?</h2>
+            <p className="ui-text">Jika kamu merasa tidak baik-baik saja, jangan ragu untuk mencari bantuan profesional.</p>
+            <Link to="/konsultasi" className="ui-button outline block mood-help"><Icon name="headset" size={20} /> Hubungi konselor</Link>
           </section>
         </div>
 
-        <section className="mood-history-card">
-          <div className="mood-history-heading">
-            <div>
-              <h3>Riwayat Mood</h3>
-              <p>Perjalanan perasaan yang sudah kamu catat.</p>
-            </div>
-            <span>{entries.length} catatan</span>
+        <section className="ui-card">
+          <div className="ui-row">
+            <h2 className="ui-title">Riwayat Mood</h2>
+            <span className="ui-tag">{entries.length} catatan</span>
           </div>
-
-          {recentEntries.length === 0 ? (
-            <div className="mood-empty">
-              <div>📖</div>
-              <h4>Belum ada catatan mood</h4>
-              <p>
-                Mulai catat suasana hatimu hari ini untuk membangun
-                kebiasaan memahami diri sendiri.
-              </p>
-            </div>
+          {entries.length === 0 ? (
+            <p className="ui-text">Belum ada catatan mood.</p>
           ) : (
-            <div className="mood-history-list">
-              {recentEntries.map((entry) => (
-                <div className="mood-history-item" key={entry.id}>
-                  <div
-                    className="mood-history-emoji"
-                    style={{ background: getMoodColor(entry.mood) }}
-                  >
-                    {getMoodEmoji(entry.mood)}
-                  </div>
-
-                  <div className="mood-history-info">
+            <ul className="mood-history">
+              {history.map((entry) => (
+                <li key={entry.id}>
+                  <Icon name={getMood(entry.mood).icon} size={34} />
+                  <div>
                     <strong>{entry.mood}</strong>
-                    <span>
-                      {new Date(entry.date).toLocaleString('id-ID', {
-                        day: 'numeric',
-                        month: 'long',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </span>
+                    <small>{formatDateTime(entry.date)}</small>
                     {entry.note && <p>{entry.note}</p>}
                   </div>
-
-                  <button
-                    type="button"
-                    className="mood-edit-button"
-                    onClick={() => startEdit(entry)}
-                  >
-                    Ubah
-                  </button>
-                </div>
+                  <button type="button" className="ui-link" onClick={() => startEdit(entry)}>Ubah</button>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-
-          {entries.length > 7 && (
-            <button
-              type="button"
-              className="pm-btn pm-btn-ghost pm-btn-sm"
-              style={{ marginTop: 14 }}
-              onClick={() => setShowAll(!showAll)}
-            >
+          {entries.length > 5 && (
+            <button type="button" className="ui-link" onClick={() => setShowAll(!showAll)}>
               {showAll ? 'Tampilkan lebih sedikit' : `Tampilkan semua (${entries.length})`}
             </button>
           )}
         </section>
 
-        <p className="mood-disclaimer">
-          Catatan Mood Tracker merupakan sarana refleksi pribadi dan
-          bukan alat diagnosis atau pengganti konsultasi profesional.
+        <p className="ui-note">
+          Catatan Mood Tracker merupakan sarana refleksi pribadi dan bukan alat diagnosis
+          atau pengganti konsultasi profesional.
         </p>
       </div>
     </UserLayout>
+  )
+}
+
+function Insight({ icon, title, text }) {
+  return (
+    <div>
+      <h3><span><Icon name={icon} size={20} /></span>{title}</h3>
+      <p>{text}</p>
+    </div>
   )
 }
 

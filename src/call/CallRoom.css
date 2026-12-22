@@ -3,16 +3,15 @@
 ===================================== */
 
 .call-room {
-  --call-bg: #1d1526;
-  --call-surface: #2c2138;
-  --call-line: #43344f;
-  --call-text: #f6effb;
-  --call-muted: #bfaecb;
-  --call-danger: #d94f5c;
+  --call-surface: #e3d8ec;
+  --call-line: #f0ebf3;
+  --call-text: var(--cm-purple-800);
+  --call-muted: #6c5b80;
+  --call-danger: #c4202c;
 
   min-height: 100dvh;
   box-sizing: border-box;
-  background: var(--call-bg);
+  background: var(--cm-wave) center / cover fixed;
   color: var(--call-text);
   font-family: var(--cm-font-body);
 }
@@ -134,27 +133,28 @@
   border: 0;
   border-radius: 50%;
   background: var(--call-line);
-  color: #fff;
+  color: var(--cm-purple-800);
   transition: background-color 0.15s;
 }
 
 .call-control:hover:not(:disabled) {
-  background: #57456a;
+  background: var(--cm-purple-200);
 }
 
 .call-control.active {
-  background: var(--cm-purple-300);
-  color: var(--cm-purple-800);
+  background: var(--cm-indigo);
+  color: #fff;
 }
 
 .call-control.off,
 .call-control.leave {
   background: var(--call-danger);
+  color: #fff;
 }
 
 .call-control.off:hover,
 .call-control.leave:hover {
-  background: #bf3d4a;
+  background: #a51722;
 }
 
 .call-control.leave {
@@ -169,7 +169,7 @@
 
 .call-control:focus-visible,
 .call-panel-head button:focus-visible {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--cm-purple-600);
   outline-offset: 2px;
 }
 
@@ -182,8 +182,8 @@
   box-sizing: border-box;
   padding: 0 5px;
   border-radius: 10px;
-  background: #fff;
-  color: var(--cm-purple-800);
+  background: var(--cm-purple-600);
+  color: #fff;
   font-size: 12px;
   font-weight: 700;
   line-height: 20px;
@@ -215,6 +215,18 @@
   gap: 12px;
 }
 
+.call-lobby-info {
+  padding: 34px;
+  border-radius: 36px;
+  background: #fff;
+}
+
+.call-lobby-preview {
+  padding: 24px;
+  border-radius: 36px;
+  background: #fff;
+}
+
 .call-lobby-info p {
   margin: 8px 0 0;
   color: var(--call-muted);
@@ -232,7 +244,7 @@
 }
 
 .call-lobby-info .call-presence.here {
-  color: #8fe3b4;
+  color: #1d6b41;
 }
 
 .call-lobby-info .call-privacy {
@@ -244,8 +256,8 @@
   margin: 0 0 12px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: #4a2a35;
-  color: #ffd9dd;
+  background: #fdecef;
+  color: #a12c4b;
   font-size: 13px;
   line-height: 1.5;
 }
@@ -253,7 +265,7 @@
 .call-text-link {
   display: block;
   margin-top: 14px;
-  color: var(--cm-purple-200);
+  color: var(--cm-purple-700);
   font-size: 14px;
   text-align: center;
 }
@@ -279,7 +291,7 @@
   padding: 10px 12px;
   border: 1px solid var(--call-line);
   border-radius: var(--cm-radius-sm);
-  background: var(--call-surface);
+  background: #fff;
   color: var(--call-text);
   font-size: 14px;
 }
@@ -289,8 +301,8 @@
 .call-stage {
   display: grid;
   grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  gap: 18px 24px;
   height: 100dvh;
-  background: var(--call-bg);
 }
 
 .call-stage.with-panel {
@@ -303,7 +315,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 20px;
+  padding: 14px 28px;
+  background: rgba(255, 255, 255, 0.78);
 }
 
 .call-top div {
@@ -319,6 +332,15 @@
   font-size: 14px;
 }
 
+.call-active {
+  padding: 5px 14px;
+  border-radius: 8px;
+  background: var(--cm-purple-100);
+  color: var(--cm-indigo) !important;
+  font-size: 13px !important;
+  font-weight: 700;
+}
+
 .call-timer {
   font-size: 15px;
   font-variant-numeric: tabular-nums;
@@ -328,7 +350,10 @@
   position: relative;
   min-width: 0;
   min-height: 0;
-  padding: 0 16px;
+  margin: 0 24px;
+  padding: 24px;
+  border-radius: 36px;
+  background: #fff;
 }
 
 .call-tiles {
@@ -410,13 +435,20 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
+  justify-self: center;
   gap: 12px;
-  padding: 16px;
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+  margin-bottom: 18px;
+  padding: 12px 24px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--cm-shadow);
 }
 
 .call-room .call-toast {
   position: fixed;
-  bottom: 92px;
+  bottom: 108px;
   left: 50%;
   z-index: 4;
   width: max-content;
@@ -431,7 +463,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  margin-right: 16px;
+  margin-right: 24px;
   overflow: hidden;
   border-radius: var(--cm-radius);
   background: #fff;
@@ -491,7 +523,6 @@
   justify-items: center;
   gap: 14px;
   padding: 24px;
-  background: var(--cm-background);
   color: var(--cm-text);
   text-align: center;
 }

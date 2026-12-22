@@ -111,11 +111,11 @@ function AdminCommunity() {
         title="Moderasi Komunitas"
         subtitle="Tinjau laporan pengguna, kelola postingan, dan bagikan pengumuman."
       >
-        <div className="pm-row-actions" style={{ marginBottom: 18 }}>
-          <button type="button" className={`pm-btn ${tab === 'reports' ? 'pm-btn-primary' : 'pm-btn-ghost'}`} onClick={() => setTab('reports')}>
+        <div className="ui-pills admin-tabs">
+          <button type="button" className={`ui-pill ${tab === 'reports' ? 'active' : ''}`} onClick={() => setTab('reports')}>
             Laporan ({waitingCount} menunggu)
           </button>
-          <button type="button" className={`pm-btn ${tab === 'posts' ? 'pm-btn-primary' : 'pm-btn-ghost'}`} onClick={() => setTab('posts')}>
+          <button type="button" className={`ui-pill ${tab === 'posts' ? 'active' : ''}`} onClick={() => setTab('posts')}>
             Postingan ({posts.length})
           </button>
         </div>

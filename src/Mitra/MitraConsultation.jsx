@@ -1,8 +1,12 @@
 
 import { useMemo, useState } from 'react'
 import MitraLayout from './MitraLayout'
-import './MitraConsultation.css'
+import { Stat } from './MitraDashboard'
 import '../styles/Premium.css'
+import '../components/Consultation.css'
+import Avatar from '../components/Avatar'
+import Icon from '../components/Icon'
+import Modal from '../components/Modal'
 import ConsultationChat from '../components/ConsultationChat'
 import CallLink from '../call/CallLink'
 import {
@@ -95,210 +99,78 @@ function MitraConsultation() {
 
   return (
     <MitraLayout>
-      <div className="mc-page">
-        <header className="mc-header">
-          <div>
-            <div className="mc-breadcrumb">Mitra / Konsultasi</div>
-            <h1>Manajemen Konsultasi</h1>
-            <p>
-              Kelola permintaan dan pantau proses konsultasi bersama
-              pengguna CalmMind.
-            </p>
-          </div>
+      <header className="ui-head">
+        <h1>Konsultasi</h1>
+        <p>Kelola permintaan dan pantau sesi bersama klien Anda.</p>
+      </header>
 
-          <div className="mc-header-label">
-            <span>♡</span> Layanan Konsultasi
-          </div>
-        </header>
-
-        <section className="mc-stat-grid">
-          <article className="mc-stat-card">
-            <span className="mc-stat-icon purple">▦</span>
-            <div>
-              <p>Total Konsultasi</p>
-              <strong>{counts.total}</strong>
-            </div>
-          </article>
-
-          <article className="mc-stat-card">
-            <span className="mc-stat-icon orange">◷</span>
-            <div>
-              <p>Menunggu</p>
-              <strong>{counts.waiting}</strong>
-            </div>
-          </article>
-
-          <article className="mc-stat-card">
-            <span className="mc-stat-icon blue">✓</span>
-            <div>
-              <p>Dikonfirmasi</p>
-              <strong>{counts.confirmed}</strong>
-            </div>
-          </article>
-
-          <article className="mc-stat-card">
-            <span className="mc-stat-icon green">♡</span>
-            <div>
-              <p>Selesai</p>
-              <strong>{counts.completed}</strong>
-            </div>
-          </article>
+      <div className="ui-stack">
+        <section className="ui-card m-stats">
+          <Stat icon="people" label="Total Konsultasi" value={counts.total} />
+          <Stat icon="clock" label="Menunggu" value={counts.waiting} />
+          <Stat icon="check" label="Dikonfirmasi" value={counts.confirmed} />
+          <Stat icon="calendar" label="Selesai" value={counts.completed} />
         </section>
 
-        <section className="mc-panel">
-          <div className="mc-panel-heading">
-            <div>
-              <h2>Daftar Permintaan Konsultasi</h2>
-              <p>Periksa detail dan perbarui status konsultasi.</p>
-            </div>
+        <section className="ui-card ui-stack">
+          <div className="ui-row">
+            <h2 className="ui-title">Daftar Permintaan Konsultasi</h2>
+            <label className="ui-search m-search">
+              <Icon name="search" size={20} />
+              <input type="search" placeholder="Cari nama, ID, atau topik..." aria-label="Cari konsultasi" value={search} onChange={(event) => setSearch(event.target.value)} />
+            </label>
+          </div>
+          <div className="ui-pills">
+            {statusOptions.map((status) => (
+              <button type="button" key={status} className={`ui-pill ${activeFilter === status ? 'active' : ''}`} onClick={() => setActiveFilter(status)}>
+                {status}
+              </button>
+            ))}
           </div>
 
-          <div className="mc-toolbar">
-            <div className="mc-search">
-              <span>⌕</span>
-              <input
-                type="search"
-                placeholder="Cari nama, ID, atau topik konsultasi..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-
-            <div className="mc-filter-list">
-              {statusOptions.map((status) => (
-                <button
-                  type="button"
-                  key={status}
-                  className={`mc-filter-button ${
-                    activeFilter === status ? 'active' : ''
-                  }`}
-                  onClick={() => setActiveFilter(status)}
-                >
-                  {status}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="mc-table-wrapper">
-            <table className="mc-table">
+          <div className="pm-table-wrap">
+            <table className="pm-table">
               <thead>
-                <tr>
-                  <th>Pengguna</th>
-                  <th>Topik Konsultasi</th>
-                  <th>Jadwal</th>
-                  <th>Metode</th>
-                  <th>Status</th>
-                  <th>Aksi</th>
-                </tr>
+                <tr><th>Pengguna</th><th>Topik Konsultasi</th><th>Jadwal</th><th>Metode</th><th>Status</th><th>Aksi</th></tr>
               </thead>
-
               <tbody>
                 {filteredConsultations.map((item) => (
                   <tr key={item.id}>
                     <td>
-                      <div className="mc-user-cell">
-                        <div className="mc-user-avatar">
-                          {item.initials}
-                        </div>
-                        <div>
-                          <strong>{item.name}</strong>
-                          <span>{item.id}</span>
-                        </div>
+                      <div className="m-person">
+                        <Avatar name={item.name} size={42} />
+                        <div><strong>{item.name}</strong><small>{item.id}</small></div>
                       </div>
                     </td>
-
                     <td>
-                      <span className="mc-topic">{item.topic}</span>
-                      {item.category === 'Khusus' && (
-                        <span className="pm-badge khusus" style={{ marginLeft: 6 }}>
-                          Khusus
-                        </span>
-                      )}
-                      {item.category === 'Instansi' && (
-                        <span className="pm-badge khusus" style={{ marginLeft: 6 }}>
-                          Instansi
-                        </span>
-                      )}
+                      {item.topic}
+                      {item.category === 'Khusus' && <small>Konsultasi Khusus</small>}
+                      {item.category === 'Instansi' && <small>Program Instansi</small>}
                     </td>
-
-                    <td>
-                      <div className="mc-date-cell">
-                        <strong>{item.date}</strong>
-                        <span>{item.time}</span>
-                      </div>
-                    </td>
-
+                    <td>{item.date}<small>{item.time}</small></td>
                     <td>{item.method}</td>
-
+                    <td><span className={`status-tag ${item.status.toLowerCase()}`}>{item.status}</span></td>
                     <td>
-                      <span
-                        className={`mc-status ${item.status
-                          .toLowerCase()
-                          .replace(' ', '-')}`}
-                      >
-                        {item.status}
-                      </span>
-                    </td>
-
-                    <td>
-                      <CallLink consultation={item} partnerLabel="Klien" className="mc-call-link" />
-                      <button
-                        type="button"
-                        className="mc-detail-button"
-                        onClick={() => openDetail(item)}
-                      >
-                        Detail
-                      </button>
+                      <div className="pm-row-actions">
+                        <CallLink consultation={item} partnerLabel="Klien" className="pm-btn pm-btn-primary pm-btn-sm" />
+                        <button type="button" className="pm-btn pm-btn-ghost pm-btn-sm" onClick={() => openDetail(item)}>Detail</button>
+                      </div>
                     </td>
                   </tr>
                 ))}
-
                 {filteredConsultations.length === 0 && (
-                  <tr>
-                    <td colSpan="6" className="mc-empty">
-                      Tidak ada konsultasi yang sesuai dengan pencarian.
-                    </td>
-                  </tr>
+                  <tr><td colSpan="6">Tidak ada konsultasi yang sesuai dengan pencarian.</td></tr>
                 )}
               </tbody>
             </table>
           </div>
-
-          <div className="mc-table-footer">
-            Menampilkan {filteredConsultations.length} dari {consultations.length} konsultasi
-          </div>
+          <p className="ui-note">Menampilkan {filteredConsultations.length} dari {consultations.length} konsultasi</p>
         </section>
 
         {selected && (
-          <div
-            className="mc-modal-overlay"
-            onClick={closeDetail}
-          >
-            <div
-              className="mc-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="mc-modal-title"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="mc-modal-header">
-                <div>
-                  <span>DETAIL KONSULTASI</span>
-                  <h2 id="mc-modal-title">{selected.name}</h2>
-                </div>
-
-                <button
-                  type="button"
-                  className="mc-modal-close"
-                  onClick={closeDetail}
-                  aria-label="Tutup detail"
-                >
-                  ×
-                </button>
-              </div>
-
-              <div className="mc-detail-list">
+          <Modal eyebrow="Detail konsultasi" title={selected.name} onClose={closeDetail}>
+            <div className="m-detail">
+              <div className="m-detail-list">
                 <div>
                   <span>ID Konsultasi</span>
                   <strong>{selected.id}</strong>
@@ -326,7 +198,7 @@ function MitraConsultation() {
               </div>
 
               {selected.category !== 'Khusus' && selected.paymentStatus && (
-                <div className="mc-detail-list">
+                <div className="m-detail-list">
                   {selected.category === 'Instansi' && (
                     <div>
                       <span>Dibayar oleh</span>
@@ -341,7 +213,7 @@ function MitraConsultation() {
               )}
 
               {selected.category === 'Khusus' && (
-                <div className="mc-detail-list">
+                <div className="m-detail-list">
                   <div>
                     <span>Layanan Khusus</span>
                     <strong>{[selected.serviceName, selected.sessionLabel].filter(Boolean).join(' · ')}</strong>
@@ -373,23 +245,22 @@ function MitraConsultation() {
                 </div>
               )}
 
-              <div className="mc-note">
+              <div className="pm-session-note">
                 <strong>Catatan dari Pengguna</strong>
-                <p>{selected.note}</p>
+                {selected.note}
               </div>
 
               {['Dikonfirmasi', 'Selesai'].includes(selected.status) && (
                 <form
                   className="ks-form"
-                  style={{ margin: '0 0 16px' }}
                   onSubmit={(event) => {
                     event.preventDefault()
                     saveNote(note)
                   }}
                 >
-                  <label htmlFor="mc-session-note">Catatan & saran untuk pengguna</label>
+                  <label htmlFor="session-note">Catatan & saran untuk pengguna</label>
                   <textarea
-                    id="mc-session-note"
+                    id="session-note"
                     rows="4"
                     maxLength={2000}
                     placeholder="Ringkasan sesi, saran, atau latihan sampai sesi berikutnya..."
@@ -420,7 +291,7 @@ function MitraConsultation() {
               <CallLink
                 consultation={selected}
                 partnerLabel="Klien"
-                className="mc-accept-button mc-call-block"
+                className="ui-button block"
               />
 
               {selected.source === 'user' &&
@@ -428,8 +299,7 @@ function MitraConsultation() {
                 selected.status === 'Dikonfirmasi' && (
                   <button
                     type="button"
-                    className="mc-accept-button"
-                    style={{ width: '100%', marginBottom: 10 }}
+                    className="ui-button block"
                     onClick={() => setChatConsultation(selected)}
                   >
                     Buka Ruang Chat
@@ -437,10 +307,10 @@ function MitraConsultation() {
                 )}
 
               {selected.status === 'Menunggu' && (
-                <div className="mc-modal-actions">
+                <div className="m-two-buttons">
                   <button
                     type="button"
-                    className="mc-reject-button"
+                    className="ui-button outline danger"
                     onClick={() => handleAction(selected.id, 'Ditolak')}
                   >
                     Tolak Permintaan
@@ -448,7 +318,7 @@ function MitraConsultation() {
 
                   <button
                     type="button"
-                    className="mc-accept-button"
+                    className="ui-button"
                     onClick={() => handleAction(selected.id, 'Dikonfirmasi')}
                   >
                     Terima Konsultasi
@@ -460,15 +330,14 @@ function MitraConsultation() {
                 <>
                   <button
                     type="button"
-                    className="mc-complete-button"
+                    className="ui-button block"
                     onClick={() => handleAction(selected.id, 'Selesai')}
                   >
                     Tandai Konsultasi Selesai
                   </button>
                   <button
                     type="button"
-                    className="pm-btn pm-btn-danger pm-btn-block"
-                    style={{ marginTop: 10 }}
+                    className="ui-button outline danger block"
                     onClick={() => handleAction(selected.id, 'Dibatalkan')}
                   >
                     Batalkan Sesi
@@ -476,7 +345,7 @@ function MitraConsultation() {
                 </>
               )}
             </div>
-          </div>
+          </Modal>
         )}
 
         {chatConsultation && (

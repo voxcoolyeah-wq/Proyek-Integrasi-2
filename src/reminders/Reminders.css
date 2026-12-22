@@ -4,10 +4,6 @@
   position: relative;
 }
 
-.reminder-mobile {
-  display: none;
-}
-
 .reminder-bell {
   position: relative;
   width: 40px;
@@ -239,24 +235,13 @@
 }
 
 @media (max-width: 860px) {
-  .user-sidebar-bottom:has(> .reminder-mobile) {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .reminder-mobile {
-    display: block;
+  /* Daftar terbuka selebar layar di bawah bilah atas. */
+  .reminder {
     position: static;
   }
 
-  .reminder-mobile .reminder-bell {
-    width: 36px;
-    height: 36px;
-  }
-
-  /* Header HP menempel di atas layar; daftar terbuka selebar layar di bawahnya. */
-  .reminder-mobile .reminder-panel {
+  .reminder-panel {
+    position: fixed;
     top: 58px;
     right: 12px;
     left: 12px;

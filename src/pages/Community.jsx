@@ -3,6 +3,8 @@ import { useState } from 'react'
 import UserLayout from '../User/UserLayout'
 import './Community.css'
 
+import Avatar from '../components/Avatar'
+import Icon from '../components/Icon'
 import Modal from '../components/Modal'
 import { addItem, callItem, updateItem } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
@@ -13,6 +15,9 @@ const categories = [
   'Pengembangan Diri',
   'Dukungan',
   'Kehidupan Kampus',
+  'Motivasi',
+  'Relationship',
+  'Keluarga',
 ]
 
 const reportReasons = [
@@ -275,123 +280,44 @@ function Community() {
 
   return (
     <UserLayout>
-      <div className="community-page">
+      <div className="ui-stack">
 
-        {/* HEADER */}
-        <section className="community-header">
-          <div>
-            <span className="community-eyebrow">
-              CALMMIND COMMUNITY
-            </span>
+        <header className="ui-head">
+          <h1>Community Support</h1>
+          <p>Berbagi cerita dan saling menguatkan. Kamu tidak sendirian.</p>
+        </header>
 
-            <h1>Ruang Cerita & Dukungan</h1>
-
-            <p>
-              Terhubung, berbagi cerita, dan saling menguatkan
-              dalam perjalanan menjaga kesehatan mental.
-            </p>
+        <form className="community-compose" onSubmit={handleCreatePost}>
+          <label htmlFor="new-post">Buat cerita/pertanyaan baru</label>
+          <textarea
+            id="new-post"
+            value={newPost}
+            onChange={(event) => {
+              setNewPost(event.target.value)
+              setNotice('')
+            }}
+            placeholder="Apa yang sedang membebani pikiranmu hari ini? Ceritakan di sini..."
+            maxLength={1000}
+            rows={4}
+          />
+          <div className="community-compose-bottom">
+            <select aria-label="Kategori cerita" value={newCategory} onChange={(event) => setNewCategory(event.target.value)}>
+              {categories.filter((item) => item !== 'Semua').map((item) => <option key={item}>{item}</option>)}
+            </select>
+            <span>{newPost.length}/1000</span>
+            <button type="submit" className="ui-button"><Icon name="send" size={20} /> Kirim</button>
           </div>
+          {notice && <p className="ui-message" role="status">{notice}</p>}
+        </form>
 
-          <div className="community-header-icon">
-            💜
-          </div>
-        </section>
-
-        {/* INFORMASI KOMUNITAS */}
-        <section className="community-welcome">
-          <div className="community-welcome-icon">♡</div>
-
-          <div>
-            <h2>Kamu tidak sendirian.</h2>
-            <p>
-              Setiap cerita memiliki arti. Mari ciptakan ruang
-              yang aman, nyaman, dan saling menghargai.
-            </p>
-          </div>
-        </section>
-
-        {/* FORM POSTING */}
-        <section className="community-create-card">
-          <div className="community-section-title">
-            <h2>Bagikan Ceritamu</h2>
-            <p>Apa yang ingin kamu bagikan hari ini?</p>
-          </div>
-
-          <form onSubmit={handleCreatePost}>
-            <textarea
-              value={newPost}
-              onChange={(event) => {
-                setNewPost(event.target.value)
-                setNotice('')
-              }}
-              placeholder="Tuliskan cerita, pengalaman, atau pesan positifmu di sini..."
-              maxLength={1000}
-              rows={4}
-            />
-
-            <div className="community-compose-bottom">
-              <div className="community-compose-category">
-                <label htmlFor="post-category">
-                  Kategori:
-                </label>
-
-                <select
-                  id="post-category"
-                  value={newCategory}
-                  onChange={(event) =>
-                    setNewCategory(event.target.value)
-                  }
-                >
-                  {categories
-                    .filter((item) => item !== 'Semua')
-                    .map((item) => (
-                      <option key={item} value={item}>
-                        {item}
-                      </option>
-                    ))}
-                </select>
-              </div>
-
-              <span className="community-character-count">
-                {newPost.length}/1000
-              </span>
-
-              <button
-                type="submit"
-                className="community-submit-button"
-              >
-                Bagikan Cerita
-              </button>
-            </div>
-
-            {notice && (
-              <p className="community-notice" role="status">
-                {notice}
-              </p>
-            )}
-          </form>
-        </section>
-
-        {/* AKTIVITAS KOMUNITAS */}
-        <section className="community-feed-section">
-          <div className="community-feed-heading">
-            <div>
-              <h2>Aktivitas Komunitas</h2>
-              <p>
-                Lihat cerita dan dukungan dari anggota lainnya.
-              </p>
-            </div>
-          </div>
-
+        <section>
           {/* FILTER KATEGORI */}
-          <div className="community-category-list">
+          <div className="ui-pills">
             {categories.map((category) => (
               <button
                 type="button"
                 key={category}
-                className={
-                  activeCategory === category ? 'active' : ''
-                }
+                className={activeCategory === category ? 'ui-pill active' : 'ui-pill'}
                 onClick={() => setActiveCategory(category)}
               >
                 {category}
@@ -407,38 +333,23 @@ function Community() {
                   className="community-post-card"
                   key={post.id}
                 >
-                  <div className="community-post-header">
-                    <div className="community-avatar">
-                      {post.initials ||
-                        post.author?.slice(0, 2).toUpperCase()}
-                    </div>
-
-                    <div className="community-post-author">
+                  <div className="community-post-main">
+                    <Avatar name={post.author} size={68} />
+                    <div>
                       <strong>{post.author}</strong>
-                      <span>{formatTime(post.time)}</span>
+                      <small>Kategori: {post.category}, {formatTime(post.time)}</small>
+                      <p>{post.content}</p>
                     </div>
-
-                    <span className="community-post-category">
-                      {post.category}
-                    </span>
-
                     {post.owner && (
                       <button
                         type="button"
-                        className="community-edit-button"
-                        onClick={() =>
-                          openEdit({ type: 'post', id: post.id, text: post.content, category: post.category })
-                        }
+                        className="community-tool"
+                        onClick={() => openEdit({ type: 'post', id: post.id, text: post.content, category: post.category })}
                       >
                         Ubah
                       </button>
                     )}
-
                   </div>
-
-                  <p className="community-post-content">
-                    {post.content}
-                  </p>
 
                   {/* AKSI POSTINGAN */}
                   <div className="community-post-actions">
@@ -447,20 +358,19 @@ function Community() {
                       className={post.liked ? 'liked' : ''}
                       onClick={() => handleLike(post)}
                     >
-                      {post.liked ? '♥' : '♡'} {post.likes || 0} Dukungan
+                      <Icon name={post.liked ? 'heartFill' : 'heart'} size={20} /> {post.likes || 0} Suka
                     </button>
 
                     <button
                       type="button"
                       onClick={() => toggleComments(post.id)}
                     >
-                      💬 {post.comments?.length || 0} Komentar
+                      <Icon name="comment" size={20} /> {post.comments?.length || 0} Komentar
                     </button>
 
                     {!post.owner && (
                       <button
                         type="button"
-                        className="community-report-button"
                         onClick={() =>
                           openReportForm({
                             targetId: post.id,
@@ -471,7 +381,7 @@ function Community() {
                           })
                         }
                       >
-                        ⚑ Laporkan
+                        <Icon name="flag" size={20} /> Laporkan
                       </button>
                     )}
                   </div>
@@ -495,7 +405,7 @@ function Community() {
                             <div className="community-comment-tools">
                               <button
                                 type="button"
-                                className="community-reply-toggle"
+                                className="community-tool"
                                 onClick={() =>
                                   toggleReplyForm(post.id, comment.id)
                                 }
@@ -510,7 +420,7 @@ function Community() {
                               {comment.owner && (
                                 <button
                                   type="button"
-                                  className="pm-link-btn"
+                                  className="community-tool"
                                   onClick={() =>
                                     openEdit({ type: 'comment', id: comment.id, postId: post.id, text: comment.content })
                                   }
@@ -522,7 +432,7 @@ function Community() {
                               {!comment.owner && (
                                 <button
                                   type="button"
-                                  className="community-report-button"
+                                  className="community-tool"
                                   onClick={() =>
                                     openReportForm({
                                       targetId: comment.id,
@@ -533,7 +443,7 @@ function Community() {
                                     })
                                   }
                                 >
-                                  ⚑ Laporkan
+                                  Laporkan
                                 </button>
                               )}
                             </div>
@@ -559,7 +469,7 @@ function Community() {
                                       <div className="pm-row-actions">
                                         <button
                                           type="button"
-                                          className="pm-link-btn"
+                                          className="community-tool"
                                           onClick={() =>
                                             openEdit({ type: 'comment', id: reply.id, postId: post.id, text: reply.content })
                                           }
@@ -637,12 +547,9 @@ function Community() {
                 </article>
               ))
             ) : (
-              <div className="community-empty">
-                <span>💬</span>
-                <h3>Belum ada cerita di kategori ini</h3>
-                <p>
-                  Jadilah orang pertama yang berbagi cerita.
-                </p>
+              <div className="ui-empty">
+                <Icon name="comment" size={34} />
+                Belum ada cerita di kategori ini. Jadilah orang pertama yang berbagi cerita.
               </div>
             )}
           </div>
@@ -650,106 +557,33 @@ function Community() {
 
         {/* MODAL LAPORAN */}
         {reportTarget && (
-          <div
-            className="community-report-overlay"
-            role="presentation"
-            onMouseDown={(event) => {
-              if (event.target === event.currentTarget) {
-                closeReportForm()
-              }
-            }}
-          >
-            <section
-              className="community-report-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="community-report-title"
-            >
-              <button
-                type="button"
-                className="community-report-close"
-                onClick={closeReportForm}
-                aria-label="Tutup formulir laporan"
-              >
-                ×
-              </button>
-
-              <span className="community-report-eyebrow">
-                KEAMANAN KOMUNITAS
-              </span>
-
-              <h2 id="community-report-title">
-                Laporkan {reportTarget.targetType}
-              </h2>
-
-              <p>
-                Laporan akan disimpan agar Admin dapat meninjau
-                konten yang berpotensi melanggar pedoman komunitas.
-              </p>
-
-              <div className="community-report-preview">
-                <strong>{reportTarget.author}</strong>
-                <span>{reportTarget.content}</span>
+          <Modal eyebrow="Keamanan komunitas" title={`Laporkan ${reportTarget.targetType}`} onClose={closeReportForm}>
+            <p className="ui-text">Laporan ditinjau Admin. Kontennya tidak langsung hilang.</p>
+            <div className="pm-session-note">
+              <strong>{reportTarget.author}</strong>
+              {reportTarget.content}
+            </div>
+            <form className="ks-form" onSubmit={handleSubmitReport}>
+              <label htmlFor="report-reason">Alasan laporan</label>
+              <select id="report-reason" value={reportReason} onChange={(event) => setReportReason(event.target.value)}>
+                {reportReasons.map((reason) => <option key={reason}>{reason}</option>)}
+              </select>
+              <label htmlFor="report-details">Keterangan tambahan (opsional)</label>
+              <textarea
+                id="report-details"
+                rows={3}
+                maxLength={500}
+                value={reportDetails}
+                onChange={(event) => setReportDetails(event.target.value)}
+                placeholder="Jelaskan alasan laporan jika diperlukan..."
+              />
+              {reportNotice && <p className="ui-message" role="status">{reportNotice}</p>}
+              <div className="ks-nav">
+                <button type="button" className="ui-button outline" onClick={closeReportForm}>Batal</button>
+                <button type="submit" className="ui-button">Kirim Laporan</button>
               </div>
-
-              <form onSubmit={handleSubmitReport}>
-                <label htmlFor="community-report-reason">
-                  Alasan laporan
-                </label>
-
-                <select
-                  id="community-report-reason"
-                  value={reportReason}
-                  onChange={(event) =>
-                    setReportReason(event.target.value)
-                  }
-                >
-                  {reportReasons.map((reason) => <option key={reason}>{reason}</option>)}
-                </select>
-
-                <label htmlFor="community-report-details">
-                  Keterangan tambahan (opsional)
-                </label>
-
-                <textarea
-                  id="community-report-details"
-                  rows={3}
-                  maxLength={500}
-                  value={reportDetails}
-                  onChange={(event) =>
-                    setReportDetails(event.target.value)
-                  }
-                  placeholder="Jelaskan alasan laporan jika diperlukan..."
-                />
-
-                {reportNotice && (
-                  <p
-                    className="community-report-notice"
-                    role="status"
-                  >
-                    {reportNotice}
-                  </p>
-                )}
-
-                <div className="community-report-actions">
-                  <button
-                    type="button"
-                    className="community-report-cancel"
-                    onClick={closeReportForm}
-                  >
-                    Batal
-                  </button>
-
-                  <button
-                    type="submit"
-                    className="community-report-submit"
-                  >
-                    Kirim Laporan
-                  </button>
-                </div>
-              </form>
-            </section>
-          </div>
+            </form>
+          </Modal>
         )}
 
         {/* MODAL UBAH */}
@@ -802,16 +636,16 @@ function Community() {
                 }}
               />
               {editError && <p className="pm-error" role="alert">{editError}</p>}
-              <button type="submit" className="pm-btn pm-btn-primary pm-btn-block">Simpan Perubahan</button>
+              <button type="submit" className="ui-button block">Simpan Perubahan</button>
             </form>
           </Modal>
         )}
 
         {/* LAPORAN SAYA */}
         {reports.length > 0 && (
-          <section className="pm-panel">
-            <h2>Laporan Saya</h2>
-            <p>Laporan bisa diubah selama belum ditinjau Admin.</p>
+          <section className="ui-card">
+            <h2 className="ui-title">Laporan Saya</h2>
+            <p className="ui-text">Laporan bisa diubah selama belum ditinjau Admin.</p>
             {reports.map((report) => (
               <div key={report.id} className="pm-session-note">
                 <strong>
@@ -823,7 +657,7 @@ function Community() {
                   <div className="pm-row-actions">
                     <button
                       type="button"
-                      className="pm-link-btn"
+                      className="community-tool"
                       onClick={() =>
                         openEdit({ type: 'report', id: report.id, reason: report.reason, text: report.details || '' })
                       }
@@ -838,8 +672,8 @@ function Community() {
         )}
 
         {/* PEDOMAN KOMUNITAS */}
-        <section className="community-guidelines">
-          <h3>💜 Pedoman Komunitas CalmMind</h3>
+        <section className="ui-card community-guidelines">
+          <h2 className="ui-title">Pedoman Komunitas CalmMind</h2>
 
           <ul>
             <li>Saling menghormati dan tidak menghakimi.</li>

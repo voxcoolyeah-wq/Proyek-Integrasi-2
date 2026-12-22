@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import AdminLayout from './AdminLayout'
+import Icon from '../components/Icon'
 import Modal from '../components/Modal'
 import { addItem, removeItem, updateItem } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
@@ -159,20 +160,20 @@ function AdminConsultations() {
       >
         <section className="admin-stats-grid">
           {[
-            ['purple', '▤', 'Total Konsultasi', consultations.length],
-            ['pink', '◷', 'Menunggu', consultations.filter((item) => item.status === 'Menunggu Konfirmasi').length],
-            ['blue', '✓', 'Dikonfirmasi', consultations.filter((item) => item.status === 'Dikonfirmasi').length],
-            ['green', '♡', 'Selesai', consultations.filter((item) => item.status === 'Selesai').length],
-          ].map(([color, icon, label, value]) => (
+            ['people', 'Total Konsultasi', consultations.length],
+            ['clock', 'Menunggu', consultations.filter((item) => item.status === 'Menunggu Konfirmasi').length],
+            ['check', 'Dikonfirmasi', consultations.filter((item) => item.status === 'Dikonfirmasi').length],
+            ['calendar', 'Selesai', consultations.filter((item) => item.status === 'Selesai').length],
+          ].map(([icon, label, value]) => (
             <article className="admin-stat-card" key={label}>
-              <div className={`admin-stat-icon ${color}`}>{icon}</div>
+              <Icon name={icon} />
               <p>{label}</p>
               <h3>{value}</h3>
             </article>
           ))}
         </section>
 
-        <section className="admin-panel" style={{ marginTop: 24 }}>
+        <section className="admin-panel">
           <div className="admin-panel-heading">
             <div>
               <h2>Daftar Konsultasi</h2>

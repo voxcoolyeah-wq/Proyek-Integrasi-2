@@ -1,50 +1,50 @@
-
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import '../Auth.css'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
-import CalmMindLogo from '../components/CalmMindLogo'
+import AuthField, { PasswordToggle, RoleTabs } from '../components/AuthField'
+import AuthLayout from '../components/AuthLayout'
 import GoogleLogin from '../components/GoogleLogin'
 import {
   passwordStrength,
   validateEmail,
   validateName,
   validatePassword,
+  validatePhone,
 } from '../utils/validation'
 
 const STRENGTH_LABELS = ['Lemah', 'Cukup', 'Baik', 'Kuat']
 
 function Register() {
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const role = params.get('role') === 'mitra' ? 'mitra' : 'user'
 
-  const [role, setRole] = useState('user')
+  const [form, setForm] = useState({
+    name: '', email: '', phone: '', birthDate: '', gender: '', password: '', confirm: '',
+  })
   const [submitting, setSubmitting] = useState(false)
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
+
+  const field = (key) => ({
+    id: `register-${key}`,
+    value: form[key],
+    onChange: (event) => setForm({ ...form, [key]: event.target.value }),
+  })
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
 
-    if (!name.trim() || !email.trim() || !password || !confirmPassword) {
-      setError('Semua kolom wajib diisi.')
-      return
-    }
-
     const fieldError =
-      validateName(name) || validateEmail(email) || validatePassword(password)
+      validateName(form.name) ||
+      validateEmail(form.email) ||
+      validatePhone(form.phone) ||
+      validatePassword(form.password) ||
+      (form.password !== form.confirm && 'Konfirmasi password tidak sesuai.')
 
     if (fieldError) {
       setError(fieldError)
-      return
-    }
-
-    if (password !== confirmPassword) {
-      setError('Konfirmasi password tidak sesuai.')
       return
     }
 
@@ -55,9 +55,12 @@ function Register() {
       await api('auth/register', {
         method: 'POST',
         body: {
-          name: name.trim(),
-          email: email.toLowerCase().trim(),
-          password,
+          name: form.name.trim(),
+          email: form.email.toLowerCase().trim(),
+          phone: form.phone.trim(),
+          birthDate: form.birthDate,
+          gender: form.gender,
+          password: form.password,
           role,
         },
       })
@@ -73,247 +76,84 @@ function Register() {
       }! Silakan masuk menggunakan akunmu.`
     )
 
-    navigate('/login')
+    navigate(role === 'mitra' ? '/login?role=mitra' : '/login')
   }
 
+  const strength = passwordStrength(form.password)
+
   return (
-    <div className="auth-page">
-      <div className="auth-background-shape auth-shape-one"></div>
-      <div className="auth-background-shape auth-shape-two"></div>
+    <AuthLayout title="Buat akun baru" subtitle="Silakan lengkapi data diri Anda di bawah ini" backTo="/login">
+      <RoleTabs
+        role={role}
+        onChange={(next) => setParams(next === 'mitra' ? { role: 'mitra' } : {}, { replace: true })}
+      />
+      {role === 'mitra' && (
+        <p className="auth-role-note">
+          Pendaftaran Mitra merupakan tahap awal. Verifikasi identitas dan kualifikasi
+          dilakukan oleh Admin CalmMind.
+        </p>
+      )}
 
-      <div className="auth-container">
-        <div className="auth-left register-left">
-          <Link to="/" className="auth-brand" aria-label="CalmMind beranda">
-            <CalmMindLogo size={42} tone="light" />
-          </Link>
+      <form onSubmit={handleSubmit} className="auth-form" noValidate>
+        <AuthField {...field('name')} label="Nama Lengkap" icon="person" type="text" placeholder="Masukkan nama lengkap" autoComplete="name" />
+        <AuthField {...field('email')} label="E-mail" icon="mail" type="email" placeholder="nama@email.com" autoComplete="email" />
 
-          <div className="auth-left-content">
-            <span className="auth-eyebrow">START YOUR JOURNEY</span>
-
-            <h1>
-              Mulai perjalanan
-              <br />
-              <span>lebih baik.</span>
-            </h1>
-
-            <p>
-              Bergabunglah bersama CalmMind. Temukan ruang aman untuk
-              mengenali diri, berbagi cerita, dan mendapatkan dukungan
-              yang kamu butuhkan.
-            </p>
-
-            <div className="auth-benefit-list">
-              <div>
-                <span>♡</span>
-                <p>Ruang aman dan nyaman untuk dirimu.</p>
-              </div>
-              <div>
-                <span>✧</span>
-                <p>Dukungan sesuai kebutuhanmu.</p>
-              </div>
-              <div>
-                <span>◎</span>
-                <p>Temani perjalanan kesehatan mentalmu.</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="auth-left-footer">
-            A little step can make a big difference.
-          </div>
+        <div className="auth-row">
+          <AuthField {...field('phone')} label="Nomor Telepon (opsional)" icon="phone" type="tel" placeholder="081234567890" autoComplete="tel" />
+          <AuthField {...field('birthDate')} label="Tanggal Lahir (opsional)" icon="calendar" type="date" max={new Date().toLocaleDateString('en-CA')} autoComplete="bday" />
         </div>
 
-        <div className="auth-right register-right">
-          <div className="auth-form-wrapper">
-            <div className="auth-mobile-brand">
-              <Link to="/" className="auth-brand" aria-label="CalmMind beranda">
-                <CalmMindLogo size={40} />
-              </Link>
+        <AuthField id="register-gender" label="Jenis Kelamin (opsional)" icon="gender">
+          <select {...field('gender')}>
+            <option value="">Pilih jenis kelamin</option>
+            <option>Laki-laki</option>
+            <option>Perempuan</option>
+            <option>Tidak ingin menyebutkan</option>
+          </select>
+        </AuthField>
+
+        <AuthField
+          {...field('password')}
+          label="Kata Sandi ( Password )"
+          icon="lock"
+          type={showPassword ? 'text' : 'password'}
+          placeholder="Minimal 8 karakter, huruf dan angka"
+          autoComplete="new-password"
+          action={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword(!showPassword)} />}
+          hint={form.password && (
+            <div className={`auth-strength level-${strength}`} aria-live="polite">
+              <span className="auth-strength-bar"><i /></span>
+              <small>Kekuatan password: {STRENGTH_LABELS[strength]}</small>
             </div>
+          )}
+        />
 
-            <div className="auth-heading">
-              <span className="auth-eyebrow">CREATE YOUR ACCOUNT</span>
-              <h2>Buat Akun CalmMind</h2>
-              <p>
-                Lengkapi informasi berikut untuk memulai.
-              </p>
-            </div>
+        <AuthField
+          {...field('confirm')}
+          label="Konfirmasi Password"
+          icon="shield"
+          type={showPassword ? 'text' : 'password'}
+          placeholder="Masukkan ulang password"
+          autoComplete="new-password"
+          hint={form.confirm && form.confirm !== form.password && (
+            <small className="auth-field-error">Konfirmasi password belum sama.</small>
+          )}
+        />
 
-            <form onSubmit={handleSubmit} className="auth-form">
-              {error && (
-                <div className="auth-error">
-                  <span>!</span>
-                  {error}
-                </div>
-              )}
+        {error && <div className="auth-error" role="alert"><span>!</span>{error}</div>}
 
-              <div className="auth-field">
-                <label>Daftar Sebagai</label>
+        <button type="submit" className="auth-submit" disabled={submitting}>
+          {submitting ? 'Memproses...' : 'Daftar'}
+        </button>
+      </form>
 
-                <div className="auth-role-options">
-                  <button
-                    type="button"
-                    className={`auth-role-card ${
-                      role === 'user' ? 'active' : ''
-                    }`}
-                    onClick={() => setRole('user')}
-                  >
-                    <span className="auth-role-icon">♡</span>
-                    <span className="auth-role-name">User</span>
-                    <span className="auth-role-description">
-                      Mencari dukungan
-                    </span>
-                    {role === 'user' && (
-                      <span className="auth-role-check">✓</span>
-                    )}
-                  </button>
+      <p className="auth-or">Atau daftar melalui</p>
+      <GoogleLogin role={role} />
 
-                  <button
-                    type="button"
-                    className={`auth-role-card ${
-                      role === 'mitra' ? 'active' : ''
-                    }`}
-                    onClick={() => setRole('mitra')}
-                  >
-                    <span className="auth-role-icon">✧</span>
-                    <span className="auth-role-name">Mitra</span>
-                    <span className="auth-role-description">
-                      Memberikan layanan
-                    </span>
-                    {role === 'mitra' && (
-                      <span className="auth-role-check">✓</span>
-                    )}
-                  </button>
-                </div>
-
-                {role === 'mitra' && (
-                  <p className="auth-role-note">
-                    Pendaftaran Mitra merupakan tahap awal. Verifikasi
-                    identitas dan kualifikasi dapat dilakukan melalui
-                    Admin CalmMind.
-                  </p>
-                )}
-              </div>
-
-              <div className="auth-field">
-                <label htmlFor="register-name">Nama Lengkap</label>
-                <div className="auth-input-wrapper">
-                  <span className="auth-input-icon">♙</span>
-                  <input
-                    id="register-name"
-                    type="text"
-                    placeholder="Masukkan nama lengkap"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    autoComplete="name"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="auth-field">
-                <label htmlFor="register-email">Alamat Email</label>
-                <div className="auth-input-wrapper">
-                  <span className="auth-input-icon">✉</span>
-                  <input
-                    id="register-email"
-                    type="email"
-                    placeholder="nama@email.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    autoComplete="email"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="auth-field">
-                <label htmlFor="register-password">Password</label>
-                <div className="auth-input-wrapper">
-                  <span className="auth-input-icon">⌑</span>
-                  <input
-                    id="register-password"
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder="Minimal 8 karakter"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    autoComplete="new-password"
-                    required
-                  />
-                  <button
-                    type="button"
-                    className="auth-toggle-password"
-                    onClick={() => setShowPassword(!showPassword)}
-                  >
-                    {showPassword ? 'Sembunyikan' : 'Lihat'}
-                  </button>
-                </div>
-                {password && (
-                  <div
-                    className={`auth-strength level-${passwordStrength(password)}`}
-                    aria-live="polite"
-                  >
-                    <span className="auth-strength-bar"><i /></span>
-                    <small>
-                      Kekuatan password: {STRENGTH_LABELS[passwordStrength(password)]}.
-                      Gunakan huruf besar, angka, dan simbol.
-                    </small>
-                  </div>
-                )}
-              </div>
-
-              <div className="auth-field">
-                <label htmlFor="register-confirm-password">
-                  Konfirmasi Password
-                </label>
-                <div className="auth-input-wrapper">
-                  <span className="auth-input-icon">⌑</span>
-                  <input
-                    id="register-confirm-password"
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder="Masukkan ulang password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    autoComplete="new-password"
-                    required
-                  />
-                </div>
-                {confirmPassword && confirmPassword !== password && (
-                  <small className="auth-field-error">
-                    Konfirmasi password belum sama.
-                  </small>
-                )}
-              </div>
-
-              <button type="submit" className="auth-submit" disabled={submitting}>
-                {submitting ? 'Memproses...' : 'Buat Akun'}
-                <span>→</span>
-              </button>
-            </form>
-
-            <div className="auth-divider">
-              <span>atau daftar sebagai {role === 'mitra' ? 'Mitra' : 'User'}</span>
-            </div>
-
-            <GoogleLogin role={role} />
-
-            <p className="auth-switch">
-              Sudah memiliki akun?
-              <Link to="/login"> Masuk sekarang</Link>
-            </p>
-
-            <div className="auth-security">
-              <span>♡</span>
-              Mari ciptakan ruang yang aman dan saling mendukung.
-            </div>
-
-            <Link to="/" className="auth-back-home">
-              ← Kembali ke Beranda
-            </Link>
-          </div>
-        </div>
-      </div>
-    </div>
+      <p className="auth-switch">
+        Sudah punya akun? <Link to="/login">Masuk di sini</Link>
+      </p>
+    </AuthLayout>
   )
 }
 

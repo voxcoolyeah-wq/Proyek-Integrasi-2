@@ -9,7 +9,6 @@ import { TrendChart } from '../finance/FinanceCharts'
 import { FinanceStatus, FormModal, Pager, StatusBadge } from '../finance/FinanceParts'
 import { changeFrom, downloadCsv, formatDay } from '../finance/financeSummary'
 import { mitraTrend, thisMonth } from '../finance/mitraEarnings'
-import './MitraDashboard.css'
 import '../styles/Premium.css'
 import '../finance/Finance.css'
 
@@ -28,16 +27,11 @@ function MitraFinance() {
 
   const layout = (children) => (
     <MitraLayout>
-      <div className="mitra-dashboard">
-        <header className="mitra-topbar">
-          <div>
-            <div className="mitra-breadcrumb">Mitra / Keuangan</div>
-            <h1>Keuangan</h1>
-            <p>Pantau penghasilan dari sesi konsultasimu dan ajukan pencairan.</p>
-          </div>
-        </header>
-        {children}
-      </div>
+      <header className="ui-head">
+        <h1>Keuangan</h1>
+        <p>Pantau penghasilan dari sesi konsultasimu dan ajukan pencairan.</p>
+      </header>
+      {children}
     </MitraLayout>
   )
 
