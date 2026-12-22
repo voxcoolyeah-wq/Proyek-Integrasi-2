@@ -3,6 +3,7 @@ import { useState } from 'react'
 import MitraLayout from './MitraLayout'
 import './MitraProfile.css'
 import { getPartners } from '../utils/calmmindData'
+import AccountSettings from '../components/AccountSettings'
 import { updateItem } from '../api/store'
 
 function MitraProfile() {
@@ -417,6 +418,8 @@ function MitraProfile() {
             </div>
           )}
         </form>
+
+        <AccountSettings />
 
         <footer className="mp-footer">
           © 2026 CalmMind. Ruang aman untuk tumbuh dan pulih.

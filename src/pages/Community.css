@@ -637,3 +637,8 @@
   color: #9b4c70;
   background: #fff0f4;
 }
+
+.community-edit-button {
+  border-color: var(--cm-purple-200);
+  color: var(--cm-purple-700);
+}

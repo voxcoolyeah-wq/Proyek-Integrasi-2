@@ -1,9 +1,11 @@
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import MitraLayout from './MitraLayout'
 import './MitraSchedule.css'
-import { getMissingConfirmedSessions } from '../utils/calmmindData'
-import { getList, saveList } from '../api/store'
+import '../styles/Premium.css'
+import { addItem, removeItem, updateItem } from '../api/store'
+import { useList, useRefresh } from '../api/useList'
 
 const emptyForm = {
   title: '',
@@ -27,17 +29,18 @@ const formatDate = (dateString) => {
 function MitraSchedule() {
   const mitraEmail = (localStorage.getItem('calmmindUserEmail') || '').toLowerCase()
 
-  const [schedules, setSchedules] = useState(() => {
-    const saved = getList('schedules')
+  // Konsultasi yang dikonfirmasi otomatis masuk ke jadwal oleh server.
+  const mySchedules = useList('schedules')
+  const consultations = useList('consultations')
+  useRefresh('schedules,consultations')
 
-    // Konsultasi User yang sudah dikonfirmasi otomatis masuk ke jadwal.
-    return [...saved, ...getMissingConfirmedSessions(mitraEmail, saved)]
-  })
-
-  // Jadwal tanpa pemilik adalah data contoh dan ditampilkan untuk semua mitra.
-  const mySchedules = schedules.filter(
-    (item) => !item.mitraEmail || item.mitraEmail === mitraEmail
-  )
+  // Jadwal dari konsultasi aktif diatur lewat halaman Konsultasi.
+  const isLocked = (item) =>
+    item.consultationId &&
+    consultations.some(
+      (booking) =>
+        String(booking.id) === String(item.consultationId) && booking.status === 'Dikonfirmasi'
+    )
 
   const [filter, setFilter] = useState('Semua')
   const [search, setSearch] = useState('')
@@ -45,11 +48,6 @@ function MitraSchedule() {
   const [editingId, setEditingId] = useState(null)
   const [form, setForm] = useState(emptyForm)
   const [error, setError] = useState('')
-
-  // Setiap perubahan jadwal dikirim ke database.
-  useEffect(() => {
-    saveList('schedules', schedules)
-  }, [schedules])
 
   const today = new Date().toLocaleDateString('en-CA')
 
@@ -82,7 +80,7 @@ function MitraSchedule() {
         const keyword = search.toLowerCase().trim()
         const matchesSearch =
           item.title.toLowerCase().includes(keyword) ||
-          item.note.toLowerCase().includes(keyword)
+          (item.note || '').toLowerCase().includes(keyword)
 
         return matchesFilter && matchesSearch
       })
@@ -109,7 +107,7 @@ function MitraSchedule() {
       start: item.start,
       end: item.end,
       type: item.type,
-      note: item.note,
+      note: item.note || '',
     })
     setError('')
     setShowForm(true)
@@ -153,31 +151,21 @@ function MitraSchedule() {
       return
     }
 
+    const data = {
+      ...form,
+      title: form.title.trim(),
+      note: form.note.trim(),
+    }
+
     if (editingId) {
-      setSchedules((previous) =>
-        previous.map((item) =>
-          item.id === editingId
-            ? {
-                ...item,
-                ...form,
-                title: form.title.trim(),
-                note: form.note.trim(),
-              }
-            : item
-        )
-      )
+      updateItem('schedules', editingId, data)
     } else {
-      setSchedules((previous) => [
-        ...previous,
-        {
-          ...form,
-          id: Date.now(),
-          mitraEmail,
-          title: form.title.trim(),
-          note: form.note.trim(),
-          status: form.type === 'Konsultasi' ? 'Terjadwal' : 'Tersedia',
-        },
-      ])
+      addItem('schedules', {
+        ...data,
+        id: Date.now(),
+        mitraEmail,
+        status: form.type === 'Konsultasi' ? 'Terjadwal' : 'Tersedia',
+      })
     }
 
     closeForm()
@@ -190,9 +178,7 @@ function MitraSchedule() {
 
     if (!confirmed) return
 
-    setSchedules((previous) =>
-      previous.filter((item) => item.id !== id)
-    )
+    removeItem('schedules', id)
   }
 
   const cancelSchedule = (id) => {
@@ -202,11 +188,7 @@ function MitraSchedule() {
 
     if (!confirmed) return
 
-    setSchedules((previous) =>
-      previous.map((item) =>
-        item.id === id ? { ...item, status: 'Dibatalkan' } : item
-      )
-    )
+    updateItem('schedules', id, { status: 'Dibatalkan' })
   }
 
   return (
@@ -337,31 +319,41 @@ function MitraSchedule() {
                     </td>
                     <td>
                       <div className="ms-actions">
-                        <button
-                          type="button"
-                          onClick={() => openEditForm(item)}
-                          title="Edit jadwal"
-                        >
-                          Edit
-                        </button>
-                        {item.status !== 'Dibatalkan' && (
-                          <button
-                            type="button"
-                            className="cancel"
-                            onClick={() => cancelSchedule(item.id)}
-                            title="Batalkan jadwal"
-                          >
-                            Batal
-                          </button>
+                        {isLocked(item) ? (
+                          <Link to="/mitra/konsultasi" className="pm-link-btn">
+                            Kelola di Konsultasi
+                          </Link>
+                        ) : (
+                          <>
+                            {!item.consultationId && (
+                              <button
+                                type="button"
+                                onClick={() => openEditForm(item)}
+                                title="Edit jadwal"
+                              >
+                                Edit
+                              </button>
+                            )}
+                            {!item.consultationId && item.status !== 'Dibatalkan' && (
+                              <button
+                                type="button"
+                                className="cancel"
+                                onClick={() => cancelSchedule(item.id)}
+                                title="Batalkan jadwal"
+                              >
+                                Batal
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="delete"
+                              onClick={() => deleteSchedule(item.id)}
+                              title="Hapus jadwal"
+                            >
+                              Hapus
+                            </button>
+                          </>
                         )}
-                        <button
-                          type="button"
-                          className="delete"
-                          onClick={() => deleteSchedule(item.id)}
-                          title="Hapus jadwal"
-                        >
-                          Hapus
-                        </button>
                       </div>
                     </td>
                   </tr>

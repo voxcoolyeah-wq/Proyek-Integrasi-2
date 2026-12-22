@@ -15,6 +15,8 @@ const cache = {}
 let currentUser = null
 const queues = {}
 let pending = 0
+let revision = 0 // naik setiap ada perubahan dari pengguna
+const EMPTY = []
 
 // Data yang boleh dilihat tanpa login (dipakai halaman Beranda).
 const PUBLIC_LISTS = ['partners', 'schedules', 'articles', 'plans', 'services', 'bookedSlots']
@@ -34,7 +36,7 @@ export function reportError(message) {
 }
 
 export function getList(name) {
-  return Array.isArray(cache[name]) ? cache[name] : []
+  return Array.isArray(cache[name]) ? cache[name] : EMPTY
 }
 
 export function getCurrentUser() {
@@ -110,9 +112,13 @@ setUnauthorizedHandler(() => {
 ========================================= */
 
 // only: daftar nama data yang ingin dimuat ulang saja, misalnya ['consultations', 'chats'].
-export async function loadData(only) {
+export async function loadData(only, { force = false } = {}) {
   const query = only ? `?only=${only.join(',')}` : ''
+  const startedAt = revision
   const data = await api(`bootstrap${query}`)
+
+  // Pengguna mengubah data selagi permintaan berjalan: jawaban ini sudah usang.
+  if (only && !force && startedAt !== revision) return data
 
   if (!only) {
     Object.keys(cache).forEach((name) => delete cache[name])
@@ -130,6 +136,12 @@ export async function loadData(only) {
   return data
 }
 
+// Ambil versi terbaru saat halaman dibuka, tanpa menampilkan error bila gagal.
+export function refreshLists(names) {
+  if (!getCurrentUser() || isBusy()) return
+  loadData(names).catch(() => {})
+}
+
 /* =========================================
    MENYIMPAN DATA
 ========================================= */
@@ -140,7 +152,7 @@ function replaceInCache(name, id, item) {
   const list = getList(name)
   cache[name] = list.some((entry) => sameId(entry.id, id))
     ? list.map((entry) => (sameId(entry.id, id) ? item : entry))
-    : list
+    : [item, ...list]
 }
 
 // Hanya kirim kolom yang berubah.
@@ -159,6 +171,8 @@ function enqueue(name, operations) {
   if (operations.length === 0) return Promise.resolve(true)
 
   pending += 1
+  revision += 1
+  notify()
   const run = async () => {
     try {
       for (const operation of operations) {
@@ -167,10 +181,11 @@ function enqueue(name, operations) {
       return true
     } catch (error) {
       reportError(error.message)
-      await loadData([name]).catch(() => {})
+      await loadData([name], { force: true }).catch(() => {})
       return false
     } finally {
       pending -= 1
+      revision += 1
       notify()
     }
   }
@@ -247,9 +262,30 @@ export function removeItem(name, id) {
   return enqueue(name, [deleteOperation(name, id)])
 }
 
+// Untuk alamat khusus di bawah satu data, misalnya komentar pada postingan.
+// Server membalas data terbaru, lalu tampilan diperbarui.
+export function callItem(name, id, path, method, body) {
+  return enqueue(name, [
+    async () => {
+      const saved = await api(`${name}/${encodeURIComponent(id)}/${path}`, { method, body })
+      replaceInCache(name, id, saved)
+    },
+  ])
+}
+
 /* =========================================
-   PROFIL DAN BOOKMARK
+   PROFIL, AKUN, DAN BOOKMARK
 ========================================= */
+
+export function changePassword(currentPassword, password) {
+  return api('auth/password', { method: 'PUT', body: { currentPassword, password } })
+}
+
+export async function deleteAccount(password) {
+  await api('auth/me', { method: 'DELETE', body: { password } })
+  clearSession()
+  await loadData().catch(() => {})
+}
 
 export async function updateProfile(changes) {
   const { user } = await api('auth/me', { method: 'PUT', body: changes })

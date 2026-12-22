@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import '../styles/Premium.css'
-import { getChatMessages, sendChatMessage } from '../utils/subscriptionData'
+import { sendChatMessage } from '../utils/subscriptionData'
+import { removeItem, updateItem } from '../api/store'
+import { useList } from '../api/useList'
 
 const formatTime = (iso) =>
   new Date(iso).toLocaleString('id-ID', {
@@ -14,36 +16,56 @@ const formatTime = (iso) =>
 // Ruang chat sederhana antara User dan Mitra untuk satu sesi konsultasi.
 // Pesan disimpan di database dan diperbarui otomatis setiap beberapa detik.
 function ConsultationChat({ consultation, role, senderName, partnerName, onClose }) {
-  const [messages, setMessages] = useState(() => getChatMessages(consultation.id))
+  const allMessages = useList('chats')
+  // Pesan lama di atas, pesan terbaru di bawah.
+  const messages = allMessages
+    .filter((message) => String(message.consultationId) === String(consultation.id))
+    .sort((a, b) => a.at.localeCompare(b.at))
+  const lastMessageId = messages.at(-1)?.id
+  const [editingId, setEditingId] = useState(null)
   const [text, setText] = useState('')
   const bodyRef = useRef(null)
 
   const canChat = consultation.status === 'Dikonfirmasi'
 
   useEffect(() => {
-    const sync = () => setMessages(getChatMessages(consultation.id))
-    window.addEventListener('storage', sync)
-    return () => window.removeEventListener('storage', sync)
-  }, [consultation.id])
-
-  useEffect(() => {
     if (bodyRef.current) {
       bodyRef.current.scrollTop = bodyRef.current.scrollHeight
     }
-  }, [messages])
+  }, [lastMessageId])
 
   const handleSend = (event) => {
     event.preventDefault()
     const message = text.trim()
     if (!message || !canChat) return
 
-    const entry = sendChatMessage(consultation.id, {
-      from: role,
-      name: senderName,
-      text: message.slice(0, 1000),
-    })
-    setMessages((current) => [...current, entry])
+    if (editingId) {
+      updateItem('chats', editingId, { text: message.slice(0, 1000), edited: true })
+      setEditingId(null)
+    } else {
+      sendChatMessage(consultation.id, {
+        from: role,
+        name: senderName,
+        text: message.slice(0, 1000),
+      })
+    }
     setText('')
+  }
+
+  const startEdit = (message) => {
+    setEditingId(message.id)
+    setText(message.text)
+  }
+
+  const cancelEdit = () => {
+    setEditingId(null)
+    setText('')
+  }
+
+  const handleDelete = (message) => {
+    if (!window.confirm('Hapus pesan ini untuk semua peserta?')) return
+    if (editingId === message.id) cancelEdit()
+    removeItem('chats', message.id)
   }
 
   // Dirender ke body agar overlay tidak ikut animasi/transform konten halaman.
@@ -83,10 +105,24 @@ function ConsultationChat({ consultation, role, senderName, partnerName, onClose
               {message.text}
               <small>
                 {message.from === role ? 'Kamu' : message.name} · {formatTime(message.at)}
+                {message.edited ? ' · diubah' : ''}
               </small>
+              {message.from === role && canChat && (
+                <div className="chat-tools">
+                  <button type="button" className="pm-link-btn" onClick={() => startEdit(message)}>Ubah</button>
+                  <button type="button" className="pm-link-btn" onClick={() => handleDelete(message)}>Hapus</button>
+                </div>
+              )}
             </div>
           ))}
         </div>
+
+        {editingId && (
+          <div className="chat-editing">
+            Mengubah pesan
+            <button type="button" className="pm-link-btn" onClick={cancelEdit}>Batal</button>
+          </div>
+        )}
 
         <form className="chat-form" onSubmit={handleSend}>
           <input
@@ -99,7 +135,7 @@ function ConsultationChat({ consultation, role, senderName, partnerName, onClose
             aria-label="Tulis pesan"
           />
           <button type="submit" className="pm-btn pm-btn-primary" disabled={!canChat || !text.trim()}>
-            Kirim
+            {editingId ? 'Simpan' : 'Kirim'}
           </button>
         </form>
       </div>

@@ -124,6 +124,31 @@ Catatan:
 
 ---
 
+## Fitur kelola data (CRUD)
+
+| Peran | Data | Tambah | Lihat | Ubah | Hapus |
+| --- | --- | --- | --- | --- | --- |
+| User | Mood Tracker | ✓ | ✓ | ✓ | ✓ |
+| User | Self Assessment | ✓ | ✓ | jawaban & catatan | ✓ |
+| User | Konsultasi | ✓ | ✓ | selama menunggu konfirmasi | batalkan, lalu hapus dari riwayat |
+| User & Mitra | Pesan chat | ✓ | ✓ | pesan sendiri | pesan sendiri |
+| User | Postingan, komentar, balasan | ✓ | ✓ | milik sendiri | milik sendiri |
+| User | Laporan komunitas | ✓ | ✓ | sebelum ditinjau | sebelum ditinjau |
+| User | Langganan | ✓ | ✓ | perpanjangan otomatis | riwayat yang sudah berakhir |
+| User | Artikel tersimpan | ✓ | ✓ | - | ✓ |
+| User & Mitra | Akun sendiri | daftar | ✓ | profil & password | ✓ |
+| Mitra | Konsultasi masuk | dari User | ✓ | terima, tolak, selesai, batalkan | - |
+| Mitra | Catatan sesi | ✓ | ✓ | ✓ | ✓ |
+| Mitra | Jadwal | ✓ | ✓ | ✓ | ✓ |
+| Admin | Pengguna, konselor, artikel | ✓ | ✓ | ✓ | ✓ |
+| Admin | Konsultasi | ✓ | ✓ | ✓ | ✓ |
+| Admin | Paket, layanan khusus, langganan | ✓ | ✓ | ✓ | ✓ |
+| Admin | Komunitas | postingan sendiri | ✓ | postingan sendiri, status laporan | semua konten |
+
+"Hapus dari riwayat" milik User hanya menyembunyikan data dari akunnya. Catatan Mitra dan Admin tetap utuh.
+
+---
+
 ## Masalah yang sering terjadi
 
 | Gejala | Penyebab dan solusi |
@@ -134,6 +159,7 @@ Catatan:
 | MySQL tidak mau menyala (port 3306 dipakai) | Matikan MySQL lain yang terpasang, atau ganti port MySQL di XAMPP lalu sesuaikan `db_port` di `config.php`. |
 | Login gagal dengan pesan **"Alamat API tidak ditemukan"** atau error 404 | `.htaccess` tidak terbaca. Pastikan file `.htaccess` ikut tersalin (file ini tersembunyi di beberapa pengaturan Windows). Sebagai jalan pintas, ubah `.env` menjadi `VITE_API_URL=http://localhost/calmmind-api/index.php`. |
 | Browser menampilkan error **CORS** | Frontend dibuka dari alamat selain `localhost:5173`. Tambahkan alamat itu ke `allowed_origins` di `config.php`. |
+| Pesan **"Unknown column ..."** setelah memperbarui kode | Struktur database berubah. Salin ulang folder `backend` ke `htdocs`, lalu impor ulang `calmmind.sql` (langkah 4). |
 | Password MySQL root tidak kosong | Isi `db_pass` di `config.php` dengan password MySQL-mu. |
 | Perubahan `.env` tidak berpengaruh | Hentikan `npm run dev` (Ctrl + C) lalu jalankan lagi. |
 
@@ -149,10 +175,12 @@ backend/                  ← disalin ke C:\xampp\htdocs\calmmind-api
   lib/core.php            koneksi PDO, JSON, CORS, token login
   lib/auth.php            daftar, masuk, keluar, profil, lupa password
   lib/resources.php       tabel & aturan akses setiap data (CRUD)
+  lib/community.php       suka, komentar, dan balasan di Community
   database/calmmind.sql   skema tabel + data awal
 src/
   api/client.js           fetch ke API (memakai VITE_API_URL)
   api/store.js            data di memori yang tersambung ke API
+  api/useList.js          hook useList('nama') agar halaman ikut berubah saat data berubah
   components/DataGate.jsx memuat data sebelum halaman tampil
   pages/, User/, Mitra/, admin/   halaman User, Mitra, dan Admin
   utils/                  logika konsultasi, jadwal, langganan
@@ -161,7 +189,8 @@ src/
 ### Cara frontend memakai API
 
 Saat aplikasi dibuka atau setelah login, `src/api/store.js` mengambil semua data yang boleh
-dilihat pengguna lewat `GET /bootstrap`. Halaman membaca data dengan `getList('nama')`.
+dilihat pengguna lewat `GET /bootstrap`. Halaman membaca data dengan `useList('nama')` atau
+`getList('nama')`, lalu mengubahnya dengan `addItem`, `updateItem`, dan `removeItem`.
 Saat halaman menyimpan, perubahan langsung tampil lalu dikirim ke API
 (`POST` data baru, `PUT` data berubah, `DELETE` data dihapus). Jika server menolak,
 pesan error muncul di pojok kanan bawah dan data dimuat ulang dari server.
@@ -179,12 +208,16 @@ header `Authorization: Bearer <token>` dari hasil login.
 | POST | `/auth/register` | Daftar akun User atau Mitra (`name`, `email`, `password`, `role`) |
 | POST | `/auth/login` | Masuk, menghasilkan `token` |
 | POST | `/auth/logout` | Keluar (token dihapus) |
-| GET / PUT | `/auth/me` | Lihat / ubah profil akun yang login |
+| GET / PUT / DELETE | `/auth/me` | Lihat / ubah / hapus akun yang login (hapus butuh `password`) |
+| PUT | `/auth/password` | Ganti password (`currentPassword`, `password`) |
 | POST | `/auth/forgot-password` | Buat kode verifikasi 6 angka |
 | POST | `/auth/verify-code` | Cek kode, menghasilkan `resetToken` |
 | POST | `/auth/reset-password` | Simpan password baru |
 | GET | `/bootstrap` | Semua data yang boleh dilihat pengguna (`?only=consultations,chats` untuk sebagian) |
 | GET / PUT | `/bookmarks` | Artikel yang disimpan pengguna |
+| PUT | `/communityPosts/{id}/like` | Suka / batal suka (`liked`) |
+| POST | `/communityPosts/{id}/comments` | Tambah komentar, atau balasan bila ada `parentId` |
+| PUT, DELETE | `/communityPosts/{id}/comments/{idKomentar}` | Ubah / hapus komentar atau balasan |
 | GET, POST | `/{data}` | Daftar / tambah data |
 | GET, PUT, DELETE | `/{data}/{id}` | Lihat / ubah / hapus satu data |
 
@@ -193,7 +226,7 @@ header `Authorization: Bearer <token>` dari hasil login.
 `subscriptions`, `moodEntries`, `selfAssessments`, `communityPosts`, `communityReports`.
 
 Aturan akses dijaga di server, misalnya User hanya melihat konsultasinya sendiri, Mitra
-hanya melihat konsultasi untuknya dan hanya bisa mengubah statusnya, harga langganan
+hanya melihat konsultasi untuknya dan hanya bisa mengubah status serta catatan sesinya, harga langganan
 selalu diambil dari tabel `plans`, dan satu jam konsultasi tidak bisa dipesan dua kali.
 
 ---

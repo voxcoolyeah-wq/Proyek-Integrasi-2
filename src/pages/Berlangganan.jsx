@@ -9,10 +9,11 @@ import {
   getActivePlans,
   getActiveSubscription,
   getSubscriptionStatus,
-  getSubscriptions,
   subscribe,
   updateSubscription,
 } from '../utils/subscriptionData'
+import { removeItem } from '../api/store'
+import { useList, useRefresh } from '../api/useList'
 
 const formatDate = (value) =>
   new Date(`${value}T00:00:00`).toLocaleDateString('id-ID', {
@@ -28,19 +29,19 @@ function Berlangganan() {
   const userName = localStorage.getItem('calmmindUserName') || 'Pengguna CalmMind'
 
   const [plans] = useState(getActivePlans)
-  const [active, setActive] = useState(() => getActiveSubscription(userEmail))
-  const [history, setHistory] = useState(() =>
-    getSubscriptions().filter((item) => item.userEmail === userEmail)
-  )
+  const history = useList('subscriptions')
+  const active = getActiveSubscription(userEmail)
+  useRefresh('subscriptions')
   const [checkoutPlan, setCheckoutPlan] = useState(null)
   const [paymentMethod, setPaymentMethod] = useState('')
   const [agreed, setAgreed] = useState(false)
   const [error, setError] = useState('')
   const [paidSubscription, setPaidSubscription] = useState(null)
 
-  const refresh = () => {
-    setActive(getActiveSubscription(userEmail))
-    setHistory(getSubscriptions().filter((item) => item.userEmail === userEmail))
+  const deleteHistory = (item) => {
+    if (window.confirm(`Hapus transaksi ${item.planName} dari riwayatmu?`)) {
+      removeItem('subscriptions', item.id)
+    }
   }
 
   const openCheckout = (plan) => {
@@ -76,7 +77,6 @@ function Berlangganan() {
     })
 
     setPaidSubscription(subscription)
-    refresh()
   }
 
   const toggleAutoRenew = () => {
@@ -90,7 +90,6 @@ function Berlangganan() {
     }
 
     updateSubscription(active.id, { autoRenew: !active.autoRenew })
-    refresh()
   }
 
   const quotaLeft = active
@@ -247,6 +246,7 @@ function Berlangganan() {
                     <th>Pembayaran</th>
                     <th>Total</th>
                     <th>Status</th>
+                    <th>Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -266,6 +266,15 @@ function Berlangganan() {
                         <span className={`pm-badge ${statusClass(getSubscriptionStatus(item))}`}>
                           {getSubscriptionStatus(item)}
                         </span>
+                      </td>
+                      <td>
+                        {['Dibatalkan', 'Berakhir'].includes(getSubscriptionStatus(item)) ? (
+                          <button type="button" className="pm-btn pm-btn-danger pm-btn-sm" onClick={() => deleteHistory(item)}>
+                            Hapus
+                          </button>
+                        ) : (
+                          '-'
+                        )}
                       </td>
                     </tr>
                   ))}

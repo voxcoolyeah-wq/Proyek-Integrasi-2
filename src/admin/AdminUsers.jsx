@@ -1,11 +1,10 @@
 
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import './AdminDashboard.css'
+import { useMemo, useState } from 'react'
+import AdminLayout from './AdminLayout'
 import './AdminUsers.css'
-import { validateEmail, validateName, validatePhone } from '../utils/validation'
-import CalmMindLogo from '../components/CalmMindLogo'
-import { getList, logout, saveList } from '../api/store'
+import { validateEmail, validateName, validatePassword, validatePhone } from '../utils/validation'
+import { addItem, removeItem, updateItem } from '../api/store'
+import { useList, useRefresh } from '../api/useList'
 
 
 const emptyForm = {
@@ -13,12 +12,12 @@ const emptyForm = {
   email: '',
   phone: '',
   status: 'Aktif',
+  password: '',
 }
 
 function AdminUsers() {
-  const navigate = useNavigate()
-
-  const [users, setUsers] = useState(() => getList('users'))
+  const users = useList('users')
+  useRefresh('users')
 
 
   const [search, setSearch] = useState('')
@@ -27,17 +26,6 @@ function AdminUsers() {
   const [editingId, setEditingId] = useState(null)
   const [form, setForm] = useState(emptyForm)
   const [formError, setFormError] = useState('')
-
-  useEffect(() => {
-    if (localStorage.getItem('calmmindAdminLoggedIn') !== 'true') {
-      navigate('/login', { replace: true })
-    }
-  }, [navigate])
-
-  // Setiap perubahan dikirim ke database.
-  useEffect(() => {
-    saveList('users', users)
-  }, [users])
 
   const filteredUsers = useMemo(() => {
     const keyword = search.trim().toLowerCase()
@@ -69,6 +57,7 @@ function AdminUsers() {
       email: user.email,
       phone: user.phone,
       status: user.status,
+      password: '',
     })
     setFormError('')
     setShowForm(true)
@@ -86,7 +75,8 @@ function AdminUsers() {
     setFormError('')
 
     const fieldError =
-      validateName(form.name) || validateEmail(form.email) || validatePhone(form.phone)
+      validateName(form.name) || validateEmail(form.email) || validatePhone(form.phone) ||
+      (form.password && validatePassword(form.password))
 
     if (fieldError) {
       setFormError(fieldError)
@@ -111,21 +101,13 @@ function AdminUsers() {
       email: normalizedEmail,
       phone: form.phone.trim(),
       status: form.status,
+      ...(form.password ? { password: form.password } : {}),
     }
 
     if (editingId !== null) {
-      setUsers((currentUsers) =>
-        currentUsers.map((user) =>
-          user.id === editingId ? { ...user, ...userData } : user
-        )
-      )
+      updateItem('users', editingId, userData)
     } else {
-      const newUser = {
-        id: Date.now(),
-        ...userData,
-      }
-
-      setUsers((currentUsers) => [...currentUsers, newUser])
+      addItem('users', { id: `CM-${Date.now()}`, ...userData })
     }
 
     closeForm()
@@ -133,88 +115,20 @@ function AdminUsers() {
 
   function handleDelete(user) {
     const confirmed = window.confirm(
-      `Apakah kamu yakin ingin menghapus data ${user.name}?`
+      `Apakah kamu yakin ingin menghapus akun ${user.name}? Data pribadinya ikut terhapus.`
     )
 
     if (!confirmed) return
 
-    setUsers((currentUsers) =>
-      currentUsers.filter((item) => item.id !== user.id)
-    )
-  }
-
-  function handleLogout() {
-    logout()
-    navigate('/login', { replace: true })
+    removeItem('users', user.id)
   }
 
   return (
-    <div className="admin-shell">
-      <aside className="admin-sidebar">
-        <Link to="/admin/dashboard" className="admin-brand" aria-label="CalmMind Admin Panel">
-          <CalmMindLogo size={40} subtitle="Admin Panel" />
-        </Link>
-
-        <div className="admin-menu-label">MENU UTAMA</div>
-
-        <nav className="admin-nav">
-          <Link to="/admin/dashboard" className="admin-nav-link">
-            <span>▦</span> Dashboard
-          </Link>
-
-          <Link to="/admin/users" className="admin-nav-link active">
-            <span>♙</span> Manajemen Pengguna
-          </Link>
-
-          <Link to="/admin/partners" className="admin-nav-link">
-            <span>✚</span> Manajemen Konselor
-          </Link>
-
-          <Link to="/admin/content" className="admin-nav-link">
-            <span>▤</span> Manajemen Konten
-          </Link>
-
-          <Link to="/admin/langganan" className="admin-nav-link">
-
-            <span>✦</span> Langganan & Layanan
-
-          </Link>
-        </nav>
-
-        <div className="admin-sidebar-bottom">
-          <div className="admin-profile">
-            <div className="admin-avatar">A</div>
-            <div>
-              <strong>Administrator</strong>
-              <small>Admin CalmMind</small>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="admin-logout"
-            onClick={handleLogout}
-          >
-            <span>↪</span> Keluar
-          </button>
-        </div>
-      </aside>
-
-      <main className="admin-main">
-        <header className="admin-topbar">
-          <div>
-            <div className="admin-breadcrumb">
-              CalmMind / Manajemen Pengguna
-            </div>
-            <h1>Manajemen Pengguna</h1>
-            <p>Kelola informasi dan status akun pengguna CalmMind.</p>
-          </div>
-
-          <div className="admin-topbar-badge">
-            <span className="admin-online-dot" />
-            Administrator
-          </div>
-        </header>
+    <>
+      <AdminLayout
+        title="Manajemen Pengguna"
+        subtitle="Kelola informasi dan status akun pengguna CalmMind."
+      >
 
         <section className="users-summary-grid">
           <article className="users-summary-card">
@@ -241,7 +155,7 @@ function AdminUsers() {
           <div className="users-toolbar">
             <div>
               <h2>Daftar Pengguna</h2>
-              <p>Data contoh untuk pengembangan frontend.</p>
+              <p>Tambah, ubah, nonaktifkan, atau hapus akun pengguna.</p>
             </div>
 
             <button
@@ -347,12 +261,7 @@ function AdminUsers() {
             Menampilkan {filteredUsers.length} dari {users.length} pengguna
           </div>
         </section>
-
-        <footer className="admin-footer">
-          © {new Date().getFullYear()} CalmMind Admin Panel
-          <span>Data disimpan secara lokal di browser.</span>
-        </footer>
-      </main>
+      </AdminLayout>
 
       {showForm && (
         <div
@@ -432,6 +341,20 @@ function AdminUsers() {
                 <option value="Nonaktif">Nonaktif</option>
               </select>
 
+              <label htmlFor="user-password">
+                {editingId !== null ? 'Password baru (opsional)' : 'Password awal (opsional)'}
+              </label>
+              <input
+                id="user-password"
+                type="password"
+                autoComplete="new-password"
+                value={form.password}
+                onChange={(event) =>
+                  setForm({ ...form, password: event.target.value })
+                }
+                placeholder={editingId !== null ? 'Kosongkan bila tidak diganti' : 'Kosong = User123!'}
+              />
+
               {formError && (
                 <p className="users-form-error" role="alert">
                   {formError}
@@ -454,7 +377,7 @@ function AdminUsers() {
           </section>
         </div>
       )}
-    </div>
+    </>
   )
 }
 

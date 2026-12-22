@@ -1,148 +1,72 @@
+import { Link } from 'react-router-dom'
+import AdminLayout from './AdminLayout'
+import { useList, useRefresh } from '../api/useList'
 
-import { useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import './AdminDashboard.css'
-import CalmMindLogo from '../components/CalmMindLogo'
-import { logout } from '../api/store'
-
-const stats = [
-  {
-    title: 'Total Pengguna',
-    value: '248',
-    detail: 'Data pengguna demo',
-    icon: 'users',
-    color: 'purple',
-  },
-  {
-    title: 'Konselor Aktif',
-    value: '12',
-    detail: 'Data konselor demo',
-    icon: 'stethoscope',
-    color: 'green',
-  },
-  {
-    title: 'Total Konsultasi',
-    value: '86',
-    detail: 'Data konsultasi demo',
-    icon: 'messages',
-    color: 'blue',
-  },
-  {
-    title: 'Artikel Edukasi',
-    value: '24',
-    detail: 'Data artikel demo',
-    icon: 'book',
-    color: 'pink',
-  },
-]
-
-const activities = [
-  {
-    title: 'Pengguna baru terdaftar',
-    description: 'Pendaftaran akun pengguna',
-    time: 'Hari ini',
-    status: 'Pengguna',
-  },
-  {
-    title: 'Data konselor diperbarui',
-    description: 'Informasi profil konselor',
-    time: 'Hari ini',
-    status: 'Konselor',
-  },
-  {
-    title: 'Artikel edukasi ditambahkan',
-    description: 'Konten kesehatan mental',
-    time: 'Kemarin',
-    status: 'Konten',
-  },
-  {
-    title: 'Konsultasi baru tercatat',
-    description: 'Ringkasan aktivitas konsultasi',
-    time: 'Kemarin',
-    status: 'Konsultasi',
-  },
-]
+const formatDay = (value) =>
+  new Date(value).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
 
 function AdminDashboard() {
-  const navigate = useNavigate()
+  const users = useList('users')
+  const partners = useList('partners')
+  const consultations = useList('consultations')
+  const articles = useList('articles')
+  const subscriptions = useList('subscriptions')
+  const reports = useList('communityReports')
+  useRefresh('users,partners,consultations,articles,subscriptions,communityReports')
 
-  useEffect(() => {
-    if (localStorage.getItem('calmmindAdminLoggedIn') !== 'true') {
-      navigate('/login', { replace: true })
-    }
-  }, [navigate])
+  const activePartners = partners.filter((item) => item.status === 'Aktif').length
+  const waiting = consultations.filter((item) => item.status === 'Menunggu Konfirmasi').length
+  const published = articles.filter((item) => item.status === 'Terbit').length
 
-  function handleLogout() {
-    logout()
-    navigate('/login', { replace: true })
-  }
+  const stats = [
+    {
+      title: 'Total Pengguna',
+      value: users.length,
+      detail: `${users.filter((item) => item.status === 'Aktif').length} akun aktif`,
+      icon: 'users',
+      color: 'purple',
+    },
+    {
+      title: 'Konselor Aktif',
+      value: activePartners,
+      detail: `Dari ${partners.length} konselor`,
+      icon: 'stethoscope',
+      color: 'green',
+    },
+    {
+      title: 'Total Konsultasi',
+      value: consultations.length,
+      detail: `${waiting} menunggu konfirmasi`,
+      icon: 'messages',
+      color: 'blue',
+    },
+    {
+      title: 'Artikel Edukasi',
+      value: articles.length,
+      detail: `${published} sudah terbit`,
+      icon: 'book',
+      color: 'pink',
+    },
+  ]
+
+  // Aktivitas terbaru digabung dari data yang punya waktu pembuatan.
+  const activities = [
+    ...users.map((item) => ({ id: `u-${item.id}`, at: item.createdAt, title: 'Pengguna baru terdaftar', description: item.name, status: 'Pengguna' })),
+    ...consultations.map((item) => ({ id: `k-${item.id}`, at: item.createdAt, title: 'Pengajuan konsultasi', description: `${item.userName} dengan ${item.counselorName}`, status: 'Konsultasi' })),
+    ...subscriptions.map((item) => ({ id: `s-${item.id}`, at: item.createdAt, title: 'Langganan baru', description: `${item.userName}, ${item.planName}`, status: 'Langganan' })),
+    ...reports.map((item) => ({ id: `r-${item.id}`, at: item.createdAt, title: 'Laporan komunitas', description: item.reason, status: 'Komunitas' })),
+  ]
+    .filter((item) => item.at)
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 4)
+    .map((item) => ({ ...item, time: formatDay(item.at) }))
 
   return (
-    <div className="admin-shell">
-      <aside className="admin-sidebar">
-        <Link to="/admin/dashboard" className="admin-brand" aria-label="CalmMind Admin Panel">
-          <CalmMindLogo size={40} subtitle="Admin Panel" />
-        </Link>
-
-        <div className="admin-menu-label">MENU UTAMA</div>
-
-        <nav className="admin-nav">
-          <Link to="/admin/dashboard" className="admin-nav-link active">
-            <span>▦</span> Dashboard
-          </Link>
-
-          <Link to="/admin/users" className="admin-nav-link">
-            <span>♙</span> Manajemen Pengguna
-          </Link>
-
-          <Link to="/admin/partners" className="admin-nav-link">
-            <span>✚</span> Manajemen Konselor
-          </Link>
-
-          <Link to="/admin/content" className="admin-nav-link">
-            <span>▤</span> Manajemen Konten
-          </Link>
-
-          <Link to="/admin/langganan" className="admin-nav-link">
-
-            <span>✦</span> Langganan & Layanan
-
-          </Link>
-        </nav>
-
-        <div className="admin-sidebar-bottom">
-          <div className="admin-profile">
-            <div className="admin-avatar">A</div>
-            <div>
-              <strong>Administrator</strong>
-              <small>Admin CalmMind</small>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="admin-logout"
-            onClick={handleLogout}
-          >
-            <span>↪</span> Keluar
-          </button>
-        </div>
-      </aside>
-
-      <main className="admin-main">
-        <header className="admin-topbar">
-          <div>
-            <div className="admin-breadcrumb">CalmMind / Dashboard</div>
-            <h1>Dashboard Admin</h1>
-            <p>Selamat datang kembali, Administrator!</p>
-          </div>
-
-          <div className="admin-topbar-badge">
-            <span className="admin-online-dot" />
-            Administrator
-          </div>
-        </header>
-
+    <AdminLayout
+      title="Dashboard Admin"
+      breadcrumb="Dashboard"
+      subtitle="Selamat datang kembali, Administrator!"
+    >
         <section className="admin-welcome">
           <div>
             <span className="admin-welcome-eyebrow">CALMMIND MANAGEMENT</span>
@@ -178,12 +102,12 @@ function AdminDashboard() {
                 <h2>Aktivitas Terbaru</h2>
                 <p>Ringkasan aktivitas platform</p>
               </div>
-              <span className="admin-demo-label">Data demo</span>
+              
             </div>
 
             <div className="admin-activity-list">
               {activities.map((activity, index) => (
-                <div className="admin-activity-item" key={activity.title}>
+                <div className="admin-activity-item" key={activity.id}>
                   <div className={`admin-activity-marker marker-${index + 1}`}>
                     {index + 1}
                   </div>
@@ -235,6 +159,24 @@ function AdminDashboard() {
               <span className="quick-arrow">→</span>
             </Link>
 
+            <Link to="/admin/konsultasi" className="admin-quick-link">
+              <span className="quick-icon quick-green">☏</span>
+              <span>
+                <strong>Data Konsultasi</strong>
+                <small>Kelola jadwal dan status sesi</small>
+              </span>
+              <span className="quick-arrow">→</span>
+            </Link>
+
+            <Link to="/admin/community" className="admin-quick-link">
+              <span className="quick-icon quick-pink">♧</span>
+              <span>
+                <strong>Moderasi Komunitas</strong>
+                <small>Tinjau laporan dan postingan</small>
+              </span>
+              <span className="quick-arrow">→</span>
+            </Link>
+
             <Link to="/admin/content" className="admin-quick-link">
               <span className="quick-icon quick-pink">▤</span>
               <span>
@@ -245,13 +187,7 @@ function AdminDashboard() {
             </Link>
           </article>
         </section>
-
-        <footer className="admin-footer">
-          © {new Date().getFullYear()} CalmMind Admin Panel
-          <span>Calmmind</span>
-        </footer>
-      </main>
-    </div>
+    </AdminLayout>
   )
 }
 

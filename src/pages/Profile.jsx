@@ -3,6 +3,7 @@ import { useState } from 'react'
 import UserLayout from '../User/UserLayout'
 import './Profile.css'
 import { validateEmail, validateName, validatePhone } from '../utils/validation'
+import AccountSettings from '../components/AccountSettings'
 import { getCurrentUser, updateProfile } from '../api/store'
 
 function getInitials(name) {
@@ -364,9 +365,8 @@ function Profile() {
               <strong>Informasi Akun</strong>
 
               <p>
-                Perubahan profil disimpan di browser yang
-                sedang kamu gunakan. Versi ini belum
-                tersinkron dengan database server.
+                Perubahan profil disimpan di database CalmMind dan
+                berlaku di semua perangkat setelah kamu masuk.
               </p>
             </div>
           </section>
@@ -393,6 +393,8 @@ function Profile() {
           </div>
 
         </form>
+
+        <AccountSettings />
       </div>
     </UserLayout>
   )

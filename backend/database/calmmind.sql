@@ -119,6 +119,8 @@ CREATE TABLE consultations (
   payment_method   VARCHAR(60)  NULL,
   payment_status   VARCHAR(30)  NULL,
   status           VARCHAR(30)  NOT NULL DEFAULT 'Menunggu Konfirmasi',
+  counselor_note   TEXT         NULL,
+  hidden_by_user   TINYINT(1)   NOT NULL DEFAULT 0,
   created_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX (user_email),
   INDEX (counselor_email),
@@ -131,6 +133,7 @@ CREATE TABLE chat_messages (
   sender_role     VARCHAR(10)  NOT NULL,
   sender_name     VARCHAR(120) NOT NULL,
   text            TEXT         NOT NULL,
+  edited          TINYINT(1)   NOT NULL DEFAULT 0,
   created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (consultation_id) REFERENCES consultations(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
@@ -183,6 +186,7 @@ CREATE TABLE subscriptions (
   auto_renew     TINYINT(1)   NOT NULL DEFAULT 1,
   status         VARCHAR(30)  NOT NULL DEFAULT 'Aktif',
   replaced_at    DATE         NULL,
+  hidden_by_user TINYINT(1)   NOT NULL DEFAULT 0,
   created_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX (user_email),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE
@@ -226,6 +230,8 @@ CREATE TABLE self_assessments (
   user_id    VARCHAR(64) NOT NULL,
   score      INT         NOT NULL,
   category   VARCHAR(80) NOT NULL,
+  answers    JSON        NULL,
+  note       TEXT        NULL,
   created_at DATETIME    NOT NULL,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
@@ -358,10 +364,10 @@ INSERT INTO mood_entries (id, user_id, mood, note, created_at) VALUES
 INSERT INTO community_posts (id, user_id, author, initials, category, time, content, base_likes, comments, created_at) VALUES
 ('POST001', 'CM-2', 'Alya Putri', 'AP', 'Pengembangan Diri', 'Cerita komunitas',
  'Akhir-akhir ini aku sedang belajar untuk tidak terlalu keras pada diri sendiri. Ternyata memberikan waktu untuk beristirahat juga merupakan bentuk menghargai diri sendiri. Semangat untuk kita semua! 💜',
- 12, '[{"id":"C001","author":"Nadia","content":"Setuju sekali! Jangan lupa apresiasi diri sendiri.","replies":[]}]', '2026-12-01 08:00:00'),
+ 12, '[{"id":"C001","userId":"MT-1","author":"Nadia","content":"Setuju sekali! Jangan lupa apresiasi diri sendiri.","replies":[]}]', '2026-12-01 08:00:00'),
 ('POST002', 'CM-3', 'Rizky Pratama', 'RP', 'Kesehatan Mental', 'Cerita komunitas',
  'Minggu ini cukup melelahkan karena banyak tugas. Aku mencoba membuat daftar prioritas agar semuanya terasa lebih teratur. Ternyata membagi pekerjaan menjadi bagian kecil cukup membantu.',
  8, '[]', '2026-12-02 08:00:00'),
 ('POST003', 'CM-4', 'Dinda Safitri', 'DS', 'Dukungan', 'Cerita komunitas',
  'Untuk siapa pun yang sedang berjuang hari ini, kamu tidak harus menyelesaikan semuanya sekaligus. Satu langkah kecil tetap merupakan kemajuan. 🌷',
- 20, '[{"id":"C002","author":"Maya","content":"Terima kasih sudah mengingatkan hal ini.","replies":[]},{"id":"C003","author":"Bima","content":"Semangat semuanya!","replies":[]}]', '2026-12-03 08:00:00');
+ 20, '[{"id":"C002","userId":"CM-5","author":"Maya","content":"Terima kasih sudah mengingatkan hal ini.","replies":[]},{"id":"C003","userId":"CM-6","author":"Bima","content":"Semangat semuanya!","replies":[]}]', '2026-12-03 08:00:00');

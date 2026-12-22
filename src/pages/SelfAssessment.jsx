@@ -2,7 +2,9 @@
 import { useState } from 'react'
 import UserLayout from '../User/UserLayout'
 import './SelfAssessment.css'
-import { getList, saveList } from '../api/store'
+import '../styles/Premium.css'
+import { addItem, removeItem, updateItem } from '../api/store'
+import { useList, useRefresh } from '../api/useList'
 
 const questions = [
   'Saya merasa kesulitan mengelola tekanan atau tuntutan aktivitas sehari-hari.',
@@ -63,7 +65,11 @@ function SelfAssessment() {
   const [currentQuestion, setCurrentQuestion] = useState(0)
   const [answers, setAnswers] = useState({})
   const [result, setResult] = useState(null)
-  const [history, setHistory] = useState(() => getList('selfAssessments'))
+  const [editingId, setEditingId] = useState(null)
+  const [note, setNote] = useState('')
+  const [noteMessage, setNoteMessage] = useState('')
+  const history = useList('selfAssessments')
+  useRefresh('selfAssessments')
 
   const answeredCount = Object.keys(answers).length
   const progress = (answeredCount / questions.length) * 100
@@ -99,29 +105,58 @@ function SelfAssessment() {
 
     const assessmentResult = getResult(totalScore)
 
-    const newRecord = {
-      id: Date.now(),
-      date: new Date().toISOString(),
+    // Jawaban disimpan sebagai daftar agar bisa dibuka dan diubah lagi.
+    const data = {
       score: totalScore,
       category: assessmentResult.category,
+      answers: questions.map((_, index) => answers[index]),
     }
+    const old = history.find((item) => item.id === editingId)
+    const record = old
+      ? { ...old, ...data }
+      : { id: Date.now(), date: new Date().toISOString(), note: '', ...data }
 
-    const updatedHistory = [newRecord, ...history].slice(0, 10)
+    if (old) updateItem('selfAssessments', old.id, data)
+    else addItem('selfAssessments', record)
 
-    saveList('selfAssessments', updatedHistory)
+    openResult(record)
+  }
 
-    setHistory(updatedHistory)
-    setResult({
-      ...assessmentResult,
-      score: totalScore,
-      date: newRecord.date,
-    })
+  const openResult = (record) => {
+    setStarted(false)
+    setEditingId(null)
+    setNote(record.note || '')
+    setNoteMessage('')
+    setResult({ ...getResult(record.score), ...record })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const editAnswers = (record) => {
+    setAnswers({ ...record.answers })
+    setEditingId(record.id)
+    setCurrentQuestion(0)
+    setResult(null)
+    setStarted(true)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const saveNote = async (event) => {
+    event.preventDefault()
+    const saved = await updateItem('selfAssessments', result.id, { note: note.trim() })
+    setNoteMessage(saved ? 'Catatan berhasil disimpan.' : 'Catatan belum tersimpan. Coba lagi.')
+  }
+
+  const deleteRecord = (id) => {
+    if (!window.confirm('Hapus hasil refleksi ini?')) return
+    removeItem('selfAssessments', id)
+    if (result?.id === id) restartAssessment()
   }
 
   const restartAssessment = () => {
     setStarted(false)
     setCurrentQuestion(0)
     setAnswers({})
+    setEditingId(null)
     setResult(null)
   }
 
@@ -178,7 +213,7 @@ function SelfAssessment() {
               <div>
                 <span>♡</span>
                 <strong>Privat</strong>
-                <small>Tersimpan di browser ini</small>
+                <small>Hanya kamu yang bisa melihat</small>
               </div>
             </div>
 
@@ -288,10 +323,16 @@ function SelfAssessment() {
                   onClick={handleSubmit}
                   disabled={answeredCount !== questions.length}
                 >
-                  Lihat Hasil Refleksi
+                  {editingId ? 'Simpan Perubahan' : 'Lihat Hasil Refleksi'}
                 </button>
               )}
             </div>
+
+            {editingId && (
+              <button type="button" className="pm-link-btn" onClick={restartAssessment}>
+                Batal mengubah jawaban
+              </button>
+            )}
 
             <p className="assessment-answered">
               {answeredCount} dari {questions.length} pertanyaan telah dijawab
@@ -324,12 +365,31 @@ function SelfAssessment() {
               <p>{result.suggestion}</p>
             </div>
 
+            <form className="ks-form" onSubmit={saveNote}>
+              <label htmlFor="assessment-note">Catatan pribadi (opsional)</label>
+              <textarea
+                id="assessment-note"
+                rows="3"
+                maxLength={500}
+                placeholder="Apa yang sedang terjadi saat kamu mengisi ini?"
+                value={note}
+                onChange={(event) => {
+                  setNote(event.target.value)
+                  setNoteMessage('')
+                }}
+              />
+              {noteMessage && <p className="pm-success-text" role="status">{noteMessage}</p>}
+              <div className="pm-row-actions">
+                <button type="submit" className="pm-btn pm-btn-ghost pm-btn-sm">Simpan Catatan</button>
+              </div>
+            </form>
+
             <div className="assessment-result-actions">
               <button
                 className="assessment-primary-button"
                 onClick={restartAssessment}
               >
-                Ulangi Assessment
+                Selesai
               </button>
             </div>
 
@@ -350,7 +410,7 @@ function SelfAssessment() {
               <div>
                 <span className="assessment-eyebrow">PERJALANANMU</span>
                 <h2>Riwayat Refleksi</h2>
-                <p>Hasil pengisian sebelumnya di perangkat ini.</p>
+                <p>Buka, ubah jawaban, atau hapus hasil sebelumnya.</p>
               </div>
             </div>
 
@@ -360,6 +420,14 @@ function SelfAssessment() {
                 <div>
                   <strong>{item.category}</strong>
                   <p>{formatDate(item.date)}</p>
+                  {item.note && <p>{item.note}</p>}
+                  <div className="pm-row-actions">
+                    <button type="button" className="pm-link-btn" onClick={() => openResult(item)}>Lihat</button>
+                    {Array.isArray(item.answers) && (
+                      <button type="button" className="pm-link-btn" onClick={() => editAnswers(item)}>Ubah jawaban</button>
+                    )}
+                    <button type="button" className="pm-link-btn danger" onClick={() => deleteRecord(item.id)}>Hapus</button>
+                  </div>
                 </div>
                 <span>{item.score}/24</span>
               </div>

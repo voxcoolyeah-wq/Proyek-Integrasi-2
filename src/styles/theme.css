@@ -136,7 +136,8 @@ textarea:focus {
 .user-page-content,
 .mitra-main,
 .admin-main {
-  animation: cm-fade-up 0.35s ease both;
+  /* backwards: setelah selesai tidak ada transform, jadi modal menutup seluruh layar */
+  animation: cm-fade-up 0.35s ease backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

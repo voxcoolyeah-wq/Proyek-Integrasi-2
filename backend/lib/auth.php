@@ -3,7 +3,7 @@
 
 function handle_auth(string $method, string $action): void
 {
-    $body = in_array($method, ['POST', 'PUT'], true) ? request_body() : [];
+    $body = in_array($method, ['POST', 'PUT', 'DELETE'], true) ? request_body() : [];
 
     // POST /auth/register  { name, email, password, role: user|mitra }
     if ($action === 'register' && $method === 'POST') {
@@ -64,6 +64,17 @@ function handle_auth(string $method, string $action): void
     // GET /auth/me  |  PUT /auth/me { name, email, phone, gender, birthDate, bio, photo }
     if ($action === 'me') {
         $me = require_user();
+        // DELETE /auth/me { password } -> hapus akun sendiri
+        if ($method === 'DELETE') {
+            if ($me['role'] === 'admin') {
+                throw new ApiError('Akun Admin tidak bisa dihapus dari halaman ini.', 403);
+            }
+            if (!password_verify((string) ($body['password'] ?? ''), $me['password_hash'])) {
+                throw new ApiError('Password tidak sesuai. Akun belum dihapus.');
+            }
+            delete_account($me);
+            send_json(['ok' => true]);
+        }
         if ($method === 'PUT') {
             $name = trim((string) ($body['name'] ?? $me['name']));
             $email = strtolower(trim((string) ($body['email'] ?? $me['email'])));
@@ -90,10 +101,28 @@ function handle_auth(string $method, string $action): void
             );
             query('UPDATE consultations SET user_name = ? WHERE user_id = ?', [$name, $me['id']]);
             query('UPDATE subscriptions SET user_name = ? WHERE user_id = ?', [$name, $me['id']]);
+            query('UPDATE community_posts SET author = ? WHERE user_id = ?', [$name, $me['id']]);
             rename_email_references($me['email'], $email);
             $me = query('SELECT * FROM users WHERE id = ?', [$me['id']])->fetch();
         }
         send_json(['user' => public_user($me)]);
+    }
+
+    // PUT /auth/password { currentPassword, password } -> ganti password sendiri
+    if ($action === 'password' && $method === 'PUT') {
+        $me = require_user();
+        $password = (string) ($body['password'] ?? '');
+        if (!password_verify((string) ($body['currentPassword'] ?? ''), $me['password_hash'])) {
+            throw new ApiError('Password saat ini tidak sesuai.');
+        }
+        validate_password($password);
+        if (password_verify($password, $me['password_hash'])) {
+            throw new ApiError('Password baru tidak boleh sama dengan password lama.');
+        }
+        query('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), $me['id']]);
+        // Perangkat lain dikeluarkan, sesi ini tetap masuk.
+        query('DELETE FROM auth_tokens WHERE user_id = ? AND token_hash <> ?', [$me['id'], hash('sha256', bearer_token())]);
+        send_json(['ok' => true]);
     }
 
     // POST /auth/forgot-password { email } -> membuat kode 6 angka (berlaku 10 menit)

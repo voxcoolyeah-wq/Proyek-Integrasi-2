@@ -25,6 +25,9 @@ import AdminUsers from './admin/AdminUsers'
 import AdminPartners from './admin/AdminPartners'
 import AdminContent from './admin/AdminContent'
 import AdminSubscriptions from './admin/AdminSubscriptions'
+import AdminConsultations from './admin/AdminConsultations'
+import AdminCommunity from './admin/AdminCommunity'
+import AdminAccount from './admin/AdminAccount'
 
 // Halaman mitra
 import MitraDashboard from './Mitra/MitraDashboard'
@@ -120,6 +123,21 @@ function App() {
         <Route
           path="/admin/langganan"
           element={<AdminSubscriptions />}
+        />
+
+        <Route
+          path="/admin/konsultasi"
+          element={<AdminConsultations />}
+        />
+
+        <Route
+          path="/admin/community"
+          element={<AdminCommunity />}
+        />
+
+        <Route
+          path="/admin/akun"
+          element={<AdminAccount />}
         />
 
         {/* HALAMAN TIDAK DITEMUKAN */}

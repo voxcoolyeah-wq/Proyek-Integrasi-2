@@ -147,6 +147,17 @@
   display: none;
 }
 
+/* Tinggi maksimum modal sudah termasuk padding, jadi tidak terpotong layar */
+.pm-modal,
+.mc-modal,
+.ms-modal,
+.users-modal,
+.partners-modal,
+.consultation-modal,
+.community-report-modal {
+  box-sizing: border-box;
+}
+
 /* -------------------------------------
    2. GRID KARTU YANG LEBIH RAPI
 ------------------------------------- */

@@ -1,11 +1,11 @@
 
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import './AdminDashboard.css'
+import { useMemo, useState } from 'react'
+import AdminLayout from './AdminLayout'
 import './AdminPartners.css'
 import { validateEmail, validateName, validatePhone } from '../utils/validation'
-import CalmMindLogo from '../components/CalmMindLogo'
-import { getList, logout, saveList } from '../api/store'
+import { addItem, removeItem, updateItem } from '../api/store'
+import { useList, useRefresh } from '../api/useList'
+import { DAY_NAMES } from '../utils/calmmindData'
 
 
 const emptyForm = {
@@ -14,12 +14,15 @@ const emptyForm = {
   specialization: '',
   phone: '',
   status: 'Aktif',
+  price: '50000',
+  experience: '',
+  description: '',
+  availableDays: [],
 }
 
 function AdminPartners() {
-  const navigate = useNavigate()
-
-  const [partners, setPartners] = useState(() => getList('partners'))
+  const partners = useList('partners')
+  useRefresh('partners')
 
 
   const [search, setSearch] = useState('')
@@ -28,17 +31,6 @@ function AdminPartners() {
   const [editingId, setEditingId] = useState(null)
   const [form, setForm] = useState(emptyForm)
   const [formError, setFormError] = useState('')
-
-  useEffect(() => {
-    if (localStorage.getItem('calmmindAdminLoggedIn') !== 'true') {
-      navigate('/login', { replace: true })
-    }
-  }, [navigate])
-
-  // Setiap perubahan dikirim ke database.
-  useEffect(() => {
-    saveList('partners', partners)
-  }, [partners])
 
   const filteredPartners = useMemo(() => {
     const keyword = search.trim().toLowerCase()
@@ -72,6 +64,10 @@ function AdminPartners() {
       specialization: partner.specialization,
       phone: partner.phone,
       status: partner.status,
+      price: String(partner.price ?? ''),
+      experience: partner.experience || '',
+      description: partner.description || '',
+      availableDays: partner.availableDays || [],
     })
     setFormError('')
     setShowForm(true)
@@ -96,6 +92,11 @@ function AdminPartners() {
       return
     }
 
+    if (!/^\d+$/.test(form.price) || Number(form.price) > 10000000) {
+      setFormError('Harga per sesi harus angka, maksimal 10.000.000.')
+      return
+    }
+
     const email = form.email.trim().toLowerCase()
 
     const duplicate = partners.some(
@@ -115,21 +116,16 @@ function AdminPartners() {
       specialization: form.specialization.trim(),
       phone: form.phone.trim(),
       status: form.status,
+      price: Number(form.price),
+      experience: form.experience.trim(),
+      description: form.description.trim(),
+      availableDays: DAY_NAMES.filter((day) => form.availableDays.includes(day)),
     }
 
     if (editingId !== null) {
-      setPartners((current) =>
-        current.map((partner) =>
-          partner.id === editingId
-            ? { ...partner, ...partnerData }
-            : partner
-        )
-      )
+      updateItem('partners', editingId, partnerData)
     } else {
-      setPartners((current) => [
-        ...current,
-        { id: Date.now(), ...partnerData },
-      ])
+      addItem('partners', { id: `KS-${Date.now()}`, ...partnerData })
     }
 
     closeForm()
@@ -137,19 +133,12 @@ function AdminPartners() {
 
   function handleDelete(partner) {
     const confirmed = window.confirm(
-      `Hapus data konselor ${partner.name}?`
+      `Hapus konselor ${partner.name}? Akun Mitra dan jadwalnya ikut terhapus, dan konsultasi yang masih berjalan dibatalkan.`
     )
 
     if (!confirmed) return
 
-    setPartners((current) =>
-      current.filter((item) => item.id !== partner.id)
-    )
-  }
-
-  function handleLogout() {
-    logout()
-    navigate('/login', { replace: true })
+    removeItem('partners', partner.id)
   }
 
   const activeCount = partners.filter(
@@ -157,64 +146,11 @@ function AdminPartners() {
   ).length
 
   return (
-    <div className="admin-shell">
-      <aside className="admin-sidebar">
-        <Link to="/admin/dashboard" className="admin-brand" aria-label="CalmMind Admin Panel">
-          <CalmMindLogo size={40} subtitle="Admin Panel" />
-        </Link>
-
-        <div className="admin-menu-label">MENU UTAMA</div>
-
-        <nav className="admin-nav">
-          <Link to="/admin/dashboard" className="admin-nav-link">
-            <span>▦</span> Dashboard
-          </Link>
-          <Link to="/admin/users" className="admin-nav-link">
-            <span>♙</span> Manajemen Pengguna
-          </Link>
-          <Link to="/admin/partners" className="admin-nav-link active">
-            <span>✚</span> Manajemen Konselor
-          </Link>
-          <Link to="/admin/content" className="admin-nav-link">
-            <span>▤</span> Manajemen Konten
-          </Link>
-          <Link to="/admin/langganan" className="admin-nav-link">
-            <span>✦</span> Langganan & Layanan
-          </Link>
-        </nav>
-
-        <div className="admin-sidebar-bottom">
-          <div className="admin-profile">
-            <div className="admin-avatar">A</div>
-            <div>
-              <strong>Administrator</strong>
-              <small>Admin CalmMind</small>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="admin-logout"
-            onClick={handleLogout}
-          >
-            <span>↪</span> Keluar
-          </button>
-        </div>
-      </aside>
-
-      <main className="admin-main">
-        <header className="admin-topbar">
-          <div>
-            <div className="admin-breadcrumb">
-              CalmMind / Manajemen Konselor
-            </div>
-            <h1>Manajemen Konselor</h1>
-            <p>Kelola profil konselor dan mitra layanan CalmMind.</p>
-          </div>
-          <div className="admin-topbar-badge">
-            <span className="admin-online-dot" />
-            Administrator
-          </div>
-        </header>
+    <>
+      <AdminLayout
+        title="Manajemen Konselor"
+        subtitle="Kelola profil konselor dan mitra layanan CalmMind."
+      >
 
         <section className="partners-summary-grid">
           <article className="partners-summary-card">
@@ -235,7 +171,7 @@ function AdminPartners() {
           <div className="partners-toolbar">
             <div>
               <h2>Daftar Konselor</h2>
-              <p>Data konselor contoh untuk pengembangan frontend.</p>
+              <p>Konselor berstatus Aktif tampil di halaman Konsultasi pengguna.</p>
             </div>
             <button
               type="button"
@@ -339,12 +275,7 @@ function AdminPartners() {
             Menampilkan {filteredPartners.length} dari {partners.length} konselor
           </div>
         </section>
-
-        <footer className="admin-footer">
-          © {new Date().getFullYear()} CalmMind Admin Panel
-          <span>Data contoh disimpan secara lokal di browser.</span>
-        </footer>
-      </main>
+      </AdminLayout>
 
       {showForm && (
         <div
@@ -434,6 +365,59 @@ function AdminPartners() {
                 <option value="Nonaktif">Nonaktif</option>
               </select>
 
+              <label htmlFor="partner-price">Harga per sesi (Rp)</label>
+              <input
+                id="partner-price"
+                inputMode="numeric"
+                value={form.price}
+                onChange={(event) =>
+                  setForm({ ...form, price: event.target.value.replace(/\D/g, '') })
+                }
+              />
+
+              <label htmlFor="partner-experience">Pengalaman</label>
+              <input
+                id="partner-experience"
+                value={form.experience}
+                onChange={(event) =>
+                  setForm({ ...form, experience: event.target.value })
+                }
+                placeholder="Contoh: 5 tahun pengalaman"
+                maxLength={80}
+              />
+
+              <label htmlFor="partner-description">Deskripsi singkat</label>
+              <input
+                id="partner-description"
+                value={form.description}
+                onChange={(event) =>
+                  setForm({ ...form, description: event.target.value })
+                }
+                placeholder="Fokus pendampingan konselor"
+                maxLength={300}
+              />
+
+              <label>Hari layanan</label>
+              <div className="pm-day-list">
+                {DAY_NAMES.map((day) => (
+                  <label key={day}>
+                    <input
+                      type="checkbox"
+                      checked={form.availableDays.includes(day)}
+                      onChange={(event) =>
+                        setForm({
+                          ...form,
+                          availableDays: event.target.checked
+                            ? [...form.availableDays, day]
+                            : form.availableDays.filter((item) => item !== day),
+                        })
+                      }
+                    />
+                    {day}
+                  </label>
+                ))}
+              </div>
+
               {formError && (
                 <p className="partners-form-error" role="alert">
                   {formError}
@@ -456,7 +440,7 @@ function AdminPartners() {
           </section>
         </div>
       )}
-    </div>
+    </>
   )
 }
 

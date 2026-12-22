@@ -15,6 +15,7 @@
 require __DIR__ . '/lib/core.php';
 require __DIR__ . '/lib/resources.php';
 require __DIR__ . '/lib/auth.php';
+require __DIR__ . '/lib/community.php';
 
 try {
     handle_cors();
@@ -89,6 +90,11 @@ try {
             }
         }
         send_json(bookmark_ids($me));
+    }
+
+    // Suka dan komentar: /communityPosts/{id}/like dan /communityPosts/{id}/comments[/{idKomentar}]
+    if ($name === 'communityPosts' && isset($parts[2])) {
+        handle_community($method, $id, $parts[2], isset($parts[3]) ? urldecode($parts[3]) : null);
     }
 
     // CRUD umum untuk setiap resource.

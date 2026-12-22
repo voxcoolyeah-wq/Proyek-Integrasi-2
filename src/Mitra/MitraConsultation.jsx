@@ -1,13 +1,15 @@
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import MitraLayout from './MitraLayout'
 import './MitraConsultation.css'
 import '../styles/Premium.css'
 import ConsultationChat from '../components/ConsultationChat'
 import {
-  getConsultationsForMitra,
+  toMitraConsultation,
   updateConsultationStatus,
 } from '../utils/calmmindData'
+import { updateItem } from '../api/store'
+import { useList, useRefresh } from '../api/useList'
 
 const statusOptions = [
   'Semua',
@@ -15,31 +17,38 @@ const statusOptions = [
   'Dikonfirmasi',
   'Selesai',
   'Ditolak',
+  'Dibatalkan',
 ]
 
-function MitraConsultation() {
-  const mitraEmail = localStorage.getItem('calmmindUserEmail') || ''
+const confirmTexts = {
+  Dikonfirmasi: 'menerima permintaan konsultasi ini',
+  Ditolak: 'menolak permintaan konsultasi ini',
+  Selesai: 'menandai konsultasi ini selesai',
+  Dibatalkan: 'membatalkan sesi yang sudah dikonfirmasi ini',
+}
 
+function MitraConsultation() {
   // Pengajuan nyata dari halaman Konsultasi User untuk mitra ini.
-  const [userBookings, setUserBookings] = useState(() =>
-    getConsultationsForMitra(mitraEmail)
-  )
+  const bookings = useList('consultations')
+  const consultations = useMemo(() => bookings.map(toMitraConsultation), [bookings])
+  useRefresh('consultations')
 
   const [activeFilter, setActiveFilter] = useState('Semua')
   const [search, setSearch] = useState('')
-  const [selected, setSelected] = useState(null)
+  const [selectedId, setSelectedId] = useState(null)
+  const [note, setNote] = useState('')
+  const [noteMessage, setNoteMessage] = useState('')
   const [chatConsultation, setChatConsultation] = useState(null)
 
-  useEffect(() => {
-    const syncBookings = () =>
-      setUserBookings(getConsultationsForMitra(mitraEmail))
+  const selected = consultations.find((item) => item.id === selectedId) || null
 
-    window.addEventListener('storage', syncBookings)
-    return () => window.removeEventListener('storage', syncBookings)
-  }, [mitraEmail])
+  const openDetail = (item) => {
+    setSelectedId(item.id)
+    setNote(item.counselorNote)
+    setNoteMessage('')
+  }
 
-  // Semua pengajuan konsultasi untuk mitra ini, dari database.
-  const consultations = userBookings
+  const closeDetail = () => setSelectedId(null)
 
   const filteredConsultations = useMemo(() => {
     return consultations.filter((item) => {
@@ -65,27 +74,22 @@ function MitraConsultation() {
     completed: consultations.filter((item) => item.status === 'Selesai').length,
   }
 
-  const updateStatus = (id, status) => {
-    // Simpan ke database agar status terlihat di riwayat User.
+  const handleAction = (id, status) => {
+    if (!window.confirm(`Apakah kamu yakin ingin ${confirmTexts[status]}?`)) return
+    // Disimpan ke database agar status terlihat di riwayat User.
     updateConsultationStatus(id, status)
-    setUserBookings(getConsultationsForMitra(mitraEmail))
-
-    setSelected((previous) =>
-      previous?.id === id ? { ...previous, status } : previous
-    )
   }
 
-  const handleAction = (id, status) => {
-    const actionText =
-      status === 'Dikonfirmasi' ? 'menerima' : 'menolak'
+  const saveNote = async (text) => {
+    setNoteMessage('')
+    if (await updateItem('consultations', selected.id, { counselorNote: text.trim() })) {
+      setNote(text.trim())
+      setNoteMessage(text.trim() ? 'Catatan tersimpan dan terlihat oleh pengguna.' : 'Catatan dihapus.')
+    }
+  }
 
-    const confirmed = window.confirm(
-      `Apakah kamu yakin ingin ${actionText} permintaan konsultasi ini?`
-    )
-
-    if (!confirmed) return
-
-    updateStatus(id, status)
+  const deleteNote = () => {
+    if (window.confirm('Hapus catatan sesi ini?')) saveNote('')
   }
 
   return (
@@ -235,7 +239,7 @@ function MitraConsultation() {
                       <button
                         type="button"
                         className="mc-detail-button"
-                        onClick={() => setSelected(item)}
+                        onClick={() => openDetail(item)}
                       >
                         Detail
                       </button>
@@ -262,7 +266,7 @@ function MitraConsultation() {
         {selected && (
           <div
             className="mc-modal-overlay"
-            onClick={() => setSelected(null)}
+            onClick={closeDetail}
           >
             <div
               className="mc-modal"
@@ -280,7 +284,7 @@ function MitraConsultation() {
                 <button
                   type="button"
                   className="mc-modal-close"
-                  onClick={() => setSelected(null)}
+                  onClick={closeDetail}
                   aria-label="Tutup detail"
                 >
                   ×
@@ -352,6 +356,45 @@ function MitraConsultation() {
                 <p>{selected.note}</p>
               </div>
 
+              {['Dikonfirmasi', 'Selesai'].includes(selected.status) && (
+                <form
+                  className="ks-form"
+                  style={{ margin: '0 0 16px' }}
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    saveNote(note)
+                  }}
+                >
+                  <label htmlFor="mc-session-note">Catatan & saran untuk pengguna</label>
+                  <textarea
+                    id="mc-session-note"
+                    rows="4"
+                    maxLength={2000}
+                    placeholder="Ringkasan sesi, saran, atau latihan sampai sesi berikutnya..."
+                    value={note}
+                    onChange={(event) => {
+                      setNote(event.target.value)
+                      setNoteMessage('')
+                    }}
+                  />
+                  {noteMessage && <p className="pm-success-text" role="status">{noteMessage}</p>}
+                  <div className="pm-row-actions">
+                    <button
+                      type="submit"
+                      className="pm-btn pm-btn-ghost pm-btn-sm"
+                      disabled={!note.trim() || note.trim() === selected.counselorNote}
+                    >
+                      {selected.counselorNote ? 'Simpan Perubahan Catatan' : 'Simpan Catatan'}
+                    </button>
+                    {selected.counselorNote && (
+                      <button type="button" className="pm-btn pm-btn-danger pm-btn-sm" onClick={deleteNote}>
+                        Hapus Catatan
+                      </button>
+                    )}
+                  </div>
+                </form>
+              )}
+
               {selected.source === 'user' &&
                 selected.method === 'Chat' &&
                 selected.status === 'Dikonfirmasi' && (
@@ -386,13 +429,23 @@ function MitraConsultation() {
               )}
 
               {selected.status === 'Dikonfirmasi' && (
-                <button
-                  type="button"
-                  className="mc-complete-button"
-                  onClick={() => handleAction(selected.id, 'Selesai')}
-                >
-                  Tandai Konsultasi Selesai
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="mc-complete-button"
+                    onClick={() => handleAction(selected.id, 'Selesai')}
+                  >
+                    Tandai Konsultasi Selesai
+                  </button>
+                  <button
+                    type="button"
+                    className="pm-btn pm-btn-danger pm-btn-block"
+                    style={{ marginTop: 10 }}
+                    onClick={() => handleAction(selected.id, 'Dibatalkan')}
+                  >
+                    Batalkan Sesi
+                  </button>
+                </>
               )}
             </div>
           </div>

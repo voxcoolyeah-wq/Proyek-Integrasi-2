@@ -163,12 +163,6 @@ export function calculateSpecialPrice(service, subscription) {
    RUANG CHAT KONSULTASI (User ↔ Mitra)
 ========================================= */
 
-export function getChatMessages(consultationId) {
-  return getList('chats').filter(
-    (message) => String(message.consultationId) === String(consultationId)
-  )
-}
-
 export function sendChatMessage(consultationId, message) {
   const entry = {
     id: `MSG-${Date.now()}`,

@@ -17,6 +17,164 @@ function counselor_of(string $email): ?array
 }
 
 const ACTIVE_BOOKING = ['Menunggu Konfirmasi', 'Dikonfirmasi'];
+const BOOKING_STATUSES = ['Menunggu Konfirmasi', 'Dikonfirmasi', 'Selesai', 'Ditolak', 'Dibatalkan'];
+
+// ---------------------------------------------------------
+// ATURAN KONSULTASI
+// ---------------------------------------------------------
+
+function user_account(string $email): array
+{
+    $user = query("SELECT * FROM users WHERE email = ? AND role = 'user'", [strtolower(trim($email))])->fetch();
+    if (!$user) {
+        throw new ApiError('Pengguna tidak ditemukan. Pilih pengguna yang terdaftar.');
+    }
+    return $user;
+}
+
+// Jam konsultasi di CalmMind memakai WIB.
+function require_future_slot(array $item): void
+{
+    $start = DateTime::createFromFormat('Y-m-d H:i', $item['date'] . ' ' . $item['time'], new DateTimeZone('Asia/Jakarta'));
+    if (!$start) {
+        throw new ApiError('Tanggal atau jam konsultasi belum benar.');
+    }
+    if ($start->getTimestamp() <= time()) {
+        throw new ApiError('Pilih jadwal di waktu mendatang.');
+    }
+}
+
+function require_free_slot(array $item, ?array $old): void
+{
+    if (!in_array($item['status'], ACTIVE_BOOKING, true)) return;
+    $taken = query(
+        'SELECT id FROM consultations WHERE counselor_email = ? AND date = ? AND time = ? AND status IN (?, ?) AND id <> ?',
+        [$item['counselorEmail'], $item['date'], $item['time'], ...ACTIVE_BOOKING, ...[(string) ($old['id'] ?? '')]]
+    )->fetch();
+    if ($taken) {
+        throw new ApiError('Jadwal tersebut sudah tidak tersedia. Pilih waktu lain.', 409);
+    }
+}
+
+// User: ubah jadwal/topik atau batalkan, selama belum dikonfirmasi Mitra.
+function prepare_user_booking_change(array $item, array $old): array
+{
+    if ($old['status'] !== 'Menunggu Konfirmasi') {
+        throw new ApiError('Pengajuan ini sudah diproses, jadi tidak bisa diubah atau dibatalkan lagi.');
+    }
+    if (($item['status'] ?? '') === 'Dibatalkan') {
+        return array_merge($old, ['status' => 'Dibatalkan']);
+    }
+    $next = $old;
+    // Metode Konsultasi Khusus mengikuti layanan yang sudah dibayar.
+    $editable = $old['category'] === 'Khusus'
+        ? ['date', 'time', 'description']
+        : ['date', 'time', 'method', 'topic', 'description'];
+    foreach ($editable as $key) {
+        if (array_key_exists($key, $item)) $next[$key] = $item[$key];
+    }
+    if (empty($next['date']) || empty($next['time']) || empty($next['method']) || trim((string) $next['topic']) === '') {
+        throw new ApiError('Lengkapi tanggal, waktu, dan topik konsultasi.');
+    }
+    if ($next['date'] !== $old['date'] || $next['time'] !== $old['time']) {
+        require_future_slot($next);
+        require_free_slot($next, $old);
+    }
+    return $next;
+}
+
+// Mitra: ubah status dan tulis catatan hasil sesi.
+function prepare_mitra_booking_change(array $item, array $old): array
+{
+    $status = $item['status'] ?? $old['status'];
+    if (!in_array($status, BOOKING_STATUSES, true)) {
+        throw new ApiError('Status konsultasi tidak dikenal.');
+    }
+    $note = trim((string) ($item['counselorNote'] ?? ''));
+    if ($note !== (string) $old['counselorNote'] && !in_array($status, ['Dikonfirmasi', 'Selesai'], true)) {
+        throw new ApiError('Catatan sesi hanya bisa ditulis untuk konsultasi yang dikonfirmasi atau selesai.');
+    }
+    $next = array_merge($old, ['status' => $status, 'counselorNote' => mb_substr($note, 0, 2000)]);
+    if (!in_array($old['status'], ACTIVE_BOOKING, true)) {
+        require_free_slot($next, $old);
+    }
+    return $next;
+}
+
+// Jadwal dari konsultasi yang masih berjalan diatur lewat halaman Konsultasi.
+function require_unlocked_schedule(array $schedule): void
+{
+    if (empty($schedule['consultationId'])) return;
+    $status = query('SELECT status FROM consultations WHERE id = ?', [$schedule['consultationId']])->fetchColumn();
+    if ($status === 'Dikonfirmasi') {
+        throw new ApiError('Jadwal ini berasal dari konsultasi aktif. Ubah lewat halaman Konsultasi.');
+    }
+}
+
+// Jadwal Mitra selalu mengikuti konsultasi yang dikonfirmasi.
+function sync_booking_schedule(array $item): void
+{
+    $id = (string) $item['id'];
+    if ($item['status'] === 'Menunggu Konfirmasi') {
+        query('DELETE FROM mitra_schedules WHERE consultation_id = ?', [$id]);
+        return;
+    }
+    if (in_array($item['status'], ['Dibatalkan', 'Ditolak'], true)) {
+        query("UPDATE mitra_schedules SET status = 'Dibatalkan' WHERE consultation_id = ?", [$id]);
+        return;
+    }
+    $end = date('H:i', strtotime($item['time'] . ' +1 hour'));
+    $status = $item['status'] === 'Selesai' ? 'Selesai' : 'Terjadwal';
+    if (query('SELECT id FROM mitra_schedules WHERE consultation_id = ?', [$id])->fetch()) {
+        query(
+            'UPDATE mitra_schedules SET mitra_email = ?, date = ?, start_time = ?, end_time = ?, status = ? WHERE consultation_id = ?',
+            [$item['counselorEmail'], $item['date'], $item['time'], $end, $status, $id]
+        );
+    } elseif ($status === 'Terjadwal') {
+        query(
+            'INSERT INTO mitra_schedules (id, mitra_email, consultation_id, title, date, start_time, end_time, type, status, note)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [new_id('JD'), $item['counselorEmail'], $id, 'Konsultasi ' . $item['userName'],
+             $item['date'], $item['time'], $end, 'Konsultasi', $status, $item['topic']]
+        );
+    }
+}
+
+// Kembalikan kuota langganan bila sesi yang memakai kuota batal.
+function release_quota(array $item): void
+{
+    if (!empty($item['usesQuota']) && !empty($item['subscriptionId'])) {
+        query('UPDATE subscriptions SET quota_used = GREATEST(0, quota_used - 1) WHERE id = ?', [$item['subscriptionId']]);
+    }
+}
+
+// Dipakai saat akun dihapus agar jam konsultasinya terbuka kembali.
+function cancel_active_consultations(string $column, string $value): void
+{
+    if (!in_array($column, ['user_id', 'counselor_email'], true)) return;
+    $rows = query(
+        "SELECT * FROM consultations WHERE $column = ? AND status IN (?, ?)",
+        [$value, ...ACTIVE_BOOKING]
+    )->fetchAll();
+    foreach ($rows as $row) {
+        query("UPDATE consultations SET status = 'Dibatalkan' WHERE id = ?", [$row['id']]);
+        query("UPDATE mitra_schedules SET status = 'Dibatalkan' WHERE consultation_id = ?", [$row['id']]);
+        release_quota(['usesQuota' => $row['uses_quota'], 'subscriptionId' => $row['subscription_id']]);
+    }
+}
+
+// Hapus akun User/Mitra beserta data pribadinya.
+function delete_account(array $user): void
+{
+    if ($user['role'] === 'mitra') {
+        cancel_active_consultations('counselor_email', $user['email']);
+        query('DELETE FROM mitra_schedules WHERE mitra_email = ?', [$user['email']]);
+        query('DELETE FROM counselors WHERE email = ?', [$user['email']]);
+    } else {
+        cancel_active_consultations('user_id', $user['id']);
+    }
+    query('DELETE FROM users WHERE id = ?', [$user['id']]);
+}
 
 function resources(): array
 {
@@ -52,13 +210,29 @@ function resources(): array
                 if (email_taken($item['email'], $old['id'] ?? $item['id'])) {
                     throw new ApiError('Email sudah digunakan akun lain.', 409);
                 }
+                if (!empty($item['password'])) {
+                    validate_password((string) $item['password']);
+                }
                 unset($item['createdAt']);
                 return $item;
             },
             'extraInsert' => fn($me, $item) => [
                 'role' => 'user',
-                'password_hash' => password_hash(config('default_user_password'), PASSWORD_DEFAULT),
+                'password_hash' => password_hash(($item['password'] ?? '') ?: config('default_user_password'), PASSWORD_DEFAULT),
             ],
+            'afterSave' => function ($me, array $item, ?array $old) {
+                if (!$old) return;
+                // Admin boleh mengatur ulang password; sesi login lama dikeluarkan.
+                if (!empty($item['password'])) {
+                    query('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($item['password'], PASSWORD_DEFAULT), $old['id']]);
+                    query('DELETE FROM auth_tokens WHERE user_id = ?', [$old['id']]);
+                }
+                query('UPDATE consultations SET user_name = ? WHERE user_id = ?', [$item['name'], $old['id']]);
+                query('UPDATE subscriptions SET user_name = ? WHERE user_id = ?', [$item['name'], $old['id']]);
+                query('UPDATE community_posts SET author = ? WHERE user_id = ?', [$item['name'], $old['id']]);
+                rename_email_references($old['email'], $item['email']);
+            },
+            'beforeDelete' => fn($me, $old) => cancel_active_consultations('user_id', (string) $old['id']),
         ],
 
         // ---------------- KONSELOR / MITRA ----------------
@@ -131,6 +305,12 @@ function resources(): array
                     query('UPDATE counselors SET user_id = ? WHERE id = ?', [$userId, $item['id']]);
                 }
             },
+            // Menghapus konselor juga menghapus akun Mitra dan jadwalnya.
+            'beforeDelete' => function ($me, $old) {
+                cancel_active_consultations('counselor_email', $old['email']);
+                query('DELETE FROM mitra_schedules WHERE mitra_email = ?', [$old['email']]);
+                query("DELETE FROM users WHERE email = ? AND role = 'mitra'", [$old['email']]);
+            },
             'present' => function ($me, array $item) {
                 // Nomor HP konselor hanya untuk Admin dan pemiliknya.
                 if (!is_role($me, 'admin') && !(is_role($me, 'mitra') && $me['email'] === $item['email'])) {
@@ -171,60 +351,84 @@ function resources(): array
                 'paymentMethod' => ['payment_method', 'str'],
                 'paymentStatus' => ['payment_status', 'str'],
                 'status' => ['status', 'str'],
+                'counselorNote' => ['counselor_note', 'str'],
                 'createdAt' => ['created_at', 'datetime'],
             ],
             'scope' => function ($me) {
                 if (is_role($me, 'admin')) return ['1 = 1', []];
                 if (is_role($me, 'mitra')) return ['counselor_email = ?', [$me['email']]];
-                if (is_role($me, 'user')) return ['user_id = ?', [$me['id']]];
+                if (is_role($me, 'user')) return ['user_id = ? AND hidden_by_user = 0', [$me['id']]];
                 return null;
             },
-            'canCreate' => fn($me) => is_role($me, 'user'),
+            'canCreate' => fn($me) => is_role($me, 'user', 'admin'),
             'canUpdate' => fn($me, $old) => is_role($me, 'admin')
                 || (is_role($me, 'mitra') && $old['counselorEmail'] === $me['email'])
                 || (is_role($me, 'user') && $old['userEmail'] === $me['email']),
-            'canDelete' => fn($me, $old) => is_role($me, 'admin'),
+            'canDelete' => fn($me, $old) => is_role($me, 'admin')
+                || (is_role($me, 'user') && !in_array($old['status'], ACTIVE_BOOKING, true)),
+            // User hanya menghapus dari riwayatnya; catatan Mitra dan Admin tetap utuh.
+            'hideColumn' => fn($me) => is_role($me, 'user') ? 'hidden_by_user' : null,
             'prepare' => function ($me, array $item, ?array $old) {
-                if ($old) {
-                    if (is_role($me, 'admin')) return $item;
-                    // User dan Mitra hanya boleh mengubah status.
-                    $status = $item['status'] ?? $old['status'];
-                    if (is_role($me, 'user') && $status !== $old['status']
-                        && !($status === 'Dibatalkan' && $old['status'] === 'Menunggu Konfirmasi')) {
-                        throw new ApiError('Pengajuan ini tidak bisa dibatalkan lagi.');
-                    }
-                    if (is_role($me, 'mitra') && !in_array($status, ['Menunggu Konfirmasi', 'Dikonfirmasi', 'Selesai', 'Ditolak', 'Dibatalkan'], true)) {
-                        throw new ApiError('Status konsultasi tidak dikenal.');
-                    }
-                    return array_merge($old, ['status' => $status]);
-                }
+                if ($old && is_role($me, 'user')) return prepare_user_booking_change($item, $old);
+                if ($old && is_role($me, 'mitra')) return prepare_mitra_booking_change($item, $old);
 
-                // Pengajuan baru dari User.
+                // Pengajuan baru dari User, atau data yang dibuat/diubah Admin.
                 foreach (['date', 'time', 'method', 'topic', 'counselorEmail'] as $required) {
                     if (empty($item[$required])) {
                         throw new ApiError('Data konsultasi belum lengkap.');
                     }
                 }
                 $counselor = counselor_of($item['counselorEmail']);
-                if (!$counselor || $counselor['status'] !== 'Aktif') {
-                    throw new ApiError('Konselor tidak ditemukan atau sedang tidak aktif.');
+                $counselorChanged = !$old || $old['counselorEmail'] !== strtolower($item['counselorEmail']);
+                if ($counselorChanged) {
+                    if (!$counselor || $counselor['status'] !== 'Aktif') {
+                        throw new ApiError('Konselor tidak ditemukan atau sedang tidak aktif.');
+                    }
+                    $item['counselorId'] = $counselor['email'];
+                    $item['counselorEmail'] = $counselor['email'];
+                    $item['counselorName'] = $counselor['name'];
+                    $item['specialty'] = $counselor['specialization'];
                 }
-                $taken = query(
-                    'SELECT id FROM consultations WHERE counselor_email = ? AND date = ? AND time = ? AND status IN (?, ?)',
-                    [$counselor['email'], $item['date'], $item['time'], ...ACTIVE_BOOKING]
-                )->fetch();
-                if ($taken) {
-                    throw new ApiError('Jadwal tersebut sudah tidak tersedia. Pilih waktu lain.', 409);
+
+                if (is_role($me, 'admin')) {
+                    $item['status'] = $item['status'] ?? 'Menunggu Konfirmasi';
+                    if (!in_array($item['status'], BOOKING_STATUSES, true)) {
+                        throw new ApiError('Status konsultasi tidak dikenal.');
+                    }
+                    $owner = $old ? null : user_account($item['userEmail'] ?? '');
+                } else {
+                    $item['status'] = 'Menunggu Konfirmasi';
+                    $item['counselorNote'] = '';
+                    $owner = $me;
+                    require_future_slot($item);
                 }
-                $item['userEmail'] = $me['email'];
-                $item['userName'] = $me['name'];
-                $item['counselorEmail'] = $counselor['email'];
-                $item['counselorName'] = $counselor['name'];
-                $item['status'] = 'Menunggu Konfirmasi';
+                if ($owner) {
+                    $item['userEmail'] = $owner['email'];
+                    $item['userName'] = $owner['name'];
+                } elseif ($old) {
+                    // Pemilik konsultasi tidak bisa dipindahkan ke akun lain.
+                    $item['userEmail'] = $old['userEmail'];
+                    $item['userName'] = $old['userName'];
+                }
                 $item['category'] = $item['category'] ?? 'Reguler';
+                require_free_slot($item, $old);
                 return $item;
             },
-            'extraInsert' => fn($me, $item) => ['user_id' => $me['id']],
+            'extraInsert' => fn($me, $item) => [
+                'user_id' => is_role($me, 'admin') ? user_account($item['userEmail'])['id'] : $me['id'],
+            ],
+            'afterSave' => function ($me, array $item, ?array $old) {
+                sync_booking_schedule($item);
+                $wasActive = $old && in_array($old['status'], ACTIVE_BOOKING, true);
+                if ($wasActive && in_array($item['status'], ['Dibatalkan', 'Ditolak'], true)) {
+                    release_quota($item);
+                }
+            },
+            'beforeDelete' => function ($me, $old) {
+                if (is_role($me, 'user')) return; // hanya disembunyikan dari riwayat
+                query('DELETE FROM mitra_schedules WHERE consultation_id = ?', [$old['id']]);
+                if (in_array($old['status'], ACTIVE_BOOKING, true)) release_quota($old);
+            },
         ],
 
         // ---------------- JADWAL MITRA ----------------
@@ -257,9 +461,17 @@ function resources(): array
                 if (empty($item['title']) || empty($item['date']) || empty($item['start']) || empty($item['end'])) {
                     throw new ApiError('Judul, tanggal, dan jam jadwal wajib diisi.');
                 }
+                if ($item['end'] <= $item['start']) {
+                    throw new ApiError('Jam selesai harus lebih besar dari jam mulai.');
+                }
+                if ($old) {
+                    require_unlocked_schedule($old);
+                }
                 $item['mitraEmail'] = $me['email'];
+                $item['consultationId'] = $old['consultationId'] ?? null;
                 return $item;
             },
+            'beforeDelete' => fn($me, $old) => require_unlocked_schedule($old),
         ],
 
         // ---------------- CHAT KONSULTASI ----------------
@@ -274,6 +486,7 @@ function resources(): array
                 'name' => ['sender_name', 'str'],
                 'text' => ['text', 'str'],
                 'at' => ['created_at', 'datetime'],
+                'edited' => ['edited', 'bool'],
             ],
             'scope' => function ($me) {
                 if (is_role($me, 'admin')) return ['1 = 1', []];
@@ -286,10 +499,12 @@ function resources(): array
                 return null;
             },
             'canCreate' => fn($me) => is_role($me, 'user', 'mitra'),
-            'canUpdate' => fn($me, $old) => false,
-            'canDelete' => fn($me, $old) => is_role($me, 'admin'),
+            // Scope membatasi ke konsultasi sendiri; tiap peran hanya punya satu peserta.
+            'canUpdate' => fn($me, $old) => $old['from'] === $me['role'],
+            'canDelete' => fn($me, $old) => is_role($me, 'admin') || $old['from'] === $me['role'],
             'prepare' => function ($me, array $item, ?array $old) {
-                $consultation = query('SELECT * FROM consultations WHERE id = ?', [$item['consultationId'] ?? ''])->fetch();
+                $consultationId = $old['consultationId'] ?? $item['consultationId'] ?? '';
+                $consultation = query('SELECT * FROM consultations WHERE id = ?', [$consultationId])->fetch();
                 $isParticipant = $consultation && (
                     $consultation['user_id'] === $me['id'] || $consultation['counselor_email'] === $me['email']
                 );
@@ -303,7 +518,11 @@ function resources(): array
                 if ($text === '') {
                     throw new ApiError('Pesan tidak boleh kosong.');
                 }
+                if ($old) {
+                    return array_merge($old, ['text' => mb_substr($text, 0, 1000), 'edited' => true]);
+                }
                 $item['text'] = mb_substr($text, 0, 1000);
+                $item['edited'] = false;
                 $item['from'] = $me['role'];
                 $item['name'] = $me['name'];
                 $item['at'] = gmdate('c');
@@ -362,6 +581,11 @@ function resources(): array
             'canCreate' => fn($me) => is_role($me, 'admin'),
             'canUpdate' => fn($me, $old) => is_role($me, 'admin'),
             'canDelete' => fn($me, $old) => is_role($me, 'admin'),
+            'beforeDelete' => function ($me, $old) {
+                if (query('SELECT 1 FROM subscriptions WHERE plan_id = ?', [$old['id']])->fetch()) {
+                    throw new ApiError('Paket ini sudah pernah dibeli pengguna. Nonaktifkan saja agar riwayat tetap utuh.', 409);
+                }
+            },
         ],
 
         // ---------------- LAYANAN KONSULTASI KHUSUS ----------------
@@ -412,16 +636,31 @@ function resources(): array
             ],
             'scope' => function ($me) {
                 if (is_role($me, 'admin')) return ['1 = 1', []];
-                if (is_role($me, 'user')) return ['user_id = ?', [$me['id']]];
+                if (is_role($me, 'user')) return ['user_id = ? AND hidden_by_user = 0', [$me['id']]];
                 return null;
             },
-            'canCreate' => fn($me) => is_role($me, 'user'),
+            'canCreate' => fn($me) => is_role($me, 'user', 'admin'),
             'canUpdate' => fn($me, $old) => is_role($me, 'admin')
                 || (is_role($me, 'user') && $old['userEmail'] === $me['email']),
-            'canDelete' => fn($me, $old) => is_role($me, 'admin'),
+            'canDelete' => fn($me, $old) => is_role($me, 'admin')
+                || (is_role($me, 'user') && ($old['status'] === 'Dibatalkan' || $old['endDate'] < gmdate('Y-m-d'))),
+            'hideColumn' => fn($me) => is_role($me, 'user') ? 'hidden_by_user' : null,
             'prepare' => function ($me, array $item, ?array $old) {
                 if ($old) {
-                    if (is_role($me, 'admin')) return $item;
+                    if (is_role($me, 'admin')) {
+                        if (!in_array($item['status'], ['Aktif', 'Dibatalkan'], true)) {
+                            throw new ApiError('Status langganan tidak dikenal.');
+                        }
+                        if (empty($item['endDate']) || $item['endDate'] < $old['startDate']) {
+                            throw new ApiError('Tanggal berakhir tidak boleh sebelum tanggal mulai.');
+                        }
+                        $next = $old;
+                        foreach (['endDate', 'autoRenew', 'quotaUsed', 'sessionQuota', 'status', 'replacedAt'] as $key) {
+                            $next[$key] = $item[$key];
+                        }
+                        $next['quotaUsed'] = max(0, min((int) $next['quotaUsed'], (int) $next['sessionQuota']));
+                        return $next;
+                    }
                     // User hanya boleh mengubah perpanjangan, pembatalan, dan pemakaian kuota.
                     $next = $old;
                     foreach (['autoRenew', 'quotaUsed', 'replacedAt'] as $key) {
@@ -438,12 +677,13 @@ function resources(): array
                 if (empty($item['paymentMethod'])) {
                     throw new ApiError('Pilih metode pembayaran terlebih dahulu.');
                 }
+                $owner = is_role($me, 'admin') ? user_account($item['userEmail'] ?? '') : $me;
                 // Harga dan kuota selalu diambil dari paket di database.
                 $start = gmdate('Y-m-d');
                 $months = max(1, (int) $plan['period_months']);
                 return array_merge($item, [
-                    'userEmail' => $me['email'],
-                    'userName' => $me['name'],
+                    'userEmail' => $owner['email'],
+                    'userName' => $owner['name'],
                     'planName' => $plan['name'],
                     'price' => (int) $plan['price'],
                     'periodLabel' => $plan['period_label'],
@@ -455,7 +695,9 @@ function resources(): array
                     'status' => 'Aktif',
                 ]);
             },
-            'extraInsert' => fn($me, $item) => ['user_id' => $me['id']],
+            'extraInsert' => fn($me, $item) => [
+                'user_id' => is_role($me, 'admin') ? user_account($item['userEmail'])['id'] : $me['id'],
+            ],
         ],
 
         // ---------------- MOOD TRACKER ----------------
@@ -475,6 +717,7 @@ function resources(): array
             'canDelete' => fn($me, $old) => true,
             'prepare' => function ($me, array $item, ?array $old) {
                 if (empty($item['mood'])) throw new ApiError('Pilih suasana hati terlebih dahulu.');
+                $item['date'] = $item['date'] ?? gmdate('c');
                 return $item;
             },
             'extraInsert' => fn($me, $item) => ['user_id' => $me['id']],
@@ -489,12 +732,22 @@ function resources(): array
                 'id' => ['id', 'id'],
                 'score' => ['score', 'int'],
                 'category' => ['category', 'str'],
+                'answers' => ['answers', 'json'],
+                'note' => ['note', 'str'],
                 'date' => ['created_at', 'datetime'],
             ],
             'scope' => fn($me) => $me ? ['user_id = ?', [$me['id']]] : null,
             'canCreate' => fn($me) => $me !== null,
             'canUpdate' => fn($me, $old) => true,
             'canDelete' => fn($me, $old) => true,
+            'prepare' => function ($me, array $item, ?array $old) {
+                $score = $item['score'] ?? null;
+                if (!is_int($score) || $score < 0 || $score > 24 || empty($item['category'])) {
+                    throw new ApiError('Hasil refleksi belum lengkap.');
+                }
+                $item['date'] = $item['date'] ?? gmdate('c');
+                return $item;
+            },
             'extraInsert' => fn($me, $item) => ['user_id' => $me['id']],
         ],
 
@@ -516,33 +769,26 @@ function resources(): array
                 . '(SELECT COUNT(*) FROM community_likes l WHERE l.post_id = t.id AND l.user_id = :me) AS liked_by_me',
             'scope' => fn($me) => $me ? ['1 = 1', []] : null,
             'canCreate' => fn($me) => $me !== null,
-            'canUpdate' => fn($me, $old) => $me !== null,
+            // Suka dan komentar punya alamat sendiri di lib/community.php.
+            'canUpdate' => fn($me, $old) => $old['owner'],
             'canDelete' => fn($me, $old) => is_role($me, 'admin') || $old['owner'],
             'present' => function ($me, array $item, array $row) {
                 $item['likes'] = (int) $row['base_likes'] + (int) $row['like_count'];
                 $item['liked'] = (int) $row['liked_by_me'] > 0;
                 $item['owner'] = $me !== null && $row['user_id'] === $me['id'];
+                $item['comments'] = present_comments($item['comments'] ?? [], $me);
                 return $item;
             },
             'prepare' => function ($me, array $item, ?array $old) {
-                if (!$old) {
-                    $content = trim((string) ($item['content'] ?? ''));
-                    if (mb_strlen($content) < 10) throw new ApiError('Ceritamu minimal 10 karakter.');
-                    $item['content'] = $content;
-                    $item['author'] = $me['name'];
-                    return $item;
-                }
-                // Suka/batal suka dicatat per pengguna.
-                if (array_key_exists('liked', $item) && (bool) $item['liked'] !== $old['liked']) {
-                    if ($item['liked']) {
-                        query('INSERT IGNORE INTO community_likes (post_id, user_id) VALUES (?, ?)', [$old['id'], $me['id']]);
-                    } else {
-                        query('DELETE FROM community_likes WHERE post_id = ? AND user_id = ?', [$old['id'], $me['id']]);
-                    }
-                }
-                // Orang lain hanya boleh menambah komentar/balasan dan menyukai.
-                if (!$old['owner']) {
-                    $item = array_merge($old, ['comments' => $item['comments'] ?? $old['comments']]);
+                $content = trim((string) ($item['content'] ?? ''));
+                if (mb_strlen($content) < 10) throw new ApiError('Ceritamu minimal 10 karakter.');
+                $item['content'] = mb_substr($content, 0, 1000);
+                if (empty($item['category'])) throw new ApiError('Pilih kategori cerita.');
+                $item['author'] = $old['author'] ?? $me['name'];
+                if ($old) {
+                    unset($item['comments']);
+                } else {
+                    $item['comments'] = [];
                 }
                 return $item;
             },
@@ -571,14 +817,24 @@ function resources(): array
                 return $me ? ['user_id = ?', [$me['id']]] : null;
             },
             'canCreate' => fn($me) => $me !== null,
-            'canUpdate' => fn($me, $old) => is_role($me, 'admin'),
-            'canDelete' => fn($me, $old) => is_role($me, 'admin'),
+            // Pelapor boleh mengubah/menarik laporannya selama belum ditinjau.
+            'canUpdate' => fn($me, $old) => is_role($me, 'admin') || $old['status'] === 'Menunggu',
+            'canDelete' => fn($me, $old) => is_role($me, 'admin') || $old['status'] === 'Menunggu',
             'prepare' => function ($me, array $item, ?array $old) {
                 if (!$old) {
                     $item['reporter'] = $me['name'];
                     $item['status'] = 'Menunggu';
+                    return $item;
                 }
-                return $item;
+                $editable = is_role($me, 'admin') ? ['status'] : ['reason', 'details'];
+                $next = $old;
+                foreach ($editable as $key) {
+                    $next[$key] = $item[$key];
+                }
+                if (!in_array($next['status'], ['Menunggu', 'Ditindak', 'Tidak Melanggar'], true)) {
+                    throw new ApiError('Status laporan tidak dikenal.');
+                }
+                return $next;
             },
             'extraInsert' => fn($me, $item) => ['user_id' => $me['id']],
         ],
@@ -797,6 +1053,14 @@ function delete_item(string $name, ?array $me, string $id): void
     }
     if (!$res['canDelete']($me, $old)) {
         throw new ApiError('Kamu tidak memiliki akses untuk menghapus data ini.', 403);
+    }
+    if (isset($res['beforeDelete'])) {
+        $res['beforeDelete']($me, $old);
+    }
+    $hideColumn = isset($res['hideColumn']) ? $res['hideColumn']($me) : null;
+    if ($hideColumn) {
+        query("UPDATE {$res['table']} SET $hideColumn = 1 WHERE id = ?", [$id]);
+        return;
     }
     query("DELETE FROM {$res['table']} WHERE id = ?", [$id]);
 }

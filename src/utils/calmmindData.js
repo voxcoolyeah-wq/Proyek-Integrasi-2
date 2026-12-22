@@ -1,7 +1,7 @@
 // Penghubung data antar peran CalmMind (User, Mitra, Admin).
 // Data diambil dari database MySQL lewat REST API PHP (lihat src/api/store.js).
 
-import { getList, saveList } from '../api/store'
+import { getList, saveList, updateItem } from '../api/store'
 
 export function getInitials(name = '') {
   const words = name
@@ -118,6 +118,7 @@ export function toMitraConsultation(booking) {
     serviceDuration: booking.serviceDuration || '',
     screening: booking.screening || null,
     paymentStatus: booking.paymentStatus || '',
+    counselorNote: booking.counselorNote || '',
   }
 }
 
@@ -132,44 +133,12 @@ export function getConsultationsForMitra(mitraEmail) {
 export function updateConsultationStatus(id, mitraStatus) {
   const status =
     mitraStatus === MITRA_PENDING_STATUS ? USER_PENDING_STATUS : mitraStatus
-  return saveAllConsultations(
-    getAllConsultations().map((item) =>
-      item.id === id ? { ...item, status } : item
-    )
-  )
+  return updateItem('consultations', id, { status })
 }
 
 /* =========================================
    JADWAL (diatur Mitra, dipakai User saat booking)
 ========================================= */
-
-// Sesi dari User yang sudah dikonfirmasi tapi belum ada di Jadwal Mitra.
-export function getMissingConfirmedSessions(mitraEmail, schedules) {
-  const email = (mitraEmail || '').toLowerCase()
-
-  return getAllConsultations()
-    .filter(
-      (booking) =>
-        booking.counselorEmail === email &&
-        booking.status === 'Dikonfirmasi' &&
-        !schedules.some((item) => item.consultationId === booking.id)
-    )
-    .map((booking, index) => {
-      const [hour, minute] = booking.time.split(':').map(Number)
-      return {
-        id: Date.now() + index,
-        consultationId: booking.id,
-        mitraEmail: email,
-        title: `Konsultasi ${booking.userName || 'Pengguna'}`,
-        date: booking.date,
-        start: booking.time,
-        end: `${String(hour + 1).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
-        type: 'Konsultasi',
-        status: 'Terjadwal',
-        note: booking.topic,
-      }
-    })
-}
 
 export const DEFAULT_TIME_OPTIONS = [
   '09:00',
@@ -197,7 +166,8 @@ function hourlySlots(start, end) {
 // Jam yang bisa dipilih User untuk konselor dan tanggal tertentu.
 // Jika Mitra sudah membuat jadwal "Ketersediaan", jam mengikuti jadwal itu.
 // Jika belum, dipakai jam standar pada hari layanan konselor.
-export function getAvailableTimes(counselor, date) {
+// booking: pengajuan yang sedang diubah, jamnya sendiri tetap boleh dipilih.
+export function getAvailableTimes(counselor, date, booking = null) {
   if (!counselor || !date) return []
 
   const ownAvailability = getList('schedules').filter(
@@ -226,5 +196,13 @@ export function getAvailableTimes(counselor, date) {
     .filter((item) => item.counselorEmail === counselor.email && item.date === date)
     .map((item) => item.time)
 
-  return [...new Set(times)].filter((time) => !taken.includes(time)).sort()
+  const isOwnSlot = (time) =>
+    booking &&
+    booking.counselorEmail === counselor.email &&
+    booking.date === date &&
+    booking.time === time
+
+  const free = [...new Set(times)].filter((time) => isOwnSlot(time) || !taken.includes(time))
+  if (booking && isOwnSlot(booking.time) && !free.includes(booking.time)) free.push(booking.time)
+  return free.sort()
 }
