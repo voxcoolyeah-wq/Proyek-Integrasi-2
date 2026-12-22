@@ -1,14 +1,15 @@
-
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import '../Auth.css'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { isValidEmail } from '../utils/validation'
-import CalmMindLogo from '../components/CalmMindLogo'
-import GoogleLogin from '../components/GoogleLogin'
 import { homePath, login } from '../api/store'
+import AuthField, { PasswordToggle, RoleTabs } from '../components/AuthField'
+import AuthLayout from '../components/AuthLayout'
+import GoogleLogin from '../components/GoogleLogin'
 
 function Login() {
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const role = params.get('role') === 'mitra' ? 'mitra' : 'user'
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -34,8 +35,8 @@ function Login() {
 
     try {
       // Cek email dan password ke server (tabel users di MySQL).
+      // Halaman tujuan mengikuti peran akun, bukan tab yang dipilih.
       const account = await login(email.toLowerCase().trim(), password)
-
       navigate(homePath(account.role))
     } catch (loginError) {
       setError(loginError.message)
@@ -44,148 +45,53 @@ function Login() {
   }
 
   return (
-    <div className="auth-page">
-      <div className="auth-background-shape auth-shape-one"></div>
-      <div className="auth-background-shape auth-shape-two"></div>
+    <AuthLayout title="Selamat datang kembali">
+      <RoleTabs
+        role={role}
+        onChange={(next) => setParams(next === 'mitra' ? { role: 'mitra' } : {}, { replace: true })}
+      />
 
-      <div className="auth-container">
-        <div className="auth-left">
-          <Link to="/" className="auth-brand" aria-label="CalmMind beranda">
-            <CalmMindLogo size={42} tone="light" />
-          </Link>
+      <form onSubmit={handleSubmit} className="auth-form" noValidate>
+        {error && <div className="auth-error" role="alert"><span>!</span>{error}</div>}
 
-          <div className="auth-left-content">
-            <span className="auth-eyebrow">WELCOME BACK</span>
+        <AuthField
+          id="login-email"
+          label="E-mail"
+          icon="mail"
+          type="email"
+          placeholder="nama@email.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="email"
+        />
 
-            <h1>
-              Selamat Datang
-              <br />
-              <span>kembali.</span>
-            </h1>
+        <AuthField
+          id="login-password"
+          label="Kata Sandi ( Password )"
+          icon="lock"
+          type={showPassword ? 'text' : 'password'}
+          placeholder="Masukkan password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="current-password"
+          action={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword(!showPassword)} />}
+        />
 
-            <p>
-              Setiap langkah kecil untuk memahami dirimu adalah langkah
-              menuju kehidupan yang lebih baik. Mari lanjutkan perjalanan
-              kesehatan mentalmu bersama CalmMind.
-            </p>
+        <Link to="/forgot-password" className="auth-forgot">Lupa Password?</Link>
 
-            <div className="auth-quote">
-              <span className="auth-quote-icon">“</span>
-              <p>
-                Tidak apa-apa untuk beristirahat. Kamu tidak harus
-                menyelesaikan semuanya hari ini.
-              </p>
-              <span className="auth-quote-label">A gentle reminder from CalmMind</span>
-            </div>
-          </div>
+        <button type="submit" className="auth-submit" disabled={loading}>
+          {loading ? 'Memproses...' : 'Masuk Sekarang'}
+        </button>
+      </form>
 
-          <div className="auth-left-footer">
-            Your safe space to grow and heal.
-          </div>
-        </div>
+      <p className="auth-or">Atau masuk melalui</p>
+      <GoogleLogin />
 
-        <div className="auth-right">
-          <div className="auth-form-wrapper">
-            <div className="auth-mobile-brand">
-              <Link to="/" className="auth-brand" aria-label="CalmMind beranda">
-                <CalmMindLogo size={40} />
-              </Link>
-            </div>
-
-            <div className="auth-heading">
-              <span className="auth-eyebrow">YOUR JOURNEY CONTINUES</span>
-              <h2>Masuk ke CalmMind</h2>
-              <p>
-                Masukkan email dan password untuk mengakses akunmu.
-              </p>
-            </div>
-
-            <form onSubmit={handleSubmit} className="auth-form">
-              {error && (
-                <div className="auth-error">
-                  <span>!</span>
-                  {error}
-                </div>
-              )}
-
-              <div className="auth-field">
-                <label htmlFor="login-email">Alamat Email</label>
-                <div className="auth-input-wrapper">
-                  <span className="auth-input-icon">✉</span>
-                  <input
-                    id="login-email"
-                    type="email"
-                    placeholder="nama@email.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    autoComplete="email"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="auth-field">
-                <div className="auth-label-row">
-                  <label htmlFor="login-password">Password</label>
-                  <Link to="/forgot-password" className="auth-forgot">
-                    Lupa password?
-                  </Link>
-                </div>
-
-                <div className="auth-input-wrapper">
-                  <span className="auth-input-icon">⌑</span>
-                  <input
-                    id="login-password"
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder="Masukkan password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    autoComplete="current-password"
-                    required
-                  />
-                  <button
-                    type="button"
-                    className="auth-toggle-password"
-                    onClick={() => setShowPassword(!showPassword)}
-                  >
-                    {showPassword ? 'Sembunyikan' : 'Lihat'}
-                  </button>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="auth-submit"
-                disabled={loading}
-              >
-                {loading ? 'Memproses...' : 'Masuk ke Akun'}
-                <span>→</span>
-              </button>
-            </form>
-
-            <div className="auth-divider">
-              <span>atau</span>
-            </div>
-
-            <GoogleLogin />
-
-            <p className="auth-switch">
-              Belum memiliki akun?
-              <Link to="/register"> Daftar sekarang</Link>
-            </p>
-
-            <div className="auth-security">
-              <span>♡</span>
-              Privasi dan kenyamananmu adalah prioritas kami.
-            </div>
-
-            <Link to="/" className="auth-back-home">
-              ← Kembali ke Beranda
-            </Link>
-          </div>
-        </div>
-      </div>
-    </div>
+      <p className="auth-switch">
+        Belum punya akun?{' '}
+        <Link to={role === 'mitra' ? '/register?role=mitra' : '/register'}>Daftar gratis di sini</Link>
+      </p>
+    </AuthLayout>
   )
 }
 

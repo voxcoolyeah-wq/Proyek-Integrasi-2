@@ -1,202 +1,123 @@
-
 import { Link } from 'react-router-dom'
 import MitraEarnings from '../finance/MitraEarnings'
 import MitraLayout from './MitraLayout'
-import './MitraDashboard.css'
+import Avatar from '../components/Avatar'
+import '../components/Consultation.css'
+import Icon from '../components/Icon'
 import { toMitraConsultation } from '../utils/calmmindData'
 import { useList, useRefresh } from '../api/useList'
 
-const STATUS_CLASS = { Menunggu: 'waiting', Ditolak: 'closed', Dibatalkan: 'closed' }
+const formatDay = (value) =>
+  new Date(`${value}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })
 
-const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES']
+const hourAfter = (time) => {
+  const [hour, minute] = time.split(':').map(Number)
+  return `${String((hour + 1) % 24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+}
 
-const pad = (value) => String(value).padStart(2, '0')
+const STATUS_NOTE = {
+  Menunggu: { icon: 'calendar', text: 'mengajukan konsultasi' },
+  Dikonfirmasi: { icon: 'check', text: 'sudah dikonfirmasi' },
+  Selesai: { icon: 'star', text: 'menyelesaikan sesi' },
+  Dibatalkan: { icon: 'close', text: 'sesinya dibatalkan' },
+  Ditolak: { icon: 'close', text: 'pengajuannya ditolak' },
+}
+
+const ACTIONS = [
+  { to: '/mitra/jadwal', icon: 'calendarMonth', label: 'Buat Jadwal' },
+  { to: '/mitra/pesan', icon: 'message', label: 'Balas Pesan' },
+  { to: '/mitra/artikel', icon: 'article', label: 'Buat Artikel' },
+  { to: '/mitra/konsultasi', icon: 'people', label: 'Lihat Klien' },
+  { to: '/mitra/konsultasi', icon: 'history', label: 'Riwayat Sesi' },
+  { to: '/mitra/profile', icon: 'settings', label: 'Pengaturan' },
+]
 
 function MitraDashboard() {
   const name = localStorage.getItem('calmmindUserName') || 'Mitra'
   const email = (localStorage.getItem('calmmindUserEmail') || '').toLowerCase()
 
-  // Ringkasan diambil dari data konsultasi dan jadwal di database.
+  // Ringkasan diambil dari data konsultasi di database.
   const consultations = useList('consultations').map(toMitraConsultation)
-  const schedules = useList('schedules')
   useRefresh('consultations,schedules,partners')
   const partner = useList('partners').find((item) => item.email === email)
-  const todayISO = new Date().toLocaleDateString('en-CA')
-  const todayLabel = new Date().toLocaleDateString('id-ID', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
+  const today = new Date().toLocaleDateString('en-CA')
 
-  const latest = consultations.slice(0, 3)
-  const waitingCount = consultations.filter((item) => item.status === 'Menunggu').length
-  const doneCount = consultations.filter((item) => item.status === 'Selesai').length
-
-  const upcoming = [
-    ...schedules
-      .filter((item) => item.mitraEmail === email && item.type === 'Konsultasi' && item.status !== 'Dibatalkan')
-      .map((item) => ({ id: `s-${item.id}`, consultationId: item.consultationId, date: item.date, time: item.start, title: item.title.replace(/^Konsultasi\s+/, ''), method: 'Terjadwal' })),
-    ...consultations
-      .filter((item) => item.status === 'Dikonfirmasi')
-      .map((item) => ({ id: `k-${item.id}`, consultationId: item.id, date: item.rawDate, time: item.rawTime, title: item.name, method: item.method })),
-  ]
-    .filter((item, index, list) =>
-      item.date >= todayISO &&
-      list.findIndex((other) => other.consultationId && other.consultationId === item.consultationId) === index
-    )
-    .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
-    .slice(0, 3)
+  const count = (status) => consultations.filter((item) => item.status === status).length
+  const upcoming = consultations
+    .filter((item) => ['Menunggu', 'Dikonfirmasi'].includes(item.status) && item.rawDate >= today)
+    .sort((a, b) => `${a.rawDate}${a.rawTime}`.localeCompare(`${b.rawDate}${b.rawTime}`))
+    .slice(0, 4)
 
   return (
     <MitraLayout>
-      <div className="mitra-dashboard">
-        <header className="mitra-topbar">
-          <div>
-            <div className="mitra-breadcrumb">Mitra / Dashboard</div>
-            <h1>Dashboard Mitra</h1>
-            <p>Kelola aktivitas konsultasi dan layananmu di CalmMind.</p>
-          </div>
+      <header className="ui-head">
+        <h1>Selamat datang, {name}</h1>
+        <p>Kelola sesi, pesan, dan artikelmu untuk klien CalmMind.</p>
+      </header>
 
-          <div className="mitra-topbar-date">
-            <span>◷</span>
-            {todayLabel}
-          </div>
-        </header>
-
-        <section className="mitra-welcome">
-          <div>
-            <span className="mitra-welcome-label">MITRA CALMMIND</span>
-            <h2>Selamat datang, {name}! 👋</h2>
-            <p>
-              Semoga harimu menyenangkan. Mari berikan dukungan terbaik
-              untuk setiap pengguna yang membutuhkan.
-            </p>
-            <Link to="/mitra/konsultasi" className="mitra-welcome-button">
-              Lihat Konsultasi <span>→</span>
-            </Link>
-          </div>
-
-          <div className="mitra-welcome-decoration">♡</div>
+      <div className="ui-stack">
+        <section className="ui-card m-stats">
+          <Stat icon="people" label="Total Klien" value={new Set(consultations.map((item) => item.email)).size} />
+          <Stat icon="calendar" label="Sesi Selesai" value={count('Selesai')} />
+          <Stat icon="star" label="Rating Rata-rata" value={partner?.rating || 'Baru'} />
+          <Stat icon="clock" label="Menunggu Konfirmasi" value={count('Menunggu')} />
         </section>
 
-        <section className="mitra-stat-grid">
-          <article className="mitra-stat-card">
-            <div className="mitra-stat-top">
-              <span className="mitra-stat-icon purple">♡</span>
-              <span className="mitra-stat-caption">Total konsultasi</span>
+        <section className="ui-card ui-side">
+          <div>
+            <div className="ui-row">
+              <h2 className="ui-title">Janji Konsultasi Mendatang</h2>
+              <Link to="/mitra/konsultasi" className="ui-tag m-tag-link">Lihat Semua</Link>
             </div>
-            <strong>{pad(consultations.length)}</strong>
-            <p>Seluruh sesi konsultasi</p>
-          </article>
-
-          <article className="mitra-stat-card">
-            <div className="mitra-stat-top">
-              <span className="mitra-stat-icon pink">◷</span>
-              <span className="mitra-stat-caption">Menunggu</span>
+            <div className="m-list">
+              {upcoming.length === 0 && <div className="ui-empty"><Icon name="calendar" size={32} />Belum ada janji konsultasi mendatang.</div>}
+              {upcoming.map((item) => (
+                <Link to="/mitra/konsultasi" className="m-appointment" key={item.id}>
+                  <Avatar name={item.name} size={46} />
+                  <div><strong>{item.name}</strong><small>{item.topic}</small></div>
+                  <ul>
+                    <li><Icon name="calendar" size={16} />{formatDay(item.rawDate)}</li>
+                    <li><Icon name="clock" size={16} />{item.rawTime} - {hourAfter(item.rawTime)}</li>
+                  </ul>
+                  <span className={`status-tag ${item.status.toLowerCase()}`}>{item.status === 'Dikonfirmasi' ? 'Dijadwalkan' : item.status}</span>
+                </Link>
+              ))}
             </div>
-            <strong>{pad(waitingCount)}</strong>
-            <p>Perlu ditindaklanjuti</p>
-          </article>
+            <MitraEarnings />
+          </div>
 
-          <article className="mitra-stat-card">
-            <div className="mitra-stat-top">
-              <span className="mitra-stat-icon blue">✓</span>
-              <span className="mitra-stat-caption">Selesai</span>
-            </div>
-            <strong>{pad(doneCount)}</strong>
-            <p>Konsultasi telah selesai</p>
-          </article>
-
-          <article className="mitra-stat-card">
-            <div className="mitra-stat-top">
-              <span className="mitra-stat-icon gold">★</span>
-              <span className="mitra-stat-caption">Rating</span>
-            </div>
-            <strong>{partner?.rating || '-'}</strong>
-            <p>Penilaian pengguna</p>
-          </article>
-        </section>
-
-        <MitraEarnings />
-
-        <section className="mitra-dashboard-content">
-          <div className="mitra-panel">
-            <div className="mitra-panel-header">
-              <div>
-                <h3>Konsultasi Terbaru</h3>
-                <p>Daftar konsultasi pengguna</p>
-              </div>
-
-              <Link to="/mitra/konsultasi">Lihat semua →</Link>
-            </div>
-
-            <div className="mitra-consultation-list">
-              {latest.length === 0 && (
-                <p className="mitra-empty-note">Belum ada pengajuan konsultasi.</p>
-              )}
-              {latest.map((item) => (
-                <div className="mitra-consultation-row" key={item.id}>
-                  <div className="mitra-client-avatar">
-                    {item.initials}
-                  </div>
-
-                  <div className="mitra-client-info">
-                    <strong>{item.name}</strong>
-                    <span>{item.topic}</span>
-                    <small>
-                      {item.date} · {item.time}
-                    </small>
-                  </div>
-
-                  <span
-                    className={`mitra-status ${STATUS_CLASS[item.status] || 'confirmed'}`}
-                  >
-                    {item.status}
-                  </span>
+          <aside className="ui-stack">
+            <div className="m-box">
+              <h2>Aktivitas Terbaru</h2>
+              {consultations.length === 0 && <p className="ui-text">Belum ada aktivitas.</p>}
+              {consultations.slice(0, 4).map((item) => (
+                <div className="m-activity" key={item.id}>
+                  <span><Icon name={STATUS_NOTE[item.status]?.icon || 'info'} size={18} /></span>
+                  <p><strong>{item.name}</strong> {STATUS_NOTE[item.status]?.text}</p>
                 </div>
               ))}
             </div>
-          </div>
-
-          <div className="mitra-panel mitra-schedule-panel">
-            <div className="mitra-panel-header">
-              <div>
-                <h3>Jadwal Mendatang</h3>
-                <p>Agenda konsultasimu</p>
+            <div className="m-box">
+              <h2>Quick Action</h2>
+              <div className="m-actions">
+                {ACTIONS.map((item) => (
+                  <Link key={item.label} to={item.to}><Icon name={item.icon} size={22} />{item.label}</Link>
+                ))}
               </div>
-              <span className="mitra-calendar-icon">▣</span>
             </div>
-
-            {upcoming.length === 0 && (
-              <p className="mitra-empty-note">Belum ada jadwal konsultasi mendatang.</p>
-            )}
-            {upcoming.map((item) => {
-              const date = new Date(`${item.date}T00:00:00`)
-              return (
-                <div className="mitra-schedule-item" key={item.id}>
-                  <div className="mitra-schedule-date">
-                    <strong>{pad(date.getDate())}</strong>
-                    <span>{MONTHS[date.getMonth()]}</span>
-                  </div>
-                  <div>
-                    <strong>{item.title}</strong>
-                    <span>{item.time.replace(':', '.')} WIB · {item.method}</span>
-                  </div>
-                </div>
-              )
-            })}
-
-            <Link to="/mitra/jadwal" className="mitra-schedule-link">
-              Lihat seluruh jadwal →
-            </Link>
-          </div>
+          </aside>
         </section>
-
-        <footer className="mitra-dashboard-footer">
-          © 2026 CalmMind. Ruang aman untuk tumbuh dan pulih.
-        </footer>
       </div>
     </MitraLayout>
+  )
+}
+
+export function Stat({ icon, label, value }) {
+  return (
+    <div className="m-stat">
+      <span><Icon name={icon} size={24} /></span>
+      <div><small>{label}</small><strong>{value}</strong></div>
+    </div>
   )
 }
 

@@ -43,8 +43,8 @@
 }
 
 .fin-tabs button[aria-pressed='true'] {
-  border-color: var(--cm-purple-700);
-  background: var(--cm-purple-700);
+  border-color: var(--cm-indigo);
+  background: var(--cm-indigo);
   color: #fff;
 }
 
@@ -61,8 +61,7 @@
   min-width: 0;
   margin-bottom: 20px;
   padding: 22px;
-  border: 1px solid var(--cm-border);
-  border-radius: 14px;
+  border-radius: 22px;
   background: #fff;
 }
 
@@ -77,14 +76,14 @@
 
 .fin-panel h2 {
   margin: 0;
-  color: var(--cm-purple-800);
-  font-size: 16px;
+  color: var(--cm-text);
+  font-size: 18px;
 }
 
 .fin-panel header p {
   margin: 5px 0 0;
   color: var(--cm-text-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .fin-grid-2 {
@@ -107,8 +106,7 @@
 .fin-tile {
   min-width: 0;
   padding: 19px;
-  border: 1px solid var(--cm-border);
-  border-radius: 14px;
+  border-radius: 22px;
   background: #fff;
 }
 
@@ -121,7 +119,7 @@
 
 .fin-tile p {
   color: var(--cm-text-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .fin-tile strong {
@@ -134,7 +132,7 @@
 
 .fin-tile small {
   color: var(--cm-text-muted);
-  font-size: 11.5px;
+  font-size: 13px;
 }
 
 .fin-tile small.up {
@@ -179,7 +177,7 @@
 .fin-hint {
   margin: 14px 0 0;
   color: var(--cm-text-muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
 }
 
@@ -187,7 +185,7 @@
   justify-content: flex-end;
   margin-top: 14px;
   color: var(--cm-text-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .fin-field {
@@ -197,7 +195,7 @@
 
 .fin-field small {
   color: var(--cm-text-muted);
-  font-size: 11.5px;
+  font-size: 13px;
 }
 
 /* Grafik */
@@ -205,7 +203,7 @@
   gap: 16px;
   margin-bottom: 8px;
   color: var(--cm-text-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .fin-legend span {
@@ -258,7 +256,7 @@
   background: #fff;
   box-shadow: var(--cm-shadow);
   color: var(--cm-text);
-  font-size: 12px;
+  font-size: 13px;
   pointer-events: none;
   white-space: nowrap;
 }
@@ -288,7 +286,7 @@
   gap: 10px;
   margin-bottom: 7px;
   color: var(--cm-text);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .fin-bar-track,
@@ -303,7 +301,7 @@
 }
 
 .fin-bar-track span {
-  background: var(--cm-purple-700);
+  background: var(--cm-indigo);
 }
 
 .fin-donut {
@@ -332,7 +330,7 @@
   display: flex;
   align-items: center;
   color: var(--cm-text);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .fin-donut li strong,
@@ -346,7 +344,7 @@
 .fin-ranking small {
   display: block;
   color: var(--cm-text-muted);
-  font-size: 11.5px;
+  font-size: 13px;
 }
 
 .fin-ranking li {
@@ -356,6 +354,13 @@
 
 .fin-ranking li:last-child {
   border-bottom: 0;
+}
+
+/* Di Dashboard Mitra ringkasan ini sudah berada di dalam kartu putih */
+.ui-card .fin-panel {
+  margin: 24px 0 0;
+  padding: 20px;
+  border: 1px solid #e3dbea;
 }
 
 /* Tagihan registrasi dan ringkasan di Mitra */
@@ -381,7 +386,7 @@
 .fin-bill p {
   margin: 0;
   color: var(--cm-text-muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .fin-bill > div:last-child {

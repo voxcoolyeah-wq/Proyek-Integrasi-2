@@ -1,8 +1,12 @@
 
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useMemo, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import MitraLayout from './MitraLayout'
-import './MitraSchedule.css'
+import WeekCalendar, { getWeek } from './WeekCalendar'
+import Avatar from '../components/Avatar'
+import Icon from '../components/Icon'
+import Modal from '../components/Modal'
+import '../components/Consultation.css'
 import '../styles/Premium.css'
 import { addItem, removeItem, updateItem } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
@@ -26,7 +30,13 @@ const formatDate = (dateString) => {
   })
 }
 
+const toMinutes = (time) => {
+  const [hour, minute] = time.split(':').map(Number)
+  return hour * 60 + minute
+}
+
 function MitraSchedule() {
+  const navigate = useNavigate()
   const mitraEmail = (localStorage.getItem('calmmindUserEmail') || '').toLowerCase()
 
   // Konsultasi yang dikonfirmasi otomatis masuk ke jadwal oleh server.
@@ -51,21 +61,22 @@ function MitraSchedule() {
 
   const today = new Date().toLocaleDateString('en-CA')
 
-  const upcomingSchedules = mySchedules.filter(
-    (item) => item.date >= today && item.status !== 'Dibatalkan'
-  )
+  const [selectedDate, setSelectedDate] = useState(today)
+  const listRef = useRef(null)
 
-  const counts = {
-    total: upcomingSchedules.length,
-    consultation: upcomingSchedules.filter(
-      (item) => item.type === 'Konsultasi'
-    ).length,
-    available: upcomingSchedules.filter(
-      (item) => item.type === 'Ketersediaan'
-    ).length,
-    cancelled: mySchedules.filter(
-      (item) => item.status === 'Dibatalkan'
-    ).length,
+  const todaySessions = mySchedules
+    .filter((item) => item.date === today && item.type === 'Konsultasi' && item.status !== 'Dibatalkan')
+    .sort((a, b) => a.start.localeCompare(b.start))
+
+  // Jumlah jam sesi konsultasi pada minggu yang sedang dibuka.
+  const week = getWeek(selectedDate)
+  const weekHours = mySchedules
+    .filter((item) => item.type === 'Konsultasi' && item.status !== 'Dibatalkan' && week.includes(item.date))
+    .reduce((total, item) => total + (toMinutes(item.end) - toMinutes(item.start)) / 60, 0)
+
+  const showList = (nextFilter) => {
+    setFilter(nextFilter)
+    listRef.current?.scrollIntoView({ behavior: 'smooth' })
   }
 
   const filteredSchedules = useMemo(() => {
@@ -93,7 +104,7 @@ function MitraSchedule() {
     setEditingId(null)
     setForm({
       ...emptyForm,
-      date: today,
+      date: selectedDate > today ? selectedDate : today,
     })
     setError('')
     setShowForm(true)
@@ -193,112 +204,83 @@ function MitraSchedule() {
 
   return (
     <MitraLayout>
-      <div className="ms-page">
-        <header className="ms-header">
-          <div>
-            <div className="ms-breadcrumb">Mitra / Jadwal Saya</div>
-            <h1>Jadwal Konsultasi</h1>
-            <p>
-              Atur ketersediaan waktu dan pantau agenda konsultasimu.
-            </p>
+      <header className="ui-head">
+        <h1>Jadwal Saya</h1>
+        <p>Atur ketersediaan waktu dan pantau agenda konsultasi Anda.</p>
+      </header>
+
+      <div className="ui-stack">
+        <section className="ui-card">
+          <div className="ui-row m-block-title">
+            <div>
+              <h2 className="ui-title">Atur Waktu Konsultasi Anda</h2>
+              <p className="ui-text">Kelola ketersediaan dan sesi mendatang dengan mudah.</p>
+            </div>
+            <button type="button" className="ui-button outline" onClick={openAddForm}><Icon name="calendarMonth" size={20} /> Atur Ketersediaan</button>
           </div>
 
-          <button
-            type="button"
-            className="ms-add-button"
-            onClick={openAddForm}
-          >
-            <span>＋</span> Tambah Jadwal
-          </button>
-        </header>
-
-        <section className="ms-stats">
-          <article className="ms-stat-card">
-            <span className="ms-stat-icon purple">▦</span>
-            <div>
-              <p>Agenda Mendatang</p>
-              <strong>{counts.total}</strong>
+          <div className="ui-side">
+            <div className="ui-stack">
+              <WeekCalendar
+                schedules={mySchedules}
+                selected={selectedDate}
+                onSelect={setSelectedDate}
+                onAdd={openAddForm}
+                onOpen={(item) => (item.consultationId ? navigate('/mitra/konsultasi') : openEditForm(item))}
+              />
+              <div className="m-box indigo m-hours">
+                <small>TOTAL JAM SESI MINGGU INI</small>
+                <strong>{weekHours.toLocaleString('id-ID')} Jam</strong>
+              </div>
             </div>
-          </article>
 
-          <article className="ms-stat-card">
-            <span className="ms-stat-icon blue">♡</span>
-            <div>
-              <p>Konsultasi</p>
-              <strong>{counts.consultation}</strong>
-            </div>
-          </article>
-
-          <article className="ms-stat-card">
-            <span className="ms-stat-icon green">✓</span>
-            <div>
-              <p>Slot Tersedia</p>
-              <strong>{counts.available}</strong>
-            </div>
-          </article>
-
-          <article className="ms-stat-card">
-            <span className="ms-stat-icon pink">×</span>
-            <div>
-              <p>Dibatalkan</p>
-              <strong>{counts.cancelled}</strong>
-            </div>
-          </article>
+            <aside className="ui-stack">
+              <div className="m-box lilac m-today">
+                <div className="ui-row"><h2>Janji Temu Hari Ini</h2><span className="ui-tag">{todaySessions.length} Sesi</span></div>
+                {todaySessions.length === 0 && <p className="ui-text">Tidak ada sesi hari ini.</p>}
+                {todaySessions.map((item) => (
+                  <div key={item.id}>
+                    <Avatar name={item.title.replace(/^Konsultasi\s+/, '')} size={42} />
+                    <span><strong>{item.title.replace(/^Konsultasi\s+/, '')}</strong><small><Icon name="clock" size={15} /> {item.start} - {item.end}</small></span>
+                  </div>
+                ))}
+                <button type="button" className="ui-button outline block" onClick={() => showList('Konsultasi')}>Lihat Semua Sesi</button>
+              </div>
+              <div className="m-actions two">
+                <button type="button" onClick={openAddForm}><Icon name="plus" size={22} />Tambah Slot</button>
+                <button type="button" onClick={() => showList('Semua')}><Icon name="history" size={22} />Riwayat</button>
+                <Link to="/mitra/konsultasi"><Icon name="people" size={22} />Konsultasi</Link>
+                <Link to="/mitra/profile"><Icon name="settings" size={22} />Preferensi</Link>
+              </div>
+            </aside>
+          </div>
         </section>
 
-        <section className="ms-panel">
-          <div className="ms-panel-heading">
-            <div>
-              <h2>Agenda dan Ketersediaan</h2>
-              <p>Daftar seluruh jadwal yang telah kamu atur.</p>
-            </div>
+        <section className="ui-card ui-stack" ref={listRef}>
+          <div className="ui-row">
+            <h2 className="ui-title">Semua Jadwal</h2>
+            <label className="ui-search m-search">
+              <Icon name="search" size={20} />
+              <input type="search" placeholder="Cari agenda atau catatan..." aria-label="Cari jadwal" value={search} onChange={(event) => setSearch(event.target.value)} />
+            </label>
+          </div>
+          <div className="ui-pills">
+            {['Semua', 'Konsultasi', 'Ketersediaan', 'Dibatalkan'].map((item) => (
+              <button type="button" key={item} className={`ui-pill ${filter === item ? 'active' : ''}`} onClick={() => setFilter(item)}>{item}</button>
+            ))}
           </div>
 
-          <div className="ms-toolbar">
-            <div className="ms-search">
-              <span>⌕</span>
-              <input
-                type="search"
-                placeholder="Cari agenda atau catatan..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-
-            <div className="ms-filters">
-              {['Semua', 'Konsultasi', 'Ketersediaan', 'Dibatalkan'].map(
-                (item) => (
-                  <button
-                    type="button"
-                    key={item}
-                    className={filter === item ? 'active' : ''}
-                    onClick={() => setFilter(item)}
-                  >
-                    {item}
-                  </button>
-                )
-              )}
-            </div>
-          </div>
-
-          <div className="ms-table-wrapper">
-            <table className="ms-table">
+          <div className="pm-table-wrap">
+            <table className="pm-table">
               <thead>
-                <tr>
-                  <th>Agenda</th>
-                  <th>Tanggal</th>
-                  <th>Waktu</th>
-                  <th>Jenis</th>
-                  <th>Status</th>
-                  <th>Aksi</th>
-                </tr>
+                <tr><th>Agenda</th><th>Tanggal</th><th>Waktu</th><th>Jenis</th><th>Status</th><th>Aksi</th></tr>
               </thead>
 
               <tbody>
                 {filteredSchedules.map((item) => (
                   <tr key={item.id}>
                     <td>
-                      <div className="ms-agenda">
+                      <div className="m-cell">
                         <strong>{item.title}</strong>
                         <span>{item.note || 'Tidak ada catatan'}</span>
                       </div>
@@ -310,7 +292,7 @@ function MitraSchedule() {
                     <td>{item.type}</td>
                     <td>
                       <span
-                        className={`ms-status ${item.status
+                        className={`status-tag ${item.status
                           .toLowerCase()
                           .replace(' ', '-')}`}
                       >
@@ -318,7 +300,7 @@ function MitraSchedule() {
                       </span>
                     </td>
                     <td>
-                      <div className="ms-actions">
+                      <div className="pm-row-actions">
                         {isLocked(item) ? (
                           <Link to="/mitra/konsultasi" className="pm-link-btn">
                             Kelola di Konsultasi
@@ -328,6 +310,7 @@ function MitraSchedule() {
                             {!item.consultationId && (
                               <button
                                 type="button"
+                                className="pm-link-btn"
                                 onClick={() => openEditForm(item)}
                                 title="Edit jadwal"
                               >
@@ -337,7 +320,7 @@ function MitraSchedule() {
                             {!item.consultationId && item.status !== 'Dibatalkan' && (
                               <button
                                 type="button"
-                                className="cancel"
+                                className="pm-link-btn"
                                 onClick={() => cancelSchedule(item.id)}
                                 title="Batalkan jadwal"
                               >
@@ -346,7 +329,7 @@ function MitraSchedule() {
                             )}
                             <button
                               type="button"
-                              className="delete"
+                              className="pm-link-btn danger"
                               onClick={() => deleteSchedule(item.id)}
                               title="Hapus jadwal"
                             >
@@ -361,7 +344,7 @@ function MitraSchedule() {
 
                 {filteredSchedules.length === 0 && (
                   <tr>
-                    <td colSpan="6" className="ms-empty">
+                    <td colSpan="6">
                       Tidak ada jadwal yang sesuai.
                     </td>
                   </tr>
@@ -370,133 +353,111 @@ function MitraSchedule() {
             </table>
           </div>
 
-          <div className="ms-table-footer">
-            Menampilkan {filteredSchedules.length} dari {mySchedules.length} jadwal
-          </div>
+          <p className="ui-note">Menampilkan {filteredSchedules.length} dari {mySchedules.length} jadwal</p>
         </section>
 
         {showForm && (
-          <div className="ms-modal-overlay" onClick={closeForm}>
-            <div
-              className="ms-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="ms-modal-title"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="ms-modal-heading">
-                <div>
-                  <span>PENGELOLAAN JADWAL</span>
-                  <h2 id="ms-modal-title">
-                    {editingId ? 'Edit Jadwal' : 'Tambah Jadwal Baru'}
-                  </h2>
-                  <p>Isi informasi jadwal yang ingin kamu atur.</p>
-                </div>
+          <Modal title={editingId ? 'Edit Jadwal' : 'Tambah Jadwal Baru'} onClose={closeForm}>
+            <form onSubmit={handleSubmit} className="ks-form">
+              {error && <p className="pm-error" role="alert">{error}</p>}
 
-                <button
-                  type="button"
-                  className="ms-close"
-                  onClick={closeForm}
+              <div className="ks-form m-field">
+                <label htmlFor="ms-type">Jenis Jadwal</label>
+                <select
+                  id="ms-type"
+                  value={form.type}
+                  onChange={(e) =>
+                    setForm({ ...form, type: e.target.value })
+                  }
                 >
-                  ×
-                </button>
+                  <option value="Ketersediaan">Slot Ketersediaan</option>
+                  <option value="Konsultasi">Agenda Konsultasi</option>
+                </select>
               </div>
 
-              <form onSubmit={handleSubmit} className="ms-form">
-                {error && <div className="ms-error">{error}</div>}
+              <div className="ks-form m-field">
+                <label htmlFor="ms-title">Nama Agenda</label>
+                <input
+                  id="ms-title"
+                  type="text"
+                  placeholder="Contoh: Konsultasi atau waktu tersedia"
+                  value={form.title}
+                  onChange={(e) =>
+                    setForm({ ...form, title: e.target.value })
+                  }
+                  required
+                />
+              </div>
 
-                <div className="ms-field">
-                  <label>Jenis Jadwal</label>
-                  <select
-                    value={form.type}
-                    onChange={(e) =>
-                      setForm({ ...form, type: e.target.value })
-                    }
-                  >
-                    <option value="Ketersediaan">Slot Ketersediaan</option>
-                    <option value="Konsultasi">Agenda Konsultasi</option>
-                  </select>
-                </div>
+              <div className="ks-form m-field">
+                <label htmlFor="ms-date">Tanggal</label>
+                <input
+                  id="ms-date"
+                  type="date"
+                  min={editingId ? undefined : today}
+                  value={form.date}
+                  onChange={(e) =>
+                    setForm({ ...form, date: e.target.value })
+                  }
+                  required
+                />
+              </div>
 
-                <div className="ms-field">
-                  <label>Nama Agenda</label>
+              <div className="m-two-fields">
+                <div className="ks-form m-field">
+                  <label htmlFor="ms-start">Jam Mulai</label>
                   <input
-                    type="text"
-                    placeholder="Contoh: Konsultasi atau waktu tersedia"
-                    value={form.title}
+                    id="ms-start"
+                    type="time"
+                    value={form.start}
                     onChange={(e) =>
-                      setForm({ ...form, title: e.target.value })
+                      setForm({ ...form, start: e.target.value })
                     }
                     required
                   />
                 </div>
 
-                <div className="ms-field">
-                  <label>Tanggal</label>
+                <div className="ks-form m-field">
+                  <label htmlFor="ms-end">Jam Selesai</label>
                   <input
-                    type="date"
-                    min={editingId ? undefined : today}
-                    value={form.date}
+                    id="ms-end"
+                    type="time"
+                    value={form.end}
                     onChange={(e) =>
-                      setForm({ ...form, date: e.target.value })
+                      setForm({ ...form, end: e.target.value })
                     }
                     required
                   />
                 </div>
+              </div>
 
-                <div className="ms-time-grid">
-                  <div className="ms-field">
-                    <label>Jam Mulai</label>
-                    <input
-                      type="time"
-                      value={form.start}
-                      onChange={(e) =>
-                        setForm({ ...form, start: e.target.value })
-                      }
-                      required
-                    />
-                  </div>
+              <div className="ks-form m-field">
+                <label htmlFor="ms-note">Catatan</label>
+                <textarea
+                  id="ms-note"
+                  rows="3"
+                  placeholder="Tambahkan catatan jika diperlukan..."
+                  value={form.note}
+                  onChange={(e) =>
+                    setForm({ ...form, note: e.target.value })
+                  }
+                />
+              </div>
 
-                  <div className="ms-field">
-                    <label>Jam Selesai</label>
-                    <input
-                      type="time"
-                      value={form.end}
-                      onChange={(e) =>
-                        setForm({ ...form, end: e.target.value })
-                      }
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="ms-field">
-                  <label>Catatan</label>
-                  <textarea
-                    rows="3"
-                    placeholder="Tambahkan catatan jika diperlukan..."
-                    value={form.note}
-                    onChange={(e) =>
-                      setForm({ ...form, note: e.target.value })
-                    }
-                  />
-                </div>
-
-                <div className="ms-form-actions">
-                  <button
-                    type="button"
-                    className="ms-cancel-button"
-                    onClick={closeForm}
-                  >
-                    Kembali
-                  </button>
-                  <button type="submit" className="ms-save-button">
-                    {editingId ? 'Simpan Perubahan' : 'Simpan Jadwal'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
+              <div className="ks-nav">
+                <button
+                  type="button"
+                  className="ui-button outline"
+                  onClick={closeForm}
+                >
+                  Kembali
+                </button>
+                <button type="submit" className="ui-button">
+                  {editingId ? 'Simpan Perubahan' : 'Simpan Jadwal'}
+                </button>
+              </div>
+            </form>
+          </Modal>
         )}
       </div>
     </MitraLayout>

@@ -1,237 +1,169 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import UserLayout from '../User/UserLayout'
-import './Artikel.css'
+import { ArticleCard, VideoCard, getYoutubeId } from '../components/ArticleCard'
+import Avatar from '../components/Avatar'
+import Icon from '../components/Icon'
 import { getList, saveBookmarks } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
+import { getActiveSubscription } from '../utils/subscriptionData'
+import './Artikel.css'
 
-const formatDate = (value) => {
-  if (!value) return 'Tanggal tidak tersedia'
-  const date = new Date(`${value}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString('id-ID', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
+const formatDate = (value) =>
+  value ? new Date(`${value}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
 
 function Artikel() {
-  // Artikel berstatus Terbit dari database (dikelola Admin di Manajemen Konten).
-  const allArticles = useList('articles')
-  const articles = useMemo(
-    () =>
-      allArticles.filter((item) => {
-        const status = String(item.status || '').toLowerCase()
-        return status === 'terbit' || status === 'published'
-      }),
-    [allArticles]
-  )
+  // Artikel berstatus Terbit dari database, ditulis Admin dan Mitra.
+  const articles = useList('articles').filter((item) => item.status === 'Terbit')
+  useList('subscriptions')
   useRefresh('articles')
+  const [params] = useSearchParams()
   const [search, setSearch] = useState('')
-  const [category, setCategory] = useState('Semua')
-  const [selectedArticle, setSelectedArticle] = useState(null)
+  const [type, setType] = useState('semua')
+  const [category, setCategory] = useState('')
   const [bookmarks, setBookmarks] = useState(() => getList('bookmarks').map(String))
-  const getTitle = (item) => item.title || item.judul || 'Artikel CalmMind'
-  const getCategory = (item) => item.category || item.kategori || 'Umum'
-  const getAuthor = (item) => item.author || item.penulis || 'Tim CalmMind'
-  const getDate = (item) => item.date || item.tanggal || item.createdAt || ''
-  const getExcerpt = (item) =>
-    item.excerpt || item.description || item.deskripsi || item.content || item.isi || 'Baca artikel ini untuk mengetahui informasi selengkapnya.'
-  const getContent = (item) => item.content || item.isi || item.description || item.deskripsi || getExcerpt(item)
-  const getId = (item, index) => String(item.id || item._id || `ARTICLE-${index}`)
 
-  const categories = useMemo(
-    () => ['Semua', ...new Set(articles.map((item) => getCategory(item)))],
-    [articles]
-  )
+  const subscribed = Boolean(getActiveSubscription(localStorage.getItem('calmmindUserEmail')))
+  const reading = articles.find((item) => String(item.id) === params.get('baca'))
 
-  const filteredArticles = articles.filter((item) => {
-    const keyword = search.toLowerCase()
-    const matchesSearch =
-      getTitle(item).toLowerCase().includes(keyword) ||
-      getExcerpt(item).toLowerCase().includes(keyword) ||
-      getAuthor(item).toLowerCase().includes(keyword)
-    const matchesCategory = category === 'Semua' || getCategory(item) === category
-    return matchesSearch && matchesCategory
-  })
-
-  const toggleBookmark = (article, index) => {
-    const id = getId(article, index)
-    const updated = bookmarks.includes(id)
-      ? bookmarks.filter((item) => item !== id)
-      : [...bookmarks, id]
-
+  const toggleSave = (id) => {
+    const key = String(id)
+    const updated = bookmarks.includes(key) ? bookmarks.filter((item) => item !== key) : [...bookmarks, key]
     setBookmarks(updated)
     saveBookmarks(updated)
   }
 
+  const cardProps = (item) => ({ article: item, saved: bookmarks.includes(String(item.id)), onToggleSave: toggleSave })
+
+  if (params.get('baca')) {
+    return (
+      <UserLayout>
+        <Reader article={reading} subscribed={subscribed} />
+      </UserLayout>
+    )
+  }
+
+  const keyword = search.trim().toLowerCase()
+  const found = articles.filter(
+    (item) =>
+      `${item.title} ${item.excerpt} ${item.author} ${item.category}`.toLowerCase().includes(keyword) &&
+      (!category || item.category === category) &&
+      (type !== 'simpanan' || bookmarks.includes(String(item.id)))
+  )
+  const texts = type === 'video' ? [] : found.filter((item) => !item.isVideo)
+  const videos = type === 'artikel' ? [] : found.filter((item) => item.isVideo)
+  const categories = [...new Set(articles.map((item) => item.category).filter(Boolean))]
+
   return (
     <UserLayout>
-      <div className="article-page">
-        <section className="article-hero">
-          <div>
-            <span className="article-eyebrow">RUANG BELAJAR CALMMIND</span>
-            <h1>Artikel & Edukasi</h1>
-            <p>
-              Temukan informasi dan wawasan untuk membantu kamu lebih memahami
-              diri sendiri serta menjaga kesehatan mental.
-            </p>
-          </div>
-          <div className="article-hero-icon" aria-hidden="true">📖</div>
-        </section>
+      <header className="ui-head">
+        <h1>Mind Library</h1>
+        <p>Wawasan terlatih dari psikolog untuk membantumu memahami diri sendiri.</p>
+      </header>
 
-        <section className="article-intro">
-          <div>
-            <span className="article-small-label">PENGETAHUAN UNTUK DIRI SENDIRI</span>
-            <h2>Mulai dari memahami, lalu bertumbuh.</h2>
-            <p>
-              Luangkan waktu untuk membaca dan mengenali berbagai hal yang
-              berkaitan dengan kesehatan mental dan pengembangan diri.
-            </p>
-          </div>
-          <div className="article-intro-decoration">✦</div>
-        </section>
-
-        <section className="article-list-section">
-          <div className="article-section-heading">
-            <div>
-              <h2>Jelajahi Artikel</h2>
-              <p>Pilih topik yang ingin kamu pelajari hari ini.</p>
-            </div>
-            <span className="article-count">{filteredArticles.length} artikel</span>
-          </div>
-
-          <div className="article-filters">
-            <input
-              type="search"
-              placeholder="Cari judul atau topik artikel..."
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              aria-label="Cari artikel"
-            />
-            <select
-              value={category}
-              onChange={(event) => setCategory(event.target.value)}
-              aria-label="Filter kategori artikel"
-            >
-              {categories.map((item) => (
-                <option key={item} value={item}>{item}</option>
-              ))}
-            </select>
-          </div>
-
-          {filteredArticles.length > 0 ? (
-            <div className="article-grid">
-              {filteredArticles.map((article, index) => {
-                const id = getId(article, index)
-                const isBookmarked = bookmarks.includes(id)
-
-                return (
-                  <article className="article-card" key={id}>
-                    <div className="article-card-top">
-                      <span className="article-category">{getCategory(article)}</span>
-                      <button
-                        type="button"
-                        className={`article-bookmark ${isBookmarked ? 'saved' : ''}`}
-                        onClick={() => toggleBookmark(article, index)}
-                        aria-label={isBookmarked ? 'Batal simpan' : 'Simpan artikel'}
-                        title={isBookmarked ? 'Batal simpan' : 'Simpan artikel'}
-                      >
-                        {isBookmarked ? '♥' : '♡'}
-                      </button>
-                    </div>
-
-                    <div className="article-card-illustration" aria-hidden="true">✧</div>
-                    <h3>{getTitle(article)}</h3>
-                    <p className="article-excerpt">{getExcerpt(article)}</p>
-
-                    <div className="article-meta">
-                      <span>{getAuthor(article)}</span>
-                      <span>{formatDate(getDate(article))}</span>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="article-read-button"
-                      onClick={() => setSelectedArticle(article)}
-                    >
-                      Baca Selengkapnya <span>→</span>
-                    </button>
-                  </article>
-                )
-              })}
-            </div>
-          ) : (
-            <div className="article-empty">
-              <span>🔎</span>
-              <h3>Artikel tidak ditemukan</h3>
-              <p>Coba kata kunci atau kategori yang berbeda.</p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSearch('')
-                  setCategory('Semua')
-                }}
-              >
-                Atur Ulang Pencarian
-              </button>
-            </div>
-          )}
-        </section>
-
-        <div className="article-note">
-          <strong>Catatan CalmMind</strong>
-          <p>
-            Artikel ini ditujukan sebagai informasi dan edukasi, bukan pengganti
-            diagnosis atau konsultasi dengan tenaga kesehatan profesional.
-            Konten contoh pada halaman ini dapat diganti melalui pengelolaan
-            artikel di halaman Admin.
-          </p>
+      <div className="ui-stack">
+        <div className="library-search">
+          <label className="ui-search">
+            <Icon name="search" size={24} />
+            <input type="search" placeholder="Cari topik Edukasi kesehatan mental, kecemasan, meditasi..." aria-label="Cari artikel" value={search} onChange={(event) => setSearch(event.target.value)} />
+          </label>
         </div>
 
-        {selectedArticle && (
-          <div
-            className="article-modal-overlay"
-            onClick={() => setSelectedArticle(null)}
-            role="presentation"
-          >
-            <article
-              className="article-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-label={getTitle(selectedArticle)}
-              onClick={(event) => event.stopPropagation()}
-            >
-              <button
-                type="button"
-                className="article-modal-close"
-                onClick={() => setSelectedArticle(null)}
-                aria-label="Tutup artikel"
-              >
-                ×
+        <div className="ui-row">
+          <div className="ui-pills">
+            {[
+              ['semua', 'Semua Topik'],
+              ['artikel', 'Artikel'],
+              ['video', 'Video Edukasi'],
+              ['simpanan', 'Tersimpan'],
+            ].map(([id, label]) => (
+              <button key={id} type="button" className={`ui-pill ${type === id ? 'active' : ''}`} onClick={() => setType(id)}>
+                {label}
+                {id === 'video' && !subscribed && <Icon name="lock" size={16} />}
               </button>
-              <span className="article-category">{getCategory(selectedArticle)}</span>
-              <h2>{getTitle(selectedArticle)}</h2>
-              <div className="article-modal-meta">
-                {getAuthor(selectedArticle)} · {formatDate(getDate(selectedArticle))}
-              </div>
-              <div className="article-modal-content">
-                {String(getContent(selectedArticle)).split('\n').filter(Boolean).map((paragraph, index) => (
-                  <p key={index}>{paragraph}</p>
-                ))}
-              </div>
-              <button
-                type="button"
-                className="article-read-button modal-done"
-                onClick={() => setSelectedArticle(null)}
-              >
-                Selesai Membaca
-              </button>
-            </article>
+            ))}
+          </div>
+          <select className="ui-select" aria-label="Kategori" value={category} onChange={(event) => setCategory(event.target.value)}>
+            <option value="">Semua Kategori</option>
+            {categories.map((item) => <option key={item}>{item}</option>)}
+          </select>
+        </div>
+
+        {type === 'video' && !subscribed && (
+          <div className="ui-card outlined ui-row">
+            <div>
+              <h2 className="ui-title icon"><Icon name="crown" size={26} /> Video Edukasi untuk pelanggan</h2>
+              <p className="ui-text">Berlangganan untuk memutar semua video edukasi di CalmMind.</p>
+            </div>
+            <Link to="/berlangganan" className="ui-button gold">Berlangganan</Link>
           </div>
         )}
+
+        {texts.length > 0 && <div className="ui-two">{texts.map((item) => <ArticleCard key={item.id} {...cardProps(item)} />)}</div>}
+        {videos.length > 0 && <div className="ui-three">{videos.map((item) => <VideoCard key={item.id} {...cardProps(item)} />)}</div>}
+
+        {texts.length + videos.length === 0 && (
+          <div className="ui-empty">
+            <Icon name={type === 'video' ? 'video' : 'search'} size={34} />
+            {type === 'video' && !keyword && !category
+              ? 'Belum ada video edukasi yang terbit.'
+              : type === 'simpanan' && bookmarks.length === 0
+                ? 'Belum ada artikel tersimpan. Tekan tanda simpan pada artikel yang kamu suka.'
+                : 'Artikel tidak ditemukan. Coba kata kunci atau kategori lain.'}
+          </div>
+        )}
+
+        <p className="ui-note">
+          Artikel dan video ditujukan sebagai informasi dan edukasi, bukan pengganti diagnosis atau konsultasi
+          dengan tenaga kesehatan profesional.
+        </p>
       </div>
     </UserLayout>
+  )
+}
+
+function Reader({ article, subscribed }) {
+  const navigate = useNavigate()
+  const video = article && getYoutubeId(article.videoUrl)
+
+  return (
+    <>
+      <header className="ui-head">
+        <h1>Mind Library</h1>
+        <p>Wawasan terlatih dari psikolog untuk membantumu memahami diri sendiri.</p>
+      </header>
+      <div className="ui-card reader">
+        <button type="button" className="ui-back" onClick={() => navigate('/artikel')}><Icon name="arrowLeft" size={20} /> Kembali</button>
+        {!article ? (
+          <div className="ui-empty">Artikel tidak ditemukan atau sudah tidak terbit.</div>
+        ) : (
+          <article>
+            <span className="ui-tag">{article.category}</span>
+            <h2>{article.title}</h2>
+            <div className="reader-author">
+              <Avatar name={article.author} size={56} />
+              <div><strong>{article.author}</strong><span>Terbit {formatDate(article.date)}</span></div>
+            </div>
+            {video && (
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${video}`}
+                title={article.title}
+                allow="encrypted-media; picture-in-picture; fullscreen"
+                allowFullScreen
+              />
+            )}
+            {article.isVideo && !video && (
+              <div className="ui-empty">
+                <Icon name="lock" size={32} />
+                {subscribed ? 'Video ini belum bisa diputar.' : 'Video ini khusus pelanggan CalmMind.'}
+                {!subscribed && <><br /><Link to="/berlangganan" className="ui-button gold">Berlangganan</Link></>}
+              </div>
+            )}
+            {String(article.content || '').split('\n').filter((line) => line.trim()).map((line, index) => <p key={index}>{line}</p>)}
+          </article>
+        )}
+      </div>
+    </>
   )
 }
 

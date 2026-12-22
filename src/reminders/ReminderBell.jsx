@@ -3,12 +3,13 @@ import { useNavigate } from 'react-router-dom'
 import './Reminders.css'
 import { markRemindersRead } from '../api/store'
 import { useList } from '../api/useList'
+import Icon from '../components/Icon'
 import ReminderSettings from './ReminderSettings'
 
-const icons = { consultation: '☏', mood: '♡', assessment: '☑', payment: '✦' }
+const icons = { consultation: 'doctor', mood: 'mood', assessment: 'chart', payment: 'crown' }
 
 // Lonceng pengingat di kepala halaman User beserta daftarnya.
-function ReminderBell({ className = '' }) {
+function ReminderBell() {
   const navigate = useNavigate()
   const reminders = useList('reminders')
   const [open, setOpen] = useState(false)
@@ -44,7 +45,7 @@ function ReminderBell({ className = '' }) {
   }
 
   return (
-    <div className={`reminder ${className}`} ref={boxRef}>
+    <div className="reminder" ref={boxRef}>
       <button
         type="button"
         className="reminder-bell"
@@ -52,10 +53,7 @@ function ReminderBell({ className = '' }) {
         aria-expanded={open}
         aria-label={unread.length > 0 ? `Pengingat, ${unread.length} belum dibaca` : 'Pengingat'}
       >
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z" />
-          <path d="M10 20a2.2 2.2 0 0 0 4 0" />
-        </svg>
+        <Icon name="bell" size={24} />
         {unread.length > 0 && <span className="reminder-count">{unread.length > 9 ? '9+' : unread.length}</span>}
       </button>
 
@@ -84,7 +82,7 @@ function ReminderBell({ className = '' }) {
                       className={reminder.read ? 'reminder-item' : 'reminder-item unread'}
                       onClick={() => openReminder(reminder)}
                     >
-                      <span className="reminder-icon" aria-hidden="true">{icons[reminder.type]}</span>
+                      <span className="reminder-icon" aria-hidden="true"><Icon name={icons[reminder.type]} size={20} /></span>
                       <span className="reminder-text">
                         <strong>{reminder.title}</strong>
                         <span>{reminder.message}</span>

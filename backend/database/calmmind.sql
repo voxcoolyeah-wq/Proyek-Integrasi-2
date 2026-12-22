@@ -306,7 +306,9 @@ CREATE TABLE articles (
   status   VARCHAR(20)  NOT NULL DEFAULT 'Draft',
   date     DATE         NULL,
   excerpt  TEXT         NULL,
-  content  MEDIUMTEXT   NULL
+  content  MEDIUMTEXT   NULL,
+  video_url VARCHAR(255) NOT NULL DEFAULT '', -- tautan YouTube untuk video edukasi
+  author_id VARCHAR(64)  NOT NULL DEFAULT ''  -- diisi untuk artikel tulisan Mitra
 ) ENGINE=InnoDB;
 
 CREATE TABLE article_bookmarks (
@@ -325,6 +327,7 @@ CREATE TABLE mood_entries (
   mood       VARCHAR(30) NOT NULL,
   note       TEXT        NULL,
   created_at DATETIME    NOT NULL,
+  test_type  VARCHAR(20) NOT NULL DEFAULT '', -- stress, depresi, burnout, kesepian; kosong = tes versi lama
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 

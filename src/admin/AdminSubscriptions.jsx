@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import AdminLayout from './AdminLayout'
+import Icon from '../components/Icon'
 import SubscriberManager from './SubscriberManager'
 import { addItem, removeItem, updateItem } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
@@ -206,38 +207,37 @@ function AdminSubscriptions() {
     <>
       <AdminLayout
         title="Langganan & Konsultasi Khusus"
-        breadcrumb="Langganan & Layanan"
         subtitle="Atur paket langganan, layanan Konsultasi Khusus, dan pantau pelanggan."
       >
 
         <section className="admin-stats-grid">
           <article className="admin-stat-card">
-            <div className="admin-stat-icon purple">✦</div>
+            <Icon name="crown" />
             <p>Pelanggan Aktif</p>
             <h3>{runningSubs.length}</h3>
             <span>Dari {subscriptions.length} transaksi paket</span>
           </article>
           <article className="admin-stat-card">
-            <div className="admin-stat-icon green">▤</div>
+            <Icon name="article" />
             <p>Paket Aktif</p>
             <h3>{plans.filter((plan) => plan.active).length}</h3>
             <span>Dari {plans.length} paket</span>
           </article>
           <article className="admin-stat-card">
-            <div className="admin-stat-icon blue">☏</div>
+            <Icon name="video" />
             <p>Sesi Konsultasi Khusus</p>
             <h3>{specialSessions.length}</h3>
             <span>{specialSessions.filter((item) => item.status === 'Menunggu Konfirmasi').length} menunggu konfirmasi</span>
           </article>
           <article className="admin-stat-card">
-            <div className="admin-stat-icon pink">Rp</div>
+            <Icon name="wallet" />
             <p>Nilai Pesanan</p>
-            <h3 style={{ fontSize: 20 }}>{formatRupiah(revenue)}</h3>
+            <h3>{formatRupiah(revenue)}</h3>
             <span>Paket + konsultasi lunas, tanpa yang batal</span>
           </article>
         </section>
 
-        <div style={{ display: 'flex', gap: 8, margin: '26px 0 18px', flexWrap: 'wrap' }}>
+        <div className="ui-pills admin-tabs">
           {[
             ['plans', 'Paket Langganan'],
             ['services', 'Layanan Konsultasi Khusus'],
@@ -246,7 +246,7 @@ function AdminSubscriptions() {
             <button
               type="button"
               key={id}
-              className={`pm-btn ${tab === id ? 'pm-btn-primary' : 'pm-btn-ghost'}`}
+              className={`ui-pill ${tab === id ? 'active' : ''}`}
               onClick={() => setTab(id)}
             >
               {label}
@@ -291,14 +291,14 @@ function AdminSubscriptions() {
                       </li>
                     ))}
                   </ul>
-                  <div className="ks-nav" style={{ marginTop: 0 }}>
-                    <button type="button" className="pm-btn pm-btn-ghost" onClick={() => openPlanForm(plan)}>
+                  <div className="pm-row-actions">
+                    <button type="button" className="pm-btn pm-btn-ghost pm-btn-sm" onClick={() => openPlanForm(plan)}>
                       Ubah
                     </button>
-                    <button type="button" className="pm-btn pm-btn-ghost" onClick={() => togglePlan(plan)}>
+                    <button type="button" className="pm-btn pm-btn-ghost pm-btn-sm" onClick={() => togglePlan(plan)}>
                       {plan.active ? 'Nonaktifkan' : 'Aktifkan'}
                     </button>
-                    <button type="button" className="pm-btn pm-btn-danger" onClick={() => deletePlan(plan)} aria-label={`Hapus ${plan.name}`}>
+                    <button type="button" className="pm-btn pm-btn-danger pm-btn-sm" onClick={() => deletePlan(plan)} aria-label={`Hapus ${plan.name}`}>
                       Hapus
                     </button>
                   </div>
@@ -346,7 +346,7 @@ function AdminSubscriptions() {
                         </span>
                       </td>
                       <td>
-                        <div style={{ display: 'flex', gap: 8 }}>
+                        <div className="pm-row-actions">
                           <button type="button" className="pm-btn pm-btn-ghost" onClick={() => openServiceForm(item)}>
                             Ubah
                           </button>

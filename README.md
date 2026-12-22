@@ -251,6 +251,7 @@ Catatan:
 | Mitra | Konsultasi masuk | dari User | ✓ | terima, tolak, selesai, batalkan | - |
 | Mitra | Catatan sesi | ✓ | ✓ | ✓ | ✓ |
 | Mitra | Jadwal | ✓ | ✓ | ✓ | ✓ |
+| Mitra | Artikel & video edukasi | ✓ | ✓ | milik sendiri | milik sendiri |
 | Admin | Pengguna, konselor, artikel | ✓ | ✓ | ✓ | ✓ |
 | Admin | Konsultasi | ✓ | ✓ | ✓ | ✓ |
 | Admin | Paket, layanan khusus, langganan | ✓ | ✓ | ✓ | ✓ |
@@ -260,7 +261,7 @@ Catatan:
 | Admin | Komunitas | postingan sendiri | ✓ | postingan sendiri, status laporan | semua konten |
 
 Peran User tidak punya fitur hapus, dan server menolak permintaan hapus dari akun User. Akun User dihapus oleh Admin
-lewat Manajemen Pengguna.
+lewat Manajemen User.
 
 ---
 
@@ -308,6 +309,25 @@ Database **tidak perlu** diimpor ulang.
 | GET, POST, PUT, DELETE | `/organizations`, `/orgMembers`, `/orgPrograms`, `/orgPackages` | Data instansi, anggota, paket terjual, dan daftar paket (aturan akses di `lib/organizations.php`) |
 
 ---
+
+## Tampilan sesuai Figma
+
+Tampilan User, Mitra, dan Admin mengikuti prototype Figma dari Proyek Integrasi 1.
+
+Kalau kamu sudah pernah memasang CalmMind, setelah `git pull` cukup **salin ulang isi folder
+`backend` ke `C:\xampp\htdocs\calmmind-api`**. Jangan impor ulang `calmmind.sql`, karena
+datamu akan terhapus. Kolom database yang baru ditambahkan otomatis.
+
+| Yang ingin diubah | File |
+| --- | --- |
+| Warna, font, dan sudut kartu | `src/styles/theme.css` |
+| Judul, kartu, tombol, dan pil | `src/styles/ui.css` |
+| Sidebar semua peran | `src/components/AppShell.jsx` |
+| Isi menu | `UserLayout.jsx`, `MitraLayout.jsx`, `AdminLayout.jsx` |
+| Gambar latar dan logo dari Figma | `public/assets/figma` |
+
+Untuk menambah video edukasi, buka **Admin > Manajemen Konten** (atau **Artikel & Edukasi** di akun
+Mitra), lalu isi tautan YouTube di formulir artikel. Video hanya bisa diputar pelanggan.
 
 ## Masalah yang sering terjadi
 
@@ -373,6 +393,7 @@ backend/                  ← disalin ke C:\xampp\htdocs\calmmind-api
   lib/packages.php        jadwal sesi berikutnya untuk paket beberapa sesi
   lib/calls.php           ruang video/voice call: kehadiran dan penghubung antar-browser
   lib/community.php       suka, komentar, dan balasan di Community
+  lib/upgrades.php        menambah kolom baru ke database lama secara otomatis
   lib/reminders.php       pengingat User: aturan, pengaturan, dan tanda dibaca
   database/calmmind.sql   skema tabel + data awal
 src/

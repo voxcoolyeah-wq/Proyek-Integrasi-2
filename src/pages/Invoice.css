@@ -1,0 +1,167 @@
+.invoice {
+  --cm-font-body: var(--cm-font-sans);
+  --cm-font-heading: var(--cm-font-sans);
+  max-width: 860px;
+  margin: 62px auto 0;
+  color: var(--cm-text);
+  font-family: var(--cm-font-sans);
+  font-size: 15px;
+}
+
+.invoice small {
+  color: var(--cm-text-muted);
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+}
+
+.invoice header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 24px 0;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #b9abc9;
+}
+
+.invoice h1 {
+  margin: 0;
+  color: var(--cm-purple-600);
+  font-size: 38px;
+  font-weight: 800;
+}
+
+.invoice-to,
+.invoice-sum {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.invoice-to > div {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+}
+
+.invoice-to > div:last-child {
+  text-align: right;
+}
+
+.invoice-to > div:first-child strong {
+  color: var(--cm-purple-600);
+  font-size: 19px;
+}
+
+.invoice-table {
+  margin: 34px 0 44px;
+  overflow-x: auto;
+}
+
+.invoice table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.invoice th {
+  padding: 12px 14px;
+  background: var(--cm-purple-100);
+  color: var(--cm-purple-800);
+  font-size: 13px;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.invoice td {
+  padding: 18px 14px;
+  text-align: right;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.invoice th:first-child,
+.invoice td:first-child {
+  text-align: left;
+  white-space: normal;
+}
+
+.invoice td small {
+  display: block;
+  margin-top: 4px;
+}
+
+.invoice-method {
+  min-width: 240px;
+  padding: 16px 20px;
+  border: 1px solid #d6c8e4;
+  border-radius: 14px;
+  background: var(--cm-purple-50);
+}
+
+.invoice-method p {
+  margin: 8px 0 0;
+}
+
+.invoice dl {
+  flex: 0 1 330px;
+  margin: 0;
+}
+
+.invoice dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 16px;
+}
+
+.invoice dd {
+  margin: 0;
+}
+
+.invoice .total {
+  margin-top: 8px;
+  padding: 13px 16px;
+  border-radius: 8px;
+  background: var(--cm-indigo);
+  color: #fff;
+  font-weight: 700;
+}
+
+.invoice footer {
+  display: grid;
+  gap: 4px;
+  margin-top: 70px;
+  color: var(--cm-purple-800);
+}
+
+.invoice footer strong {
+  font-size: 18px;
+}
+
+@media print {
+  .shell-sidebar,
+  .shell-actions,
+  .invoice-tools {
+    display: none !important;
+  }
+
+  .shell {
+    background: #fff !important;
+  }
+
+  .invoice {
+    margin: 0 auto;
+    print-color-adjust: exact;
+  }
+}
+
+@media (max-width: 600px) {
+  .invoice-table th,
+  .invoice-table td {
+    padding-right: 6px;
+    padding-left: 6px;
+    font-size: 13px;
+  }
+}

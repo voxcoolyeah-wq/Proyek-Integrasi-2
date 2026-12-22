@@ -4,6 +4,7 @@ import { CalmMindMark } from './components/CalmMindLogo'
 
 // Halaman utama dan autentikasi
 import Home from './pages/Home'
+import About from './pages/About'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import ForgotPassword from './pages/ForgotPassword'
@@ -18,6 +19,7 @@ import Profile from './pages/Profile'
 import Community from './pages/Community'
 import Berlangganan from './pages/Berlangganan'
 import KonsultasiKhusus from './pages/KonsultasiKhusus'
+import Invoice from './pages/Invoice'
 import ProgramInstansi from './pages/ProgramInstansi'
 import UntukInstansi from './pages/UntukInstansi'
 
@@ -39,6 +41,8 @@ import MitraDashboard from './Mitra/MitraDashboard'
 import MitraConsultation from './Mitra/MitraConsultation'
 import MitraSchedule from './Mitra/MitraSchedule'
 import MitraProfile from './Mitra/MitraProfile'
+import MitraMessages from './Mitra/MitraMessages'
+import MitraArticles from './Mitra/MitraArticles'
 import MitraFinance from './Mitra/MitraFinance'
 
 // Ruang video call (User dan Mitra)
@@ -79,6 +83,7 @@ function App() {
 
         {/* HALAMAN UTAMA DAN AUTENTIKASI */}
         <Route path="/" element={<Home />} />
+        <Route path="/tentang" element={<About />} />
         <Route path="/login" element={<Login />} />
         <Route path="/admin/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -95,6 +100,7 @@ function App() {
         <Route path="/community" element={<Community />} />
         <Route path="/berlangganan" element={<Berlangganan />} />
         <Route path="/konsultasi-khusus" element={<KonsultasiKhusus />} />
+        <Route path="/invoice/:kind/:id" element={<Invoice />} />
         <Route path="/program-instansi" element={<ProgramInstansi />} />
         <Route path="/untuk-instansi" element={<UntukInstansi />} />
 
@@ -111,6 +117,9 @@ function App() {
           path="/mitra/konsultasi"
           element={<MitraConsultation />}
         />
+
+        <Route path="/mitra/pesan" element={<MitraMessages />} />
+        <Route path="/mitra/artikel" element={<MitraArticles />} />
 
         <Route
           path="/mitra/jadwal"

@@ -1,233 +1,145 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import UserLayout from '../User/UserLayout'
+import { ArticleCard, VideoCard } from '../components/ArticleCard'
+import Avatar from '../components/Avatar'
+import Icon from '../components/Icon'
+import MoodPicker from '../components/MoodPicker'
+import { useList, useRefresh } from '../api/useList'
+import { addItem, updateItem } from '../api/store'
+import { getAssessmentInfo } from '../utils/assessments'
+import { getPartners } from '../utils/calmmindData'
+import { getTodayEntry } from '../utils/moods'
 import './Dashboard.css'
-import { getList } from '../api/store'
 
-const features = [
-  {
-    icon: '♡',
-    title: 'Self Assessment',
-    description: 'Kenali kondisi dirimu melalui refleksi singkat.',
-    link: '/self-assessment',
-    color: 'lavender',
-  },
-  {
-    icon: '☁',
-    title: 'Mood Tracker',
-    description: 'Catat dan kenali perubahan suasana hatimu.',
-    link: '/mood-tracker',
-    color: 'pink',
-  },
-  {
-    icon: '✧',
-    title: 'Konsultasi',
-    description: 'Temukan dukungan dari tenaga profesional.',
-    link: '/konsultasi',
-    color: 'blue',
-  },
-  {
-    icon: '☷',
-    title: 'Artikel Edukasi',
-    description: 'Pelajari cara merawat kesehatan mental.',
-    link: '/artikel',
-    color: 'peach',
-  },
-]
+const ACTIVE = ['Menunggu Konfirmasi', 'Dikonfirmasi']
 
-const moodEmojis = {
-  Senang: '😄',
-  Bahagia: '😊',
-  Tenang: '😌',
-  'Biasa saja': '😐',
-  Sedih: '😢',
-  Cemas: '😟',
-  Stres: '😣',
+function relativeDay(date) {
+  const today = new Date(new Date().toLocaleDateString('en-CA') + 'T00:00:00')
+  const days = Math.round((new Date(`${date}T00:00:00`) - today) / 86400000)
+  if (days === 0) return 'Hari ini'
+  if (days === 1) return 'Besok'
+  return new Date(`${date}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' })
 }
 
 function Dashboard() {
-  const [userName] = useState(
-    () => localStorage.getItem('calmmindUserName') || 'Pengguna CalmMind'
-  )
-  const [moodEntries, setMoodEntries] = useState(() => getList('moodEntries'))
+  const navigate = useNavigate()
+  const moods = useList('moodEntries')
+  const consultations = useList('consultations')
+  const assessments = useList('selfAssessments')
+  const articles = useList('articles')
+  useRefresh('moodEntries,consultations,selfAssessments,articles')
+  const [message, setMessage] = useState('')
 
-  // Segarkan catatan mood bila data dari server berubah.
-  useEffect(() => {
-    const handleStorageChange = () => {
-      setMoodEntries(getList('moodEntries'))
-    }
+  const name = localStorage.getItem('calmmindUserName') || 'Pengguna CalmMind'
+  const today = getTodayEntry(moods)
 
-    window.addEventListener('storage', handleStorageChange)
+  const now = new Date()
+  const upcoming = consultations
+    // Sesi masih dianggap terdekat sampai satu jam setelah mulai (WIB).
+    .filter((item) => ACTIVE.includes(item.status) && new Date(`${item.date}T${item.time}:00+07:00`).getTime() + 3600000 > now)
+    .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
+    .slice(0, 2)
+  const latest = assessments[0]
+  const info = latest && getAssessmentInfo(latest)
 
-    return () => {
-      window.removeEventListener('storage', handleStorageChange)
-    }
-  }, [])
+  const published = articles.filter((item) => item.status === 'Terbit')
+  const reading = published.filter((item) => !item.isVideo).slice(0, 2)
+  const videos = published.filter((item) => item.isVideo).slice(0, 3)
 
-  const latestMood = moodEntries.length > 0 ? moodEntries[0] : null
-
-  const todayDate = new Date().toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-
-  const firstName = userName.trim().split(' ')[0]
-  const userInitial = userName.trim().charAt(0).toUpperCase() || 'U'
+  // Satu ketukan menyimpan mood hari ini. Memilih lagi mengubah catatan yang sama.
+  const pickMood = async (mood) => {
+    const saved = today
+      ? await updateItem('moodEntries', today.id, { mood })
+      : await addItem('moodEntries', { id: Date.now(), mood, note: '', date: new Date().toISOString() })
+    setMessage(saved ? `Mood "${mood}" tersimpan untuk hari ini.` : 'Mood belum tersimpan. Coba lagi.')
+  }
 
   return (
     <UserLayout>
-      <div className="dashboard-page">
-        <header className="dashboard-topbar">
-          <div>
-            <p className="dashboard-date">RUANG AMAN UNTUK DIRIMU</p>
-            <h1>Dashboard</h1>
-            <p className="dashboard-today">{todayDate}</p>
-          </div>
+      <header className="ui-head">
+        <h1>Hallo, {name}</h1>
+        <p>Bagaimana keadaan dan pikiranmu hari ini?</p>
+      </header>
 
-          <div className="dashboard-profile">
-            <div className="profile-avatar">{userInitial}</div>
-            <div>
-              <strong>{userName}</strong>
-              <p>Member CalmMind</p>
-            </div>
-          </div>
-        </header>
-
-        <section className="dashboard-welcome">
-          <div className="welcome-content">
-            <span className="welcome-tag">♡ SELAMAT DATANG</span>
-
-            <h2>Halo, {firstName}! Apa kabar dirimu hari ini?</h2>
-
-            <p>
-              Tidak perlu terburu-buru. Berikan dirimu ruang
-              untuk bernapas dan dengarkan apa yang kamu rasakan.
-              Setiap langkah kecil untuk merawat diri sangat berarti.
+      <div className="ui-stack">
+        <section className="ui-card">
+          <h2 className="ui-title">Bagaimana perasaanmu, kondisi pikiran, energi, dan perasaanmu hari ini?</h2>
+          <p className="ui-text">Pilih satu mood untuk mencatat kondisi mentalmu hari ini.</p>
+          <MoodPicker selected={today?.mood} onSelect={pickMood} />
+          {message && (
+            <p className="dash-message" role="status">
+              {message} <Link to="/mood-tracker" className="ui-link">Tambah cerita <Icon name="arrowRight" size={16} /></Link>
             </p>
-
-            <Link to="/mood-tracker" className="welcome-button">
-              Catat perasaanmu <span>→</span>
-            </Link>
-          </div>
-
-          <div className="welcome-art" aria-hidden="true">
-            <div className="art-circle art-circle-one" />
-            <div className="art-circle art-circle-two" />
-            <div className="art-heart">♡</div>
-            <span className="art-star star-one">✦</span>
-            <span className="art-star star-two">✧</span>
-          </div>
-        </section>
-
-        <section className="dashboard-mood-summary">
-          <div className="section-heading">
-            <div>
-              <span className="section-eyebrow">PERJALANAN DIRIMU</span>
-              <h2>Ringkasan Mood Tracker</h2>
-              <p>
-                Lihat kembali catatan suasana hati yang sudah kamu buat.
-              </p>
-            </div>
-
-            <Link to="/mood-tracker" className="section-more-link">
-              Buka Mood Tracker →
-            </Link>
-          </div>
-
-          <div className="mood-summary-grid">
-            <div className="mood-summary-box">
-              <span className="summary-icon">♡</span>
-              <div>
-                <strong>{moodEntries.length}</strong>
-                <p>Total catatan mood</p>
-              </div>
-            </div>
-
-            <div className="mood-summary-box latest-mood-box">
-              <span className="summary-icon">
-                {latestMood
-                  ? moodEmojis[latestMood.mood] || '🙂'
-                  : '☁️'}
-              </span>
-              <div>
-                <strong>{latestMood ? latestMood.mood : 'Belum ada'}</strong>
-                <p>Suasana hati terakhir</p>
-              </div>
-            </div>
-
-            <div className="mood-summary-box">
-              <span className="summary-icon">✧</span>
-              <div>
-                <strong>
-                  {latestMood
-                    ? new Date(latestMood.date).toLocaleDateString('id-ID', {
-                        day: 'numeric',
-                        month: 'short',
-                      })
-                    : '—'}
-                </strong>
-                <p>Tanggal catatan terakhir</p>
-              </div>
-            </div>
-          </div>
-
-          {!latestMood && (
-            <div className="mood-empty-notice">
-              <span>🌱</span>
-              <p>
-                Kamu belum memiliki catatan mood. Mulai dengan mencatat
-                perasaanmu hari ini.
-              </p>
-              <Link to="/mood-tracker">Mulai sekarang</Link>
-            </div>
           )}
         </section>
 
-        <section className="features-section">
-          <div className="section-heading">
-            <div>
-              <span className="section-eyebrow">TEMAN PERJALANANMU</span>
-              <h2>Jelajahi layanan CalmMind</h2>
-              <p>
-                Temukan dukungan yang sesuai dengan kebutuhanmu.
-              </p>
+        <div className="ui-two">
+          <section className="ui-card outlined">
+            <div className="ui-row">
+              <h2 className="ui-title icon"><Icon name="calendarMonth" size={26} /> Konsultasi Terdekat</h2>
+              <Link to="/konsultasi?tab=history" className="ui-link">Lihat Semua <Icon name="arrowRight" size={18} /></Link>
             </div>
-          </div>
-
-          <div className="feature-grid">
-            {features.map((feature) => (
-              <article className="feature-card" key={feature.title}>
-                <div className={`feature-icon ${feature.color}`}>
-                  {feature.icon}
+            {upcoming.length === 0 ? (
+              <div className="dash-empty">
+                <p>Belum ada jadwal konsultasi.</p>
+                <Link to="/konsultasi" className="ui-button">Booking Jadwal</Link>
+              </div>
+            ) : (
+              upcoming.map((item) => (
+                <div className="dash-session" key={item.id}>
+                  <Avatar
+                    name={item.counselorName}
+                    photo={getPartners().find((partner) => partner.email === item.counselorEmail)?.photo}
+                    size={72}
+                    shape="square"
+                  />
+                  <div>
+                    <strong>{item.counselorName}</strong>
+                    <span><Icon name="clock" size={17} /> {relativeDay(item.date)}, {item.time} WIB</span>
+                    <span className="ui-tag">
+                      <Icon name={item.method === 'Video Call' ? 'video' : item.method === 'Voice Call' ? 'phone' : 'comment'} size={16} />
+                      {item.method}
+                    </span>
+                    {item.status !== 'Dikonfirmasi' && <small>Menunggu konfirmasi konselor</small>}
+                  </div>
                 </div>
+              ))
+            )}
+          </section>
 
-                <h3>{feature.title}</h3>
-                <p>{feature.description}</p>
+          <section className="ui-card outlined">
+            <div className="ui-row">
+              <h2 className="ui-title icon"><Icon name="trend" size={26} /> Hasil Assessment Terakhir</h2>
+              <Link to="/self-assessment?lihat=riwayat" className="ui-link">Lihat Semua <Icon name="arrowRight" size={18} /></Link>
+            </div>
+            {info ? (
+              <>
+                <div className="dash-assessment">
+                  <span className="ui-tag">{info.level}</span>
+                  <div>
+                    <strong>Hasil {info.testName}</strong>
+                    <small>{new Date(latest.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</small>
+                  </div>
+                </div>
+                <p className="dash-advice">Saran: {info.suggestion}</p>
+              </>
+            ) : (
+              <div className="dash-empty">
+                <p>Kamu belum pernah mengisi self assessment.</p>
+                <button type="button" className="ui-button" onClick={() => navigate('/self-assessment')}>Mulai Tes</button>
+              </div>
+            )}
+          </section>
+        </div>
 
-                <Link to={feature.link} className="feature-link">
-                  Jelajahi layanan <span>→</span>
-                </Link>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="dashboard-encouragement">
-          <span>🌷</span>
-          <div>
-            <h3>Ingat, kamu berharga.</h3>
-            <p>
-              Tidak apa-apa jika hari ini terasa berat. Kamu tidak harus
-              menjalani semuanya sendirian.
-            </p>
-          </div>
-        </section>
-
-        <footer className="dashboard-footer">
-          CalmMind — Langkah kecil menuju dirimu yang lebih baik. ♡
-        </footer>
+        <div className="ui-row dash-section-title">
+          <h2 className="ui-title">Rekomendasi Artikel & Edukasi Pilihan</h2>
+          <Link to="/artikel" className="ui-link">Lihat Semua <Icon name="arrowRight" size={18} /></Link>
+        </div>
+        {published.length === 0 && <div className="ui-empty">Belum ada artikel yang terbit.</div>}
+        {reading.length > 0 && <div className="ui-two">{reading.map((item) => <ArticleCard key={item.id} article={item} />)}</div>}
+        {videos.length > 0 && <div className="ui-three">{videos.map((item) => <VideoCard key={item.id} article={item} />)}</div>}
       </div>
     </UserLayout>
   )

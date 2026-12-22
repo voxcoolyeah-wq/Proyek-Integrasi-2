@@ -1,19 +1,24 @@
 
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import UserLayout from '../User/UserLayout'
+import AuthField from '../components/AuthField'
+import Avatar from '../components/Avatar'
+import ConsultationHistory from '../components/ConsultationHistory'
+import Icon from '../components/Icon'
+import '../Auth.css'
 import './Profile.css'
 import { validateEmail, validateName, validatePhone } from '../utils/validation'
 import AccountSettings from '../components/AccountSettings'
 import { getCurrentUser, updateProfile } from '../api/store'
+import { useRefresh } from '../api/useList'
+import { getActiveSubscription } from '../utils/subscriptionData'
 
-function getInitials(name) {
-  return String(name || 'Pengguna')
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() || '')
-    .join('')
-}
+const TABS = [
+  { id: 'profil', icon: 'person', label: 'Edit Profil' },
+  { id: 'riwayat', icon: 'history', label: 'Riwayat Konsultasi' },
+  { id: 'keamanan', icon: 'shieldPerson', label: 'Keamanan Akun' },
+]
 
 function Profile() {
   // Data profil diambil dari akun yang sedang login (tabel users).
@@ -31,6 +36,8 @@ function Profile() {
     }
   })
 
+  const [tab, setTab] = useState('profil')
+  useRefresh('consultations,subscriptions')
   const [notice, setNotice] = useState('')
   const [noticeType, setNoticeType] = useState('success')
 
@@ -126,255 +133,75 @@ function Profile() {
     }
   }
 
+  const plan = getActiveSubscription(localStorage.getItem('calmmindUserEmail'))
+
   return (
     <UserLayout>
-      <div className="user-profile-page">
+      <header className="ui-head">
+        <h1>Pengaturan Profil</h1>
+        <p>Kelola informasi akun Anda dan tinjau aktivitas kesehatan mental Anda.</p>
+      </header>
 
-        {/* HEADER */}
-        <section className="user-profile-heading">
-          <div>
-            <span className="user-profile-eyebrow">
-              AKUN CALMMIND
-            </span>
+      <div className="profile-grid">
+        <aside className="ui-card profile-side">
+          <Avatar name={profile.name} photo={profile.photo} size={96} />
+          <strong>{getCurrentUser()?.name || profile.name}</strong>
+          <span className="ui-tag">{plan ? plan.planName : 'Member'}</span>
+          <nav aria-label="Pengaturan profil">
+            {TABS.map((item) => (
+              <button key={item.id} type="button" className={`ui-pill ${tab === item.id ? 'active' : ''}`} onClick={() => setTab(item.id)}>
+                <Icon name={item.icon} size={22} /> {item.label}
+              </button>
+            ))}
+            <Link to="/berlangganan" className="ui-pill"><Icon name="crown" size={22} /> Status Berlangganan</Link>
+          </nav>
+        </aside>
 
-            <h1>Profil Saya</h1>
-
-            <p>
-              Kelola informasi pribadi dan preferensi akun
-              CalmMind kamu.
-            </p>
-          </div>
-
-          <div className="user-profile-heading-icon">
-            ♡
-          </div>
-        </section>
-
-        <form
-          className="user-profile-form"
-          onSubmit={handleSubmit}
-        >
-
-          {/* FOTO PROFIL */}
-          <section className="profile-card">
-
-            <div className="profile-card-heading">
-              <h2>Foto Profil</h2>
-              <p>
-                Gunakan foto yang membantu kamu mengenali akunmu.
-              </p>
-            </div>
-
-            <div className="profile-photo-content">
-
-              <div className="profile-avatar-preview">
-                {profile.photo ? (
-                  <img
-                    src={profile.photo}
-                    alt="Foto profil pengguna"
-                  />
-                ) : (
-                  <span>{getInitials(profile.name)}</span>
-                )}
-              </div>
-
-              <div className="profile-photo-actions">
-
-                <strong>
-                  {profile.name || 'Pengguna CalmMind'}
-                </strong>
-
-                <span>{profile.email}</span>
-
-                <div className="profile-photo-buttons">
-
-                  <label className="profile-upload-button">
-                    Unggah Foto
-
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handlePhotoChange}
-                    />
-                  </label>
-
-                </div>
-
-                <small>
-                  Format gambar umum, maksimal 2 MB.
-                </small>
-
-              </div>
-            </div>
+        {tab === 'riwayat' && (
+          <section className="ui-card">
+            <h2 className="ui-title profile-title">Sesi Konsultasi</h2>
+            <ConsultationHistory />
           </section>
+        )}
 
-          {/* INFORMASI PRIBADI */}
-          <section className="profile-card">
+        {tab === 'keamanan' && <div className="profile-security"><AccountSettings canDelete={false} /></div>}
 
-            <div className="profile-card-heading">
-              <h2>Informasi Pribadi</h2>
-              <p>
-                Pastikan informasi akun kamu sudah sesuai.
-              </p>
+        {tab === 'profil' && (
+          <form className="ui-card profile-form" onSubmit={handleSubmit}>
+            <h2 className="ui-title">Informasi Pribadi</h2>
+
+            <div className="profile-photo">
+              <Avatar name={profile.name} photo={profile.photo} size={72} />
+              <label className="ui-button outline">
+                Unggah Foto
+                <input type="file" accept="image/*" onChange={handlePhotoChange} />
+              </label>
+              <small>Format gambar umum, maksimal 2 MB.</small>
             </div>
 
-            <div className="profile-fields-grid">
-
-              <div className="profile-field">
-                <label htmlFor="profile-name">
-                  Nama Lengkap
-                </label>
-
-                <input
-                  id="profile-name"
-                  name="name"
-                  type="text"
-                  value={profile.name}
-                  onChange={handleChange}
-                  placeholder="Masukkan nama lengkap"
-                  maxLength={80}
-                  required
-                />
-              </div>
-
-              <div className="profile-field">
-                <label htmlFor="profile-email">
-                  Alamat Email
-                </label>
-
-                <input
-                  id="profile-email"
-                  name="email"
-                  type="email"
-                  value={profile.email}
-                  onChange={handleChange}
-                  placeholder="nama@email.com"
-                  required
-                />
-              </div>
-
-              <div className="profile-field">
-                <label htmlFor="profile-phone">
-                  Nomor Telepon
-                </label>
-
-                <input
-                  id="profile-phone"
-                  name="phone"
-                  type="tel"
-                  value={profile.phone}
-                  onChange={handleChange}
-                  placeholder="Contoh: 081234567890"
-                  maxLength={20}
-                />
-              </div>
-
-              <div className="profile-field">
-                <label htmlFor="profile-gender">
-                  Jenis Kelamin
-                </label>
-
-                <select
-                  id="profile-gender"
-                  name="gender"
-                  value={profile.gender}
-                  onChange={handleChange}
-                >
-                  <option value="">
-                    Pilih jenis kelamin
-                  </option>
-
-                  <option value="Laki-laki">
-                    Laki-laki
-                  </option>
-
-                  <option value="Perempuan">
-                    Perempuan
-                  </option>
-
-                  <option value="Tidak ingin menyebutkan">
-                    Tidak ingin menyebutkan
-                  </option>
-                </select>
-              </div>
-
-              <div className="profile-field">
-                <label htmlFor="profile-birthdate">
-                  Tanggal Lahir
-                </label>
-
-                <input
-                  id="profile-birthdate"
-                  name="birthDate"
-                  type="date"
-                  value={profile.birthDate}
-                  onChange={handleChange}
-                />
-              </div>
-
-              <div className="profile-field profile-field-full">
-                <label htmlFor="profile-bio">
-                  Tentang Saya
-                </label>
-
-                <textarea
-                  id="profile-bio"
-                  name="bio"
-                  rows="4"
-                  value={profile.bio}
-                  onChange={handleChange}
-                  placeholder="Tuliskan deskripsi singkat tentang dirimu..."
-                  maxLength={300}
-                />
-
-                <small>
-                  {profile.bio.length}/300 karakter
-                </small>
-              </div>
-
+            <AuthField id="profile-name" label="Nama Lengkap" icon="person" name="name" type="text" value={profile.name} onChange={handleChange} placeholder="Masukkan nama lengkap" maxLength={80} required />
+            <AuthField id="profile-email" label="E-mail" icon="mail" name="email" type="email" value={profile.email} onChange={handleChange} placeholder="nama@email.com" required />
+            <div className="auth-row">
+              <AuthField id="profile-phone" label="Nomor Telepon" icon="phone" name="phone" type="tel" value={profile.phone} onChange={handleChange} placeholder="081234567890" maxLength={20} />
+              <AuthField id="profile-birthdate" label="Tanggal Lahir" icon="calendar" name="birthDate" type="date" value={profile.birthDate} onChange={handleChange} />
             </div>
-          </section>
+            <AuthField id="profile-gender" label="Jenis Kelamin" icon="gender">
+              <select id="profile-gender" name="gender" value={profile.gender} onChange={handleChange}>
+                <option value="">Pilih jenis kelamin</option>
+                <option>Laki-laki</option>
+                <option>Perempuan</option>
+                <option>Tidak ingin menyebutkan</option>
+              </select>
+            </AuthField>
+            <label className="ui-label">
+              Tentang Saya ({profile.bio.length}/300)
+              <textarea className="ui-input" name="bio" rows="4" value={profile.bio} onChange={handleChange} placeholder="Tuliskan deskripsi singkat tentang dirimu..." maxLength={300} />
+            </label>
 
-          {/* INFORMASI AKUN */}
-          <section className="profile-account-info">
-            <div className="profile-account-icon">
-              ✓
-            </div>
-
-            <div>
-              <strong>Informasi Akun</strong>
-
-              <p>
-                Perubahan profil disimpan di database CalmMind dan
-                berlaku di semua perangkat setelah kamu masuk.
-              </p>
-            </div>
-          </section>
-
-          {/* NOTIFIKASI */}
-          {notice && (
-            <div
-              className={`profile-notice ${noticeType}`}
-              role="status"
-            >
-              {notice}
-            </div>
-          )}
-
-          {/* TOMBOL SIMPAN */}
-          <div className="profile-form-actions">
-            <button
-              type="submit"
-              className="profile-save-button"
-              disabled={saving}
-            >
-              {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
-            </button>
-          </div>
-
-        </form>
-
-        <AccountSettings canDelete={false} />
+            {notice && <p className={`ui-message ${noticeType === 'error' ? 'error' : ''}`} role="status">{notice}</p>}
+            <button type="submit" className="ui-button profile-save" disabled={saving}>{saving ? 'Menyimpan...' : 'Simpan Perubahan'}</button>
+          </form>
+        )}
       </div>
     </UserLayout>
   )

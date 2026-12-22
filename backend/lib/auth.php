@@ -45,7 +45,20 @@ function handle_auth(string $method, string $action): void
         if (mb_strlen($name) < 3) throw new ApiError('Nama minimal terdiri dari 3 karakter.');
         if (!valid_email($email)) throw new ApiError('Format email belum benar, contoh: nama@email.com.');
         validate_password($password);
+        $birthDate = (string) ($body['birthDate'] ?? '');
+        if ($birthDate !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $birthDate)) {
+            throw new ApiError('Tanggal lahir belum benar.');
+        }
         $user = create_account($name, $email, password_hash($password, PASSWORD_DEFAULT), $role);
+
+        // Data diri opsional dari formulir Daftar.
+        $phone = mb_substr(trim((string) ($body['phone'] ?? '')), 0, 20);
+        $gender = mb_substr(trim((string) ($body['gender'] ?? '')), 0, 30);
+        query('UPDATE users SET phone = ?, gender = ?, birth_date = ? WHERE id = ?', [$phone, $gender, $birthDate, $user['id']]);
+        if ($role === 'mitra' && $phone !== '') {
+            query('UPDATE counselors SET phone = ? WHERE user_id = ?', [$phone, $user['id']]);
+        }
+        $user = query('SELECT * FROM users WHERE id = ?', [$user['id']])->fetch();
         send_json(['user' => public_user($user)], 201);
     }
 

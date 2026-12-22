@@ -1,0 +1,404 @@
+/* =====================================
+   BAGIAN BERSAMA HALAMAN APLIKASI
+   Judul, kartu putih, pil, tombol, dan isian sesuai desain Figma.
+===================================== */
+
+.ui-head {
+  min-height: 56px;
+  margin: 0 0 24px 6px;
+  padding-right: 130px;
+}
+
+.ui-head h1 {
+  margin: 0 0 4px;
+  color: var(--cm-purple-600);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.ui-head p {
+  margin: 0;
+  color: var(--cm-purple-700);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.ui-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px 0 6px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--cm-purple-600);
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ui-back:hover {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.ui-card {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 30px 34px;
+  border-radius: 36px;
+  background: #fff;
+}
+
+.ui-card.outlined {
+  border: 1.5px solid var(--cm-purple-600);
+}
+
+.ui-card.dark {
+  background: var(--cm-button);
+  color: #fff;
+}
+
+.ui-stack {
+  display: grid;
+  gap: 24px;
+}
+
+.ui-stack > * {
+  min-width: 0;
+}
+
+.ui-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(330px, 40%)), 1fr));
+  gap: 24px 30px;
+}
+
+.ui-three {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  gap: 22px;
+}
+
+.ui-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: 24px;
+}
+
+.ui-title {
+  margin: 0;
+  color: var(--cm-purple-600);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.ui-card.dark .ui-title {
+  color: #fff;
+}
+
+.ui-title.icon {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ui-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ui-text {
+  margin: 6px 0 0;
+  color: var(--cm-text-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.ui-card.dark .ui-text {
+  color: #fff;
+}
+
+.ui-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--cm-purple-600);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.ui-link:hover {
+  text-decoration: underline;
+}
+
+/* Pil pilihan (kategori, saringan, tab) */
+.ui-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ui-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 0 20px;
+  border: 1.5px solid var(--cm-purple-600);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--cm-purple-600);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.ui-pill:hover:not(:disabled) {
+  background: #fff;
+}
+
+.ui-pill.active {
+  border-color: var(--cm-button);
+  background: var(--cm-button);
+  color: #fff;
+}
+
+.ui-pill.locked {
+  border-color: #b7a6c9;
+  color: #7f6c96;
+}
+
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  box-sizing: border-box;
+  padding: 0 24px;
+  border: 1.5px solid transparent;
+  border-radius: 18px;
+  background: var(--cm-button);
+  color: #fff;
+  font-family: var(--cm-font-body);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.ui-button:hover:not(:disabled) {
+  background: var(--cm-button-hover);
+}
+
+.ui-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ui-button.outline {
+  border-color: var(--cm-purple-600);
+  background: #fff;
+  color: var(--cm-purple-600);
+}
+
+.ui-button.outline:hover:not(:disabled) {
+  background: var(--cm-purple-50);
+}
+
+.ui-button.accent {
+  background: var(--cm-accent);
+}
+
+.ui-button.gold {
+  background: var(--cm-gold);
+  color: #4c3f2a;
+}
+
+.ui-button.gold:hover {
+  background: #f5d425;
+}
+
+.ui-button.block {
+  width: 100%;
+}
+
+.ui-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 4px 14px;
+  border: 1px solid var(--cm-purple-600);
+  border-radius: 999px;
+  background: var(--cm-purple-50);
+  color: var(--cm-purple-700);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* Isian */
+.ui-label {
+  display: grid;
+  gap: 8px;
+  color: var(--cm-purple-700);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.ui-input {
+  width: 100%;
+  min-height: 50px;
+  padding: 10px 18px;
+  border: 1.5px solid transparent;
+  border-radius: 20px;
+  outline: none;
+  background: var(--cm-purple-100);
+  color: var(--cm-text);
+  font-family: var(--cm-font-body);
+  font-size: 15px;
+}
+
+textarea.ui-input {
+  min-height: 96px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.ui-search {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0 18px;
+  border-radius: 24px;
+  background: var(--cm-purple-100);
+  color: var(--cm-purple-600);
+}
+
+.ui-search:focus-within {
+  box-shadow: var(--cm-focus-ring);
+}
+
+.ui-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  box-shadow: none;
+  color: var(--cm-text);
+  font-size: 15px;
+}
+
+.ui-search input::placeholder {
+  color: #86719c;
+}
+
+.ui-select {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1.5px solid var(--cm-purple-600);
+  border-radius: 24px;
+  outline: none;
+  background: #fff;
+  color: var(--cm-purple-700);
+  font-family: var(--cm-font-body);
+  font-size: 14px;
+}
+
+.ui-message {
+  margin: 0;
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: var(--cm-purple-100);
+  color: var(--cm-purple-800);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.ui-message.error {
+  background: #fdecef;
+  color: #a12c4b;
+}
+
+.ui-empty {
+  padding: 34px 20px;
+  border: 1.5px dashed #cdbadb;
+  border-radius: 24px;
+  background: var(--cm-purple-50);
+  color: var(--cm-text-muted);
+  font-size: 15px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.ui-empty .cm-icon {
+  margin: 0 auto 10px;
+  color: var(--cm-purple-600);
+}
+
+.ui-empty .ui-button {
+  margin-top: 14px;
+}
+
+.ui-note {
+  margin: 0;
+  color: var(--cm-purple-700);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Grafik garis */
+.line-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--cm-purple-600);
+}
+
+.line-chart text {
+  fill: var(--cm-purple-700);
+  font-family: var(--cm-font-body);
+  font-size: 14px;
+}
+
+@media (max-width: 1100px) {
+  .ui-side {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 860px) {
+  .ui-head {
+    min-height: 0;
+    padding-right: 0;
+  }
+
+  .ui-head h1 {
+    font-size: 26px;
+  }
+
+  .ui-card {
+    padding: 22px 18px;
+    border-radius: 26px;
+  }
+}

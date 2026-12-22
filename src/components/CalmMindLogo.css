@@ -13,9 +13,23 @@
 
 .cm-logo-mark {
   flex-shrink: 0;
-  display: block;
+  display: grid;
+  place-items: center;
   border-radius: 28%;
-  box-shadow: 0 8px 20px rgba(112, 69, 147, 0.28);
+  background: var(--cm-button);
+}
+
+.cm-logo-mark img {
+  display: block;
+  width: 78%;
+  height: auto;
+}
+
+.cm-logo-stacked,
+.cm-logo-hero {
+  display: block;
+  max-width: 100%;
+  height: auto;
 }
 
 .cm-logo-text {
@@ -60,6 +74,3 @@
   color: rgba(255, 255, 255, 0.75);
 }
 
-.cm-logo--light .cm-logo-mark {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35), 0 8px 20px rgba(38, 20, 56, 0.25);
-}

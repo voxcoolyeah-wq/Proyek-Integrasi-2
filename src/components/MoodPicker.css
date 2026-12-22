@@ -1,0 +1,42 @@
+.mood-picker {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.mood-picker button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 8px;
+  border: 1.5px solid transparent;
+  border-radius: 20px;
+  background: var(--cm-purple-50);
+  color: var(--cm-purple-600);
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.mood-picker button:hover {
+  background: var(--cm-purple-100);
+}
+
+.mood-picker button.selected {
+  border-color: var(--cm-purple-700);
+  color: var(--cm-purple-700);
+  font-weight: 700;
+}
+
+@media (max-width: 1100px) {
+  .mood-picker {
+    grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+    gap: 10px;
+  }
+
+  .mood-picker button {
+    font-size: 15px;
+  }
+}

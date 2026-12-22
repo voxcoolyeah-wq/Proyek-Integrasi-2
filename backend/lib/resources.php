@@ -195,6 +195,12 @@ function delete_mitra_account(array $user): void
     query('DELETE FROM users WHERE id = ?', [$user['id']]);
 }
 
+// Artikel yang ditulis Mitra ini.
+function owns_article(?array $me, array $article): bool
+{
+    return is_role($me, 'mitra') && $article['authorId'] !== '' && $article['authorId'] === $me['id'];
+}
+
 function resources(): array
 {
     static $resources = null;
@@ -593,14 +599,38 @@ function resources(): array
                 'date' => ['date', 'date'],
                 'excerpt' => ['excerpt', 'str'],
                 'content' => ['content', 'str'],
+                'videoUrl' => ['video_url', 'str'],
+                'authorId' => ['author_id', 'str'],
             ],
-            'scope' => fn($me) => is_role($me, 'admin') ? ['1 = 1', []] : ["status = 'Terbit'", []],
-            'canCreate' => fn($me) => is_role($me, 'admin'),
-            'canUpdate' => fn($me, $old) => is_role($me, 'admin'),
-            'canDelete' => fn($me, $old) => is_role($me, 'admin'),
+            // Mitra melihat artikel yang terbit dan semua tulisannya sendiri, termasuk draf.
+            'scope' => function ($me) {
+                if (is_role($me, 'admin')) return ['1 = 1', []];
+                if (is_role($me, 'mitra')) return ["(status = 'Terbit' OR author_id = ?)", [$me['id']]];
+                return ["status = 'Terbit'", []];
+            },
+            'canCreate' => fn($me) => is_role($me, 'admin', 'mitra'),
+            'canUpdate' => fn($me, $old) => is_role($me, 'admin') || owns_article($me, $old),
+            'canDelete' => fn($me, $old) => is_role($me, 'admin') || owns_article($me, $old),
+            'present' => function ($me, array $item) {
+                // Video edukasi khusus pelanggan: alamatnya tidak dikirim ke User lain.
+                $item['isVideo'] = $item['videoUrl'] !== '';
+                $locked = !$me || ($me['role'] === 'user' && !active_subscription($me));
+                if ($locked) $item['videoUrl'] = '';
+                return $item;
+            },
             'prepare' => function ($me, array $item, ?array $old) {
                 if (empty(trim($item['title'] ?? '')) || empty(trim($item['content'] ?? ''))) {
                     throw new ApiError('Judul dan isi artikel wajib diisi.');
+                }
+                $item['videoUrl'] = trim((string) ($item['videoUrl'] ?? ''));
+                if ($item['videoUrl'] !== '' && !preg_match('#^https?://((www|m)\.)?(youtube\.com|youtu\.be)/#i', $item['videoUrl'])) {
+                    throw new ApiError('Tautan video harus dari YouTube.');
+                }
+                $item['authorId'] = $old['authorId'] ?? '';
+                if (is_role($me, 'mitra')) {
+                    $item['authorId'] = $me['id'];
+                    $item['author'] = $me['name'];
+                    $item['status'] = ($item['status'] ?? '') === 'Terbit' ? 'Terbit' : 'Draft';
                 }
                 $item['date'] = $item['date'] ?? gmdate('Y-m-d');
                 return $item;
@@ -777,6 +807,7 @@ function resources(): array
                 'id' => ['id', 'id'],
                 'score' => ['score', 'int'],
                 'category' => ['category', 'str'],
+                'testType' => ['test_type', 'str'],
                 'answers' => ['answers', 'json'],
                 'note' => ['note', 'str'],
                 'date' => ['created_at', 'datetime'],
@@ -789,6 +820,10 @@ function resources(): array
                 $score = $item['score'] ?? null;
                 if (!is_int($score) || $score < 0 || $score > 24 || empty($item['category'])) {
                     throw new ApiError('Hasil refleksi belum lengkap.');
+                }
+                $type = (string) ($item['testType'] ?? '');
+                if (!$old && in_array($type, ['burnout', 'kesepian'], true) && !active_subscription($me)) {
+                    throw new ApiError('Tes ini khusus pelanggan. Berlangganan dulu untuk membukanya.', 403);
                 }
                 $item['date'] = $item['date'] ?? gmdate('c');
                 return $item;

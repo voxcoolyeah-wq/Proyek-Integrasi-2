@@ -1,7 +1,10 @@
 
 import { useMemo, useState } from 'react'
 import AdminLayout from './AdminLayout'
-import './AdminUsers.css'
+import Avatar from '../components/Avatar'
+import Icon from '../components/Icon'
+import Modal from '../components/Modal'
+import '../components/Consultation.css'
 import { validateEmail, validateName, validatePassword, validatePhone } from '../utils/validation'
 import { addItem, removeItem, updateItem } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
@@ -126,33 +129,30 @@ function AdminUsers() {
   return (
     <>
       <AdminLayout
-        title="Manajemen Pengguna"
+        title="Manajemen User"
         subtitle="Kelola informasi dan status akun pengguna CalmMind."
       >
 
-        <section className="users-summary-grid">
-          <article className="users-summary-card">
-            <span>Total Pengguna</span>
-            <strong>{users.length}</strong>
+        <section className="admin-stats-grid">
+          <article className="admin-stat-card">
+            <Icon name="people" />
+            <p>Total Pengguna</p>
+            <h3>{users.length}</h3>
           </article>
-
-          <article className="users-summary-card">
-            <span>Pengguna Aktif</span>
-            <strong>
-              {users.filter((user) => user.status === 'Aktif').length}
-            </strong>
+          <article className="admin-stat-card">
+            <Icon name="checkCircle" />
+            <p>Pengguna Aktif</p>
+            <h3>{users.filter((user) => user.status === 'Aktif').length}</h3>
           </article>
-
-          <article className="users-summary-card">
-            <span>Pengguna Nonaktif</span>
-            <strong>
-              {users.filter((user) => user.status === 'Nonaktif').length}
-            </strong>
+          <article className="admin-stat-card">
+            <Icon name="lock" />
+            <p>Pengguna Nonaktif</p>
+            <h3>{users.filter((user) => user.status === 'Nonaktif').length}</h3>
           </article>
         </section>
 
-        <section className="admin-panel users-table-panel">
-          <div className="users-toolbar">
+        <section className="admin-panel">
+          <div className="admin-panel-heading">
             <div>
               <h2>Daftar Pengguna</h2>
               <p>Tambah, ubah, nonaktifkan, atau hapus akun pengguna.</p>
@@ -160,14 +160,14 @@ function AdminUsers() {
 
             <button
               type="button"
-              className="users-add-button"
+              className="pm-btn pm-btn-primary"
               onClick={openAddForm}
             >
               + Tambah Pengguna
             </button>
           </div>
 
-          <div className="users-filters">
+          <div className="pm-filters">
             <input
               type="search"
               value={search}
@@ -187,8 +187,8 @@ function AdminUsers() {
             </select>
           </div>
 
-          <div className="users-table-wrapper">
-            <table className="users-table">
+          <div className="pm-table-wrap">
+            <table className="pm-table">
               <thead>
                 <tr>
                   <th>Pengguna</th>
@@ -202,13 +202,11 @@ function AdminUsers() {
                 {filteredUsers.map((user) => (
                   <tr key={user.id}>
                     <td>
-                      <div className="users-identity">
-                        <div className="users-avatar">
-                          {user.name.charAt(0).toUpperCase()}
-                        </div>
+                      <div className="admin-person">
+                        <Avatar name={user.name} photo={user.photo} size={42} />
                         <div>
                           <strong>{user.name}</strong>
-                          <span>{user.email}</span>
+                          <small>{user.email}</small>
                         </div>
                       </div>
                     </td>
@@ -216,27 +214,23 @@ function AdminUsers() {
                     <td>{user.phone || '-'}</td>
 
                     <td>
-                      <span
-                        className={`users-status ${
-                          user.status === 'Aktif' ? 'is-active' : 'is-inactive'
-                        }`}
-                      >
+                      <span className={`status-tag ${user.status.toLowerCase()}`}>
                         {user.status}
                       </span>
                     </td>
 
                     <td>
-                      <div className="users-actions">
+                      <div className="pm-row-actions">
                         <button
                           type="button"
-                          className="users-edit-button"
+                          className="pm-btn pm-btn-ghost pm-btn-sm"
                           onClick={() => openEditForm(user)}
                         >
                           Edit
                         </button>
                         <button
                           type="button"
-                          className="users-delete-button"
+                          className="pm-btn pm-btn-danger pm-btn-sm"
                           onClick={() => handleDelete(user)}
                         >
                           Hapus
@@ -248,7 +242,7 @@ function AdminUsers() {
 
                 {filteredUsers.length === 0 && (
                   <tr>
-                    <td colSpan="4" className="users-empty">
+                    <td colSpan="4">
                       Tidak ada pengguna yang cocok dengan pencarian.
                     </td>
                   </tr>
@@ -257,125 +251,95 @@ function AdminUsers() {
             </table>
           </div>
 
-          <div className="users-table-footer">
+          <p className="ui-note">
             Menampilkan {filteredUsers.length} dari {users.length} pengguna
-          </div>
+          </p>
         </section>
       </AdminLayout>
 
       {showForm && (
-        <div
-          className="users-modal-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) closeForm()
-          }}
-        >
-          <section
-            className="users-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="users-modal-title"
-          >
-            <div className="users-modal-heading">
-              <div>
-                <h2 id="users-modal-title">
-                  {editingId !== null ? 'Edit Pengguna' : 'Tambah Pengguna'}
-                </h2>
-                <p>Lengkapi informasi pengguna di bawah ini.</p>
-              </div>
+        <Modal title={editingId !== null ? 'Edit Pengguna' : 'Tambah Pengguna'} onClose={closeForm}>
+          <form className="ks-form" onSubmit={handleSubmit}>
+            <label htmlFor="user-name">Nama lengkap</label>
+            <input
+              id="user-name"
+              value={form.name}
+              onChange={(event) =>
+                setForm({ ...form, name: event.target.value })
+              }
+              placeholder="Masukkan nama lengkap"
+              required
+            />
 
+            <label htmlFor="user-email">Alamat email</label>
+            <input
+              id="user-email"
+              type="email"
+              value={form.email}
+              onChange={(event) =>
+                setForm({ ...form, email: event.target.value })
+              }
+              placeholder="nama@email.com"
+              required
+            />
+
+            <label htmlFor="user-phone">Nomor HP</label>
+            <input
+              id="user-phone"
+              type="tel"
+              value={form.phone}
+              onChange={(event) =>
+                setForm({ ...form, phone: event.target.value })
+              }
+              placeholder="08xxxxxxxxxx"
+            />
+
+            <label htmlFor="user-status">Status akun</label>
+            <select
+              id="user-status"
+              value={form.status}
+              onChange={(event) =>
+                setForm({ ...form, status: event.target.value })
+              }
+            >
+              <option value="Aktif">Aktif</option>
+              <option value="Nonaktif">Nonaktif</option>
+            </select>
+
+            <label htmlFor="user-password">
+              {editingId !== null ? 'Password baru (opsional)' : 'Password awal (opsional)'}
+            </label>
+            <input
+              id="user-password"
+              type="password"
+              autoComplete="new-password"
+              value={form.password}
+              onChange={(event) =>
+                setForm({ ...form, password: event.target.value })
+              }
+              placeholder={editingId !== null ? 'Kosongkan bila tidak diganti' : 'Kosong = User123!'}
+            />
+
+            {formError && (
+              <p className="pm-error" role="alert">
+                {formError}
+              </p>
+            )}
+
+            <div className="admin-form-actions">
               <button
                 type="button"
-                className="users-modal-close"
+                className="ui-button outline"
                 onClick={closeForm}
-                aria-label="Tutup formulir"
               >
-                ×
+                Batal
+              </button>
+              <button type="submit" className="ui-button">
+                {editingId !== null ? 'Simpan Perubahan' : 'Simpan Pengguna'}
               </button>
             </div>
-
-            <form onSubmit={handleSubmit}>
-              <label htmlFor="user-name">Nama lengkap</label>
-              <input
-                id="user-name"
-                value={form.name}
-                onChange={(event) =>
-                  setForm({ ...form, name: event.target.value })
-                }
-                placeholder="Masukkan nama lengkap"
-                required
-              />
-
-              <label htmlFor="user-email">Alamat email</label>
-              <input
-                id="user-email"
-                type="email"
-                value={form.email}
-                onChange={(event) =>
-                  setForm({ ...form, email: event.target.value })
-                }
-                placeholder="nama@email.com"
-                required
-              />
-
-              <label htmlFor="user-phone">Nomor HP</label>
-              <input
-                id="user-phone"
-                type="tel"
-                value={form.phone}
-                onChange={(event) =>
-                  setForm({ ...form, phone: event.target.value })
-                }
-                placeholder="08xxxxxxxxxx"
-              />
-
-              <label htmlFor="user-status">Status akun</label>
-              <select
-                id="user-status"
-                value={form.status}
-                onChange={(event) =>
-                  setForm({ ...form, status: event.target.value })
-                }
-              >
-                <option value="Aktif">Aktif</option>
-                <option value="Nonaktif">Nonaktif</option>
-              </select>
-
-              <label htmlFor="user-password">
-                {editingId !== null ? 'Password baru (opsional)' : 'Password awal (opsional)'}
-              </label>
-              <input
-                id="user-password"
-                type="password"
-                autoComplete="new-password"
-                value={form.password}
-                onChange={(event) =>
-                  setForm({ ...form, password: event.target.value })
-                }
-                placeholder={editingId !== null ? 'Kosongkan bila tidak diganti' : 'Kosong = User123!'}
-              />
-
-              {formError && (
-                <p className="users-form-error" role="alert">
-                  {formError}
-                </p>
-              )}
-
-              <div className="users-modal-actions">
-                <button
-                  type="button"
-                  className="users-cancel-button"
-                  onClick={closeForm}
-                >
-                  Batal
-                </button>
-                <button type="submit" className="users-save-button">
-                  {editingId !== null ? 'Simpan Perubahan' : 'Simpan Pengguna'}
-                </button>
-              </div>
-            </form>
-          </section>
-        </div>
+          </form>
+        </Modal>
       )}
     </>
   )

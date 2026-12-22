@@ -24,6 +24,7 @@ require __DIR__ . '/lib/finance.php';
 require __DIR__ . '/lib/payments.php';
 require __DIR__ . '/lib/calls.php';
 require __DIR__ . '/lib/packages.php';
+require __DIR__ . '/lib/upgrades.php';
 
 try {
     handle_cors();
@@ -62,6 +63,7 @@ try {
     }
 
     ensure_package_columns();
+    ensure_extra_columns();
 
     // Semua data yang boleh dilihat pengguna, sekali panggil.
     // ?only=consultations,chats untuk mengambil sebagian saja.

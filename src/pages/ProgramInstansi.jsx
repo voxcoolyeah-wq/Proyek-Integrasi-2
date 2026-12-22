@@ -17,18 +17,12 @@ function ProgramInstansi() {
   return (
     <UserLayout>
       <div className="pm-page">
-        <div className="pm-heading">
-          <div>
-            <span className="pm-eyebrow">Program Instansi</span>
-            <h1>Konseling untuk perusahaan dan sekolah</h1>
-            <p>
-              Perusahaan atau sekolah menyediakan kuota sesi, lalu karyawan dan siswa
-              berkonsultasi tanpa membayar dan tetap rahasia.
-            </p>
-          </div>
-        </div>
+        <header className="ui-head">
+          <h1>Program Instansi</h1>
+          <p>Konseling dari perusahaan atau sekolahmu, tanpa membayar dan tetap rahasia.</p>
+        </header>
 
-        <div className="org-tabs">
+        <div className="ui-pills org-tabs">
           {[
             ['member', 'Saya karyawan / siswa'],
             ['manage', 'Saya mewakili instansi'],
@@ -36,7 +30,7 @@ function ProgramInstansi() {
             <button
               type="button"
               key={id}
-              className={`pm-btn ${tab === id ? 'pm-btn-primary' : 'pm-btn-ghost'}`}
+              className={`ui-pill ${tab === id ? 'active' : ''}`}
               aria-pressed={tab === id}
               onClick={() => setChoice(id)}
             >
