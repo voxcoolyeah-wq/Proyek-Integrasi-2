@@ -8,7 +8,7 @@ import { useFinance } from '../finance/useFinance'
 import { TrendChart } from '../finance/FinanceCharts'
 import { FinanceStatus, FormModal, Pager, StatusBadge } from '../finance/FinanceParts'
 import { changeFrom, downloadCsv, formatDay } from '../finance/financeSummary'
-import { mitraTrend, thisMonth } from '../finance/mitraEarnings'
+import { mitraTrend, thisMonth } from '../finance/earningsSummary'
 import '../styles/Premium.css'
 import '../finance/Finance.css'
 
