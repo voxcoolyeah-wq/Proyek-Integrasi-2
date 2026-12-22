@@ -1,5 +1,6 @@
 
 import { Link } from 'react-router-dom'
+import MitraEarnings from '../finance/MitraEarnings'
 import MitraLayout from './MitraLayout'
 import './MitraDashboard.css'
 import { toMitraConsultation } from '../utils/calmmindData'
@@ -115,6 +116,8 @@ function MitraDashboard() {
             <p>Penilaian pengguna</p>
           </article>
         </section>
+
+        <MitraEarnings />
 
         <section className="mitra-dashboard-content">
           <div className="mitra-panel">

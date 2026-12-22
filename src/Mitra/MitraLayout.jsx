@@ -68,6 +68,16 @@ function MitraLayout({ children }) {
           </NavLink>
 
           <NavLink
+            to="/mitra/keuangan"
+            className={({ isActive }) =>
+              `mitra-nav-link ${isActive ? 'active' : ''}`
+            }
+          >
+            <span>◈</span>
+            Keuangan
+          </NavLink>
+
+          <NavLink
             to="/mitra/profile"
             className={({ isActive }) =>
               `mitra-nav-link ${isActive ? 'active' : ''}`

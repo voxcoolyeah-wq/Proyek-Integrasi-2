@@ -111,6 +111,7 @@ CREATE TABLE consultations (
   topic            VARCHAR(160) NOT NULL,
   description      TEXT         NULL,
   screening        JSON         NULL,
+  counselor_percent INT         NULL,
   base_price       INT          NULL,
   discount         INT          NULL,
   price            INT          NOT NULL DEFAULT 0,
@@ -215,6 +216,10 @@ CREATE TABLE payments (
   expires_at      DATETIME     NOT NULL,
   paid_at         DATETIME     NULL,
   created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  service_fee       INT          NOT NULL DEFAULT 0,
+  counselor_percent INT          NOT NULL DEFAULT 70,
+  gateway_percent   DECIMAL(4,2) NOT NULL DEFAULT 2,
+  refunded_at       DATETIME     NULL,
   INDEX (user_id),
   INDEX (counselor_email, slot_date)
 ) ENGINE=InnoDB;
@@ -332,6 +337,50 @@ CREATE TABLE self_assessments (
   note       TEXT        NULL,
   created_at DATETIME    NOT NULL,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------
+-- KEUANGAN
+-- Struktur yang sama dibuat otomatis oleh lib/finance.php
+-- untuk database yang diimpor sebelum fitur ini ada.
+-- ---------------------------------------------------------
+-- Pencairan penghasilan Mitra
+CREATE TABLE finance_payouts (
+  id             VARCHAR(64)  NOT NULL PRIMARY KEY,
+  mitra_id       VARCHAR(64)  NOT NULL,
+  mitra_name     VARCHAR(120) NOT NULL,
+  mitra_email    VARCHAR(160) NOT NULL,
+  amount         INT          NOT NULL,
+  bank_name      VARCHAR(60)  NOT NULL,
+  account_number VARCHAR(40)  NOT NULL,
+  account_name   VARCHAR(120) NOT NULL,
+  status         VARCHAR(20)  NOT NULL DEFAULT 'Menunggu',
+  note           VARCHAR(300) NOT NULL DEFAULT '',
+  created_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  processed_at   DATETIME     NULL,
+  INDEX (mitra_id)
+) ENGINE=InnoDB;
+
+-- Kas di luar Midtrans: tiket seminar dan biaya operasional
+CREATE TABLE finance_entries (
+  id         VARCHAR(64)  NOT NULL PRIMARY KEY,
+  kind       VARCHAR(20)  NOT NULL,
+  category   VARCHAR(60)  NOT NULL,
+  amount     INT          NOT NULL,
+  date       DATE         NOT NULL,
+  note       VARCHAR(300) NOT NULL DEFAULT '',
+  created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (date)
+) ENGINE=InnoDB;
+
+-- Tarif (satu baris, diisi otomatis oleh lib/finance.php)
+CREATE TABLE finance_settings (
+  id                 INT          NOT NULL PRIMARY KEY,
+  counselor_percent  INT          NOT NULL DEFAULT 70,
+  service_fee        INT          NOT NULL DEFAULT 2000,
+  registration_fee   INT          NOT NULL DEFAULT 50000,
+  gateway_percent    DECIMAL(4,2) NOT NULL DEFAULT 2,
+  registration_since DATETIME     NOT NULL
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------
