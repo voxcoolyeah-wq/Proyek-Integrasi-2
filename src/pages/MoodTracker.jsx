@@ -4,6 +4,7 @@ import UserLayout from '../User/UserLayout'
 import Icon from '../components/Icon'
 import LineChart from '../components/LineChart'
 import MoodPicker from '../components/MoodPicker'
+import { isGuest, requireLogin } from '../api/guest'
 import { addItem, updateItem } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
 import { MOODS, getDailyMoods, getMood, getTodayEntry } from '../utils/moods'
@@ -54,15 +55,17 @@ function MoodTracker() {
 
   const current = draft || { id: today?.id, mood: today?.mood || '', note: today?.note || '' }
   const editingOld = Boolean(draft?.id) && draft.id !== today?.id
-  const name = localStorage.getItem('calmmindUserName') || 'Pengguna CalmMind'
+  const name = isGuest() ? 'Sobat CalmMind' : localStorage.getItem('calmmindUserName') || 'Pengguna CalmMind'
 
   const change = (changes) => {
+    if (!requireLogin('mencatat mood')) return
     setDraft({ ...current, ...changes })
     setMessage('')
   }
 
   const saveMood = async (event) => {
     event.preventDefault()
+    if (!requireLogin('mencatat mood')) return
     if (!current.mood) {
       setMessage('Silakan pilih suasana hatimu terlebih dahulu.')
       return
@@ -94,7 +97,7 @@ function MoodTracker() {
   const history = showAll ? entries : entries.slice(0, 5)
 
   return (
-    <UserLayout>
+    <UserLayout guest>
       <header className="ui-head">
         <h1>Hallo, {name}</h1>
         <p>Bagaimana keadaanmu dan pikiranmu hari ini?</p>

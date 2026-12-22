@@ -40,8 +40,23 @@
   text-underline-offset: 6px;
 }
 
-.pub-nav-links a.strong {
-  font-weight: 700;
+.pub-nav-login {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 0 26px;
+  border-radius: 24px;
+  background: #fff;
+  color: var(--cm-purple-800);
+  font-family: var(--cm-font-slab);
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.pub-nav-login:hover {
+  background: var(--cm-purple-100);
 }
 
 .pub-nav-sos {
@@ -96,6 +111,14 @@
     margin-left: auto;
   }
 
+  .pub-nav-login {
+    min-height: 42px;
+    margin-left: auto;
+    padding: 0 18px;
+    font-size: 15px;
+  }
+
+  .pub-nav-login + .pub-nav-toggle,
   .pub-nav-sos + .pub-nav-toggle {
     margin-left: 0;
   }

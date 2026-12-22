@@ -6,6 +6,7 @@ import './Community.css'
 import Avatar from '../components/Avatar'
 import Icon from '../components/Icon'
 import Modal from '../components/Modal'
+import { requireLogin } from '../api/guest'
 import { addItem, callItem, updateItem } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
 
@@ -68,6 +69,7 @@ function Community() {
   // MEMBUAT POSTINGAN
   const handleCreatePost = async (event) => {
     event.preventDefault()
+    if (!requireLogin('berbagi cerita')) return
 
     if (!newPost.trim()) {
       setNotice('Tuliskan ceritamu terlebih dahulu.')
@@ -109,6 +111,7 @@ function Community() {
 
   // LIKE POSTINGAN
   const handleLike = (post) => {
+    if (!requireLogin('menyukai cerita')) return
     callItem('communityPosts', post.id, 'like', 'PUT', { liked: !post.liked })
   }
 
@@ -153,6 +156,7 @@ function Community() {
 
   // MEMBUKA FORM LAPORAN
   const openReportForm = (target) => {
+    if (!requireLogin('melaporkan cerita')) return
     setReportTarget(target)
     setReportReason('Perundungan atau pelecehan')
     setReportDetails('')
@@ -245,6 +249,8 @@ function Community() {
   }
 
   const toggleComments = (postId) => {
+    // Server tidak mengirim isi komentar ke pengunjung tanpa akun.
+    if (!requireLogin('membaca dan menulis komentar')) return
     setExpandedComments((current) => ({
       ...current,
       [postId]: !current[postId],
@@ -279,7 +285,7 @@ function Community() {
   }
 
   return (
-    <UserLayout>
+    <UserLayout guest>
       <div className="ui-stack">
 
         <header className="ui-head">
@@ -293,6 +299,7 @@ function Community() {
             id="new-post"
             value={newPost}
             onChange={(event) => {
+              if (!requireLogin('berbagi cerita')) return
               setNewPost(event.target.value)
               setNotice('')
             }}
@@ -365,7 +372,7 @@ function Community() {
                       type="button"
                       onClick={() => toggleComments(post.id)}
                     >
-                      <Icon name="comment" size={20} /> {post.comments?.length || 0} Komentar
+                      <Icon name="comment" size={20} /> {post.commentCount ?? post.comments?.length ?? 0} Komentar
                     </button>
 
                     {!post.owner && (

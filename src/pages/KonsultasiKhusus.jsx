@@ -16,6 +16,7 @@ import {
   getActiveSubscription,
   isCounselorRecommended,
 } from '../utils/subscriptionData'
+import { requireLogin } from '../api/guest'
 import { getList, loadData } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
 import { usePayments } from '../api/payments'
@@ -158,6 +159,7 @@ function KonsultasiKhusus() {
       setError(message)
       return
     }
+    if (!requireLogin('memesan Konsultasi Khusus')) return
     goTo(step + 1)
   }
 
@@ -240,7 +242,7 @@ function KonsultasiKhusus() {
       booked.packageLeft > 0 && `Kamu masih punya ${booked.packageLeft} sesi yang bisa dijadwalkan di sana tanpa bayar lagi.`,
     ]
     return (
-      <UserLayout>
+      <UserLayout guest>
         <PaymentSuccess
           message={messages.filter(Boolean).join(' ')}
           info={[
@@ -266,7 +268,7 @@ function KonsultasiKhusus() {
   }
 
   return (
-    <UserLayout>
+    <UserLayout guest>
       <div className="pm-page">
         <header className="ui-head">
           <h1>Konsultasi Khusus</h1>

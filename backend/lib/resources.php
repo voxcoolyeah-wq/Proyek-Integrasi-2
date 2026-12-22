@@ -847,7 +847,8 @@ function resources(): array
             ],
             'select' => '*, (SELECT COUNT(*) FROM community_likes l WHERE l.post_id = t.id) AS like_count, '
                 . '(SELECT COUNT(*) FROM community_likes l WHERE l.post_id = t.id AND l.user_id = :me) AS liked_by_me',
-            'scope' => fn($me) => $me ? ['1 = 1', []] : null,
+            // Pengunjung tanpa akun boleh membaca cerita, tetapi tanpa nama dan isi komentar.
+            'scope' => fn($me) => ['1 = 1', []],
             'canCreate' => fn($me) => $me !== null,
             // Suka dan komentar punya alamat sendiri di lib/community.php.
             'canUpdate' => fn($me, $old) => $old['owner'],
@@ -857,6 +858,12 @@ function resources(): array
                 $item['liked'] = (int) $row['liked_by_me'] > 0;
                 $item['owner'] = $me !== null && $row['user_id'] === $me['id'];
                 $item['comments'] = present_comments($item['comments'] ?? [], $me);
+                if ($me === null) {
+                    $item['author'] = 'Anggota CalmMind';
+                    $item['initials'] = 'AC';
+                    $item['commentCount'] = count($item['comments']);
+                    $item['comments'] = [];
+                }
                 return $item;
             },
             'prepare' => function ($me, array $item, ?array $old) {

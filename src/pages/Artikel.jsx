@@ -4,6 +4,7 @@ import UserLayout from '../User/UserLayout'
 import { ArticleCard, VideoCard, getYoutubeId } from '../components/ArticleCard'
 import Avatar from '../components/Avatar'
 import Icon from '../components/Icon'
+import { requireLogin } from '../api/guest'
 import { getList, saveBookmarks } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
 import { getActiveSubscription } from '../utils/subscriptionData'
@@ -27,17 +28,23 @@ function Artikel() {
   const reading = articles.find((item) => String(item.id) === params.get('baca'))
 
   const toggleSave = (id) => {
+    if (!requireLogin('menyimpan artikel')) return
     const key = String(id)
     const updated = bookmarks.includes(key) ? bookmarks.filter((item) => item !== key) : [...bookmarks, key]
     setBookmarks(updated)
     saveBookmarks(updated)
   }
 
+  const chooseType = (id) => {
+    if (id === 'simpanan' && !requireLogin('melihat artikel tersimpan')) return
+    setType(id)
+  }
+
   const cardProps = (item) => ({ article: item, saved: bookmarks.includes(String(item.id)), onToggleSave: toggleSave })
 
   if (params.get('baca')) {
     return (
-      <UserLayout>
+      <UserLayout guest>
         <Reader article={reading} subscribed={subscribed} />
       </UserLayout>
     )
@@ -55,7 +62,7 @@ function Artikel() {
   const categories = [...new Set(articles.map((item) => item.category).filter(Boolean))]
 
   return (
-    <UserLayout>
+    <UserLayout guest>
       <header className="ui-head">
         <h1>Mind Library</h1>
         <p>Wawasan terlatih dari psikolog untuk membantumu memahami diri sendiri.</p>
@@ -77,7 +84,7 @@ function Artikel() {
               ['video', 'Video Edukasi'],
               ['simpanan', 'Tersimpan'],
             ].map(([id, label]) => (
-              <button key={id} type="button" className={`ui-pill ${type === id ? 'active' : ''}`} onClick={() => setType(id)}>
+              <button key={id} type="button" className={`ui-pill ${type === id ? 'active' : ''}`} onClick={() => chooseType(id)}>
                 {label}
                 {id === 'video' && !subscribed && <Icon name="lock" size={16} />}
               </button>

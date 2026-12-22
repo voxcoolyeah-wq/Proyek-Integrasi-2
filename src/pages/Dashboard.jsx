@@ -5,6 +5,7 @@ import { ArticleCard, VideoCard } from '../components/ArticleCard'
 import Avatar from '../components/Avatar'
 import Icon from '../components/Icon'
 import MoodPicker from '../components/MoodPicker'
+import { isGuest, requireLogin } from '../api/guest'
 import { useList, useRefresh } from '../api/useList'
 import { addItem, updateItem } from '../api/store'
 import { getAssessmentInfo } from '../utils/assessments'
@@ -31,7 +32,7 @@ function Dashboard() {
   useRefresh('moodEntries,consultations,selfAssessments,articles')
   const [message, setMessage] = useState('')
 
-  const name = localStorage.getItem('calmmindUserName') || 'Pengguna CalmMind'
+  const name = isGuest() ? 'Sobat CalmMind' : localStorage.getItem('calmmindUserName') || 'Pengguna CalmMind'
   const today = getTodayEntry(moods)
 
   const now = new Date()
@@ -49,6 +50,7 @@ function Dashboard() {
 
   // Satu ketukan menyimpan mood hari ini. Memilih lagi mengubah catatan yang sama.
   const pickMood = async (mood) => {
+    if (!requireLogin('mencatat mood')) return
     const saved = today
       ? await updateItem('moodEntries', today.id, { mood })
       : await addItem('moodEntries', { id: Date.now(), mood, note: '', date: new Date().toISOString() })
@@ -56,7 +58,7 @@ function Dashboard() {
   }
 
   return (
-    <UserLayout>
+    <UserLayout guest>
       <header className="ui-head">
         <h1>Hallo, {name}</h1>
         <p>Bagaimana keadaan dan pikiranmu hari ini?</p>

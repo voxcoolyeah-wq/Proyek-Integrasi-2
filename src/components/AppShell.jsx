@@ -11,8 +11,9 @@ import './AppShell.css'
  * Kerangka halaman User, Mitra, dan Admin sesuai desain Figma:
  * sidebar ungu, bilah akun di bawah menu, dan tombol keluar di kanan atas.
  * menu: [{ path, icon, label, highlight }]. icon: nama ikon dari Icon.jsx.
+ * loginPath: diisi untuk pengunjung tanpa akun, mengganti bagian akun dengan tombol masuk.
  */
-function AppShell({ role, photo, menu, badge, badgeGold, accountPath, actions, className = '', children }) {
+function AppShell({ role, photo, menu, badge, badgeGold, accountPath, actions, loginPath, className = '', children }) {
   const navigate = useNavigate()
   const user = getCurrentUser()
   const name = user?.name || localStorage.getItem('calmmindUserName') || 'CalmMind'
@@ -40,7 +41,7 @@ function AppShell({ role, photo, menu, badge, badgeGold, accountPath, actions, c
   return (
     <div className={`shell shell-${role}`}>
       <aside className="shell-sidebar">
-        <Link to={menu[0].path} className="shell-brand">
+        <Link to={loginPath ? '/' : menu[0].path} className="shell-brand" aria-label="CalmMind beranda">
           <CalmMindLogo variant="stacked" size={124} />
         </Link>
 
@@ -55,27 +56,40 @@ function AppShell({ role, photo, menu, badge, badgeGold, accountPath, actions, c
               <span>{item.label}</span>
             </NavLink>
           ))}
-          <NavLink to={accountPath} className="shell-link shell-link-account">
-            <Icon name="person" size={24} />
-            <span>Akun</span>
-          </NavLink>
+          {!loginPath && (
+            <NavLink to={accountPath} className="shell-link shell-link-account">
+              <Icon name="person" size={24} />
+              <span>Akun</span>
+            </NavLink>
+          )}
         </nav>
 
-        <Link to={accountPath} className="shell-account" aria-label={`Akun ${name}`}>
-          <Avatar name={name} photo={photo || user?.photo} size={56} />
-          <span>
-            <small className={badgeGold ? 'gold' : ''}>{badge}</small>
-            <strong>{name}</strong>
-          </span>
-        </Link>
+        {loginPath ? (
+          <div className="shell-guest">
+            <p>Kamu sedang melihat-lihat. Masuk untuk memakai semua fitur.</p>
+            <Link to={loginPath}>Masuk/Daftar</Link>
+          </div>
+        ) : (
+          <Link to={accountPath} className="shell-account" aria-label={`Akun ${name}`}>
+            <Avatar name={name} photo={photo || user?.photo} size={56} />
+            <span>
+              <small className={badgeGold ? 'gold' : ''}>{badge}</small>
+              <strong>{name}</strong>
+            </span>
+          </Link>
+        )}
       </aside>
 
       <main className="shell-main">
         <div className="shell-actions">
           {actions}
-          <button type="button" className="shell-logout" onClick={handleLogout} aria-label="Keluar" title="Keluar">
-            <Icon name="logout" size={22} />
-          </button>
+          {loginPath ? (
+            <Link to={loginPath} className="shell-login">Masuk/Daftar</Link>
+          ) : (
+            <button type="button" className="shell-logout" onClick={handleLogout} aria-label="Keluar" title="Keluar">
+              <Icon name="logout" size={22} />
+            </button>
+          )}
         </div>
         <div className={`shell-content ${className}`}>{children}</div>
       </main>

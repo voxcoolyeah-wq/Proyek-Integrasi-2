@@ -1,7 +1,10 @@
 import { useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import AppShell from '../components/AppShell'
+import { authLink, isGuest } from '../api/guest'
+import { homePath } from '../api/store'
 import { useList } from '../api/useList'
+import LoginPrompt from '../components/LoginPrompt'
 import ReminderBell from '../reminders/ReminderBell'
 import { getActiveSubscription } from '../utils/subscriptionData'
 
@@ -17,8 +20,16 @@ const menuItems = [
   { path: '/berlangganan', icon: 'crown', label: 'Berlangganan', highlight: true },
 ]
 
-function UserLayout({ children }) {
+// Pengunjung tanpa akun diarahkan ke halaman pengenalan Program Instansi.
+const guestMenu = menuItems.map((item) =>
+  item.path === '/program-instansi' ? { ...item, path: '/untuk-instansi' } : item
+)
+
+// guest: halaman boleh dilihat tanpa login. Tanpa itu, pengunjung diminta masuk dulu.
+function UserLayout({ guest = false, children }) {
   const navigate = useNavigate()
+  const { pathname, search } = useLocation()
+  const visiting = guest && isGuest()
   useList('subscriptions')
   const plan = getActiveSubscription(localStorage.getItem('calmmindUserEmail'))
 
@@ -26,10 +37,20 @@ function UserLayout({ children }) {
     const isLoggedIn = localStorage.getItem('calmmindUserLoggedIn')
     const role = localStorage.getItem('calmmindUserRole')
 
-    if (isLoggedIn !== 'true' || role !== 'user') {
-      navigate('/login')
+    if (role && role !== 'user') navigate(homePath(role), { replace: true })
+    else if (isLoggedIn !== 'true' && !visiting) {
+      navigate(authLink('/login', pathname + search), { replace: true })
     }
-  }, [navigate])
+  }, [navigate, pathname, search, visiting])
+
+  if (visiting) {
+    return (
+      <AppShell role="user" menu={guestMenu} loginPath={authLink('/login', pathname + search)}>
+        {children}
+        <LoginPrompt />
+      </AppShell>
+    )
+  }
 
   return (
     <AppShell

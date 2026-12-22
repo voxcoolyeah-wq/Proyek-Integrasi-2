@@ -196,6 +196,44 @@
   background: #fdeeee;
 }
 
+/* Pengunjung tanpa akun */
+.shell-guest {
+  margin-top: 14px;
+  padding: 14px 6px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.shell-guest p {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.shell-guest a,
+.shell-login {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: 22px;
+  background: #fff;
+  color: var(--cm-purple-800);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.shell-guest a:hover,
+.shell-login:hover {
+  background: var(--cm-purple-50);
+}
+
+.login-prompt-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+}
+
 /* Mitra dan Admin memakai font tanpa kait */
 .shell-mitra .shell-main,
 .shell-admin .shell-main,
@@ -284,7 +322,8 @@ body.cm-sans .pm-modal-overlay {
     display: none;
   }
 
-  .shell-account {
+  .shell-account,
+  .shell-guest {
     display: none;
   }
 
@@ -304,5 +343,12 @@ body.cm-sans .pm-modal-overlay {
 
   .shell-content {
     padding-top: 22px;
+  }
+}
+
+/* Tombol Masuk/Daftar lebih lebar daripada tombol keluar */
+@media (min-width: 861px) {
+  .shell:has(.shell-login) .ui-head {
+    padding-right: 190px;
   }
 }

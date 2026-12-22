@@ -329,6 +329,22 @@ datamu akan terhapus. Kolom database yang baru ditambahkan otomatis.
 Untuk menambah video edukasi, buka **Admin > Manajemen Konten** (atau **Artikel & Edukasi** di akun
 Mitra), lalu isi tautan YouTube di formulir artikel. Video hanya bisa diputar pelanggan.
 
+## Melihat-lihat tanpa login
+
+Pengunjung bisa membuka Beranda User, Konsultasi, Konsultasi Khusus, Self Assessment, Mood Tracker,
+Komunitas, Artikel, dan Berlangganan tanpa akun. Saat mereka memakai fitur (misalnya booking, mengisi
+tes, atau menulis cerita), muncul ajakan Masuk/Daftar, lalu mereka kembali ke halaman yang sama.
+Di Komunitas, server menyembunyikan nama anggota dan isi komentar dari pengunjung.
+
+Setelah `git pull`, **salin ulang isi folder `backend` ke `C:\xampp\htdocs\calmmind-api`** agar cerita
+Komunitas tampil untuk pengunjung. Database tidak perlu diimpor ulang.
+
+| Yang ingin diubah | Caranya |
+| --- | --- |
+| Halaman yang boleh dilihat tanpa login | Tambah atau hapus `guest` pada `<UserLayout guest>` di halaman itu |
+| Tombol yang meminta login | Panggil `if (!requireLogin('alasan')) return` dari `src/api/guest.js` |
+| Logo di halaman depan | `HeroLogo` di `src/components/CalmMindLogo.jsx` |
+
 ## Masalah yang sering terjadi
 
 | Gejala | Penyebab dan solusi |

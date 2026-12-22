@@ -18,7 +18,8 @@ let pending = 0
 let revision = 0 // naik setiap ada perubahan dari pengguna
 const EMPTY = []
 
-// Data yang boleh dilihat tanpa login (dipakai halaman Beranda).
+// Data umum yang tetap disimpan saat keluar. Cerita komunitas tidak termasuk karena
+// isinya berbeda untuk pengunjung (nama anggota disembunyikan server).
 const PUBLIC_LISTS = ['partners', 'schedules', 'articles', 'plans', 'services', 'bookedSlots', 'orgPackages']
 
 export const DATA_EVENT = 'calmmind:data'
@@ -136,17 +137,17 @@ export async function loadData(only, { force = false } = {}) {
   // Pengguna mengubah data selagi permintaan berjalan: jawaban ini sudah usang.
   if (only && !force && startedAt !== revision) return data
 
-  if (!only) {
-    Object.keys(cache).forEach((name) => delete cache[name])
-  }
-  Object.assign(cache, data.collections)
-
   if (data.user) {
     setSession(data.user)
   } else if (!only && currentUser === null) {
     // Token lama tidak berlaku lagi: bersihkan sisa sesi.
     clearSession()
   }
+
+  if (!only) {
+    Object.keys(cache).forEach((name) => delete cache[name])
+  }
+  Object.assign(cache, data.collections)
 
   notify()
   return data

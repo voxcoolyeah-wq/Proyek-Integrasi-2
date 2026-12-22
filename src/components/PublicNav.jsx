@@ -1,14 +1,17 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import './Public.css'
+import { getCurrentUser, homePath } from '../api/store'
 import CalmMindLogo from './CalmMindLogo'
 import Icon from './Icon'
 import Modal from './Modal'
 
-// Bilah ungu di halaman umum. links: [{ to, label, strong }], sos: tampilkan tombol SOS.
+// Bilah ungu di halaman umum. links: [{ to, label }].
+// sos: tombol SOS menggantikan tombol Masuk/Daftar (halaman Masuk dan Daftar).
 function PublicNav({ links, sos = false }) {
   const [open, setOpen] = useState(false)
   const [showSos, setShowSos] = useState(false)
+  const user = getCurrentUser()
 
   return (
     <header className="pub-nav">
@@ -21,13 +24,18 @@ function PublicNav({ links, sos = false }) {
           <Link
             key={link.label}
             to={link.to}
-            className={link.strong ? 'strong' : ''}
             onClick={() => setOpen(false)}
           >
             {link.label}
           </Link>
         ))}
       </nav>
+
+      {!sos && (
+        <Link to={user ? homePath(user.role) : '/login'} className="pub-nav-login">
+          {user ? 'Dashboard' : 'Masuk/Daftar'}
+        </Link>
+      )}
 
       {sos && (
         <button type="button" className="pub-nav-sos" onClick={() => setShowSos(true)} aria-label="Bantuan darurat">

@@ -11,6 +11,7 @@ import PendingPayments from '../components/PendingPayments'
 import { DetailRows, PaymentReview, PaymentSuccess } from '../components/Payment'
 import '../styles/Premium.css'
 import { getActiveCounselors } from '../utils/calmmindData'
+import { isGuest, requireLogin } from '../api/guest'
 import { getList, loadData } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
 import { usePayments } from '../api/payments'
@@ -43,7 +44,7 @@ function Konsultasi() {
   useRefresh('partners,schedules,consultations,bookedSlots')
 
   const [searchParams] = useSearchParams()
-  const [tab, setTab] = useState(searchParams.get('tab') === 'history' ? 'history' : 'counselors')
+  const [tab, setTab] = useState(searchParams.get('tab') === 'history' && !isGuest() ? 'history' : 'counselors')
   const [search, setSearch] = useState('')
   const [specialty, setSpecialty] = useState('')
   const [price, setPrice] = useState(0)
@@ -72,11 +73,13 @@ function Konsultasi() {
 
   const openBooking = (item) => {
     setDetail(null)
+    if (!requireLogin(`booking jadwal dengan ${item.name}`)) return
     setNotice('')
     setCounselor(item)
   }
 
   const openTab = (next) => {
+    if (next === 'history' && !requireLogin('melihat riwayat konsultasi')) return
     setPaid(null)
     setTab(next)
   }
@@ -125,7 +128,7 @@ function Konsultasi() {
 
   if (paid) {
     return (
-      <UserLayout>
+      <UserLayout guest>
         <PaymentSuccess
           message={`Konsultasi dengan ${paid.counselorName} sudah dipesan. Konselor akan mengonfirmasi jadwalmu.`}
           info={[
@@ -147,7 +150,7 @@ function Konsultasi() {
   if (order) {
     const { counselor: chosen, form } = order
     return (
-      <UserLayout>
+      <UserLayout guest>
         <PaymentReview
           title="Selesaikan pembayaran untuk mengonfirmasi jadwal konsultasi Anda."
           costs={[['Biaya Konsultasi', chosen.price], ['Biaya layanan', payments.serviceFee]]}
@@ -174,7 +177,7 @@ function Konsultasi() {
   }
 
   return (
-    <UserLayout>
+    <UserLayout guest>
       <header className="ui-head">
         <h1>Konsultasi Online</h1>
         <p>Bicarakan masalahmu secara privat bersama konselor ahli pilihanmu.</p>
