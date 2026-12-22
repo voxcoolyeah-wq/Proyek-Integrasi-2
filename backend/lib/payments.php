@@ -43,6 +43,7 @@ function ensure_payments_table(): void
             INDEX (counselor_email, slot_date)
         ) ENGINE=InnoDB");
     }
+    ensure_finance_tables();
     $ready = true;
 }
 
@@ -58,7 +59,12 @@ function handle_payments(string $method, ?string $id, string $action): void
         send_json(['ok' => true]);
     }
 
-    $me = require_user(['user']);
+    // Mitra hanya membayar biaya registrasi; langganan dan konsultasi dibeli User.
+    if ($method === 'POST' && $id === 'registration') {
+        $payment = start_registration_payment(require_user(['mitra']));
+        send_json(payment_response(['payment' => present_payment($payment)]), 201);
+    }
+    $me = require_user(in_array($id, ['subscription', 'consultation'], true) ? ['user'] : ['user', 'mitra']);
 
     if ($method === 'GET' && $id === null) {
         send_json(payment_response(['payments' => list_payments($me)]));
@@ -90,7 +96,7 @@ function handle_payments(string $method, ?string $id, string $action): void
 
 function payment_response(array $data): array
 {
-    return $data + ['snap' => midtrans_browser_config()];
+    return $data + ['snap' => midtrans_browser_config(), 'serviceFee' => finance_settings()['serviceFee']];
 }
 
 function find_payment(string $id): ?array
@@ -263,12 +269,15 @@ function start_special_consultation(array $me, array $body): array
 }
 
 // Tagihan konsultasi menahan jam konselor sampai batas waktu bayar.
+// Biaya layanan ditambahkan di luar harga sesi dan tidak ikut dibagi ke konselor.
 function create_consultation_payment(array $me, array $item, string $type, string $name, string $page): array
 {
+    $serviceFee = finance_settings()['serviceFee'];
     $payment = create_payment($me, [
         'type' => $type,
         'item_name' => $name,
-        'amount' => $item['price'],
+        'amount' => $item['price'] + $serviceFee,
+        'service_fee' => $serviceFee,
         'payload' => $item,
         'counselor_email' => $item['counselorEmail'],
         'slot_date' => $item['date'],
@@ -282,7 +291,12 @@ function create_payment(array $me, array $data, int $minutes, string $page): arr
     require_midtrans();
     $now = time();
     $id = 'CM-' . gmdate('ymd', $now) . '-' . bin2hex(random_bytes(6));
+    $settings = finance_settings();
+    $serviceFee = $data['service_fee'] ?? 0;
     $row = array_merge($data, [
+        // Tarif saat ini disalin agar riwayat keuangan tidak berubah nanti.
+        'counselor_percent' => $settings['counselorPercent'],
+        'gateway_percent' => $settings['gatewayPercent'],
         'id' => $id,
         'user_id' => $me['id'],
         'item_name' => mb_substr($data['item_name'], 0, 160),
@@ -295,12 +309,17 @@ function create_payment(array $me, array $data, int $minutes, string $page): arr
 
     $transaction = [
         'transaction_details' => ['order_id' => $id, 'gross_amount' => $data['amount']],
-        'item_details' => [[
+        'item_details' => array_merge([[
             'id' => str_replace(' ', '-', strtolower($data['type'])),
             'name' => mb_substr($data['item_name'], 0, 50),
-            'price' => $data['amount'],
+            'price' => $data['amount'] - $serviceFee,
             'quantity' => 1,
-        ]],
+        ]], $serviceFee > 0 ? [[
+            'id' => 'biaya-layanan',
+            'name' => 'Biaya layanan',
+            'price' => $serviceFee,
+            'quantity' => 1,
+        ]] : []),
         'customer_details' => ['first_name' => $me['name'], 'email' => $me['email']],
         'credit_card' => ['secure' => true],
         'expiry' => [
@@ -405,7 +424,8 @@ function complete_payment(string $id, string $methodLabel): void
 
         $user = query('SELECT * FROM users WHERE id = ?', [$payment['user_id']])->fetch();
         $referenceId = null;
-        if ($user) {
+        // Biaya registrasi Mitra cukup ditandai lunas, tidak ada yang perlu diaktifkan.
+        if ($user && $payment['type'] !== REGISTRATION_PAYMENT) {
             $item = json_decode($payment['payload'], true);
             $item['userEmail'] = $user['email'];
             $item['userName'] = $user['name'];

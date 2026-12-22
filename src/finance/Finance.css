@@ -1,0 +1,420 @@
+/* Halaman Keuangan (Admin, Mitra) serta Laporan & Statistik */
+
+.fin-toolbar,
+.fin-legend,
+.fin-pager,
+.fin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.fin-toolbar {
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.fin-toolbar > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.fin-select {
+  min-height: 42px;
+  padding: 0 13px;
+  border: 1px solid var(--cm-purple-200);
+  border-radius: 11px;
+  background: #fff;
+  color: var(--cm-text);
+  font-size: 13px;
+}
+
+.fin-tabs button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--cm-border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--cm-text-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.fin-tabs button[aria-pressed='true'] {
+  border-color: var(--cm-purple-700);
+  background: var(--cm-purple-700);
+  color: #fff;
+}
+
+.fin-tabs b {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #fff4e0;
+  color: #a86b12;
+  font-size: 11px;
+}
+
+.fin-panel {
+  min-width: 0;
+  margin-bottom: 20px;
+  padding: 22px;
+  border: 1px solid var(--cm-border);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.fin-panel > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.fin-panel h2 {
+  margin: 0;
+  color: var(--cm-purple-800);
+  font-size: 16px;
+}
+
+.fin-panel header p {
+  margin: 5px 0 0;
+  color: var(--cm-text-muted);
+  font-size: 12px;
+}
+
+.fin-grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(270px, 1fr);
+  gap: 20px;
+}
+
+.fin-grid-2.even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.fin-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.fin-tile {
+  min-width: 0;
+  padding: 19px;
+  border: 1px solid var(--cm-border);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.fin-tile p,
+.fin-tile strong,
+.fin-tile small {
+  display: block;
+  margin: 0;
+}
+
+.fin-tile p {
+  color: var(--cm-text-muted);
+  font-size: 12px;
+}
+
+.fin-tile strong {
+  margin: 8px 0 6px;
+  color: var(--cm-text);
+  font-family: var(--cm-font-heading);
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+
+.fin-tile small {
+  color: var(--cm-text-muted);
+  font-size: 11.5px;
+}
+
+.fin-tile small.up {
+  color: #2f8a55;
+}
+
+.fin-tile small.down {
+  color: #b54747;
+}
+
+/* Laba rugi */
+.fin-statement td:not(:first-child),
+.fin-statement th:not(:first-child),
+.fin-number {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fin-statement {
+  min-width: 480px;
+}
+
+.fin-statement .fin-group td {
+  background: var(--cm-purple-50);
+  color: var(--cm-purple-700);
+  font-weight: 700;
+}
+
+.fin-statement .fin-total td {
+  color: var(--cm-text);
+  font-weight: 700;
+}
+
+.fin-statement .fin-profit td {
+  background: var(--cm-purple-100);
+  color: var(--cm-purple-800);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.fin-hint {
+  margin: 14px 0 0;
+  color: var(--cm-text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.fin-pager {
+  justify-content: flex-end;
+  margin-top: 14px;
+  color: var(--cm-text-muted);
+  font-size: 12px;
+}
+
+.fin-field {
+  display: grid;
+  gap: 6px;
+}
+
+.fin-field small {
+  color: var(--cm-text-muted);
+  font-size: 11.5px;
+}
+
+/* Grafik */
+.fin-legend {
+  gap: 16px;
+  margin-bottom: 8px;
+  color: var(--cm-text-muted);
+  font-size: 12px;
+}
+
+.fin-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.fin-legend i {
+  width: 20px;
+}
+
+.fin-chart-plot {
+  position: relative;
+}
+
+.fin-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.fin-chart text,
+.fin-donut text {
+  fill: var(--cm-text-muted);
+  font-size: 11px;
+}
+
+.fin-grid {
+  stroke: var(--cm-border);
+}
+
+.fin-axis,
+.fin-crosshair {
+  stroke: var(--cm-purple-300);
+}
+
+.fin-chart rect:focus {
+  outline: none;
+}
+
+.fin-tooltip {
+  position: absolute;
+  top: 10px;
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  border: 1px solid var(--cm-border);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: var(--cm-shadow);
+  color: var(--cm-text);
+  font-size: 12px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.fin-tooltip i,
+.fin-donut li i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border-radius: 50%;
+}
+
+.fin-bars,
+.fin-donut ul,
+.fin-ranking {
+  display: grid;
+  gap: 15px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fin-bars div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+  color: var(--cm-text);
+  font-size: 12.5px;
+}
+
+.fin-bar-track,
+.fin-bar-track span {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.fin-bar-track {
+  background: var(--cm-purple-100);
+}
+
+.fin-bar-track span {
+  background: var(--cm-purple-700);
+}
+
+.fin-donut {
+  display: grid;
+  gap: 18px;
+  justify-items: center;
+}
+
+.fin-donut svg {
+  width: 170px;
+}
+
+.fin-donut .fin-donut-total {
+  fill: var(--cm-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.fin-donut ul {
+  width: 100%;
+  gap: 10px;
+}
+
+.fin-donut li,
+.fin-ranking li {
+  display: flex;
+  align-items: center;
+  color: var(--cm-text);
+  font-size: 12.5px;
+}
+
+.fin-donut li strong,
+.fin-ranking li strong {
+  margin-left: auto;
+  padding-left: 10px;
+  white-space: nowrap;
+}
+
+.fin-donut small,
+.fin-ranking small {
+  display: block;
+  color: var(--cm-text-muted);
+  font-size: 11.5px;
+}
+
+.fin-ranking li {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--cm-border);
+}
+
+.fin-ranking li:last-child {
+  border-bottom: 0;
+}
+
+/* Tagihan registrasi dan ringkasan di Mitra */
+.fin-bill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding: 18px 20px;
+  border: 1px solid #f0dcb4;
+  border-radius: 14px;
+  background: #fffaf0;
+}
+
+.fin-bill h2 {
+  margin: 0 0 5px;
+  color: var(--cm-text);
+  font-size: 15px;
+}
+
+.fin-bill p {
+  margin: 0;
+  color: var(--cm-text-muted);
+  font-size: 12.5px;
+}
+
+.fin-bill > div:last-child {
+  display: flex;
+  gap: 10px;
+}
+
+@media (max-width: 1100px) {
+  .fin-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fin-grid-2,
+  .fin-grid-2.even {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .fin-tiles {
+    gap: 10px;
+  }
+
+  .fin-tile {
+    padding: 14px;
+  }
+
+  .fin-tile strong {
+    font-size: 17px;
+  }
+
+  .fin-panel {
+    padding: 16px;
+  }
+}

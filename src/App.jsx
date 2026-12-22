@@ -31,12 +31,15 @@ import AdminConsultations from './admin/AdminConsultations'
 import AdminOrganizations from './admin/AdminOrganizations'
 import AdminCommunity from './admin/AdminCommunity'
 import AdminAccount from './admin/AdminAccount'
+import AdminFinance from './admin/AdminFinance'
+import AdminReports from './admin/AdminReports'
 
 // Halaman mitra
 import MitraDashboard from './Mitra/MitraDashboard'
 import MitraConsultation from './Mitra/MitraConsultation'
 import MitraSchedule from './Mitra/MitraSchedule'
 import MitraProfile from './Mitra/MitraProfile'
+import MitraFinance from './Mitra/MitraFinance'
 
 // Ruang video call (User dan Mitra)
 import CallRoom from './call/CallRoom'
@@ -115,6 +118,11 @@ function App() {
         />
 
         <Route
+          path="/mitra/keuangan"
+          element={<MitraFinance />}
+        />
+
+        <Route
           path="/mitra/profile"
           element={<MitraProfile />}
         />
@@ -158,6 +166,16 @@ function App() {
         <Route
           path="/admin/community"
           element={<AdminCommunity />}
+        />
+
+        <Route
+          path="/admin/keuangan"
+          element={<AdminFinance />}
+        />
+
+        <Route
+          path="/admin/laporan"
+          element={<AdminReports />}
         />
 
         <Route

@@ -69,6 +69,9 @@ function Konsultasi() {
     setActiveTab('history')
   })
 
+  // Biaya layanan platform hanya berlaku untuk sesi berbayar.
+  const payTotal = selectedCounselor?.price > 0 ? selectedCounselor.price + payments.serviceFee : 0
+
   const today = new Date().toLocaleDateString('en-CA')
 
   const availableTimes = getAvailableTimes(selectedCounselor, form.date, editingBooking)
@@ -675,12 +678,13 @@ function Konsultasi() {
 
                 <div className="booking-total">
                   <span>{editingBooking ? 'Biaya sesi' : 'Total bayar'}</span>
-                  <strong>{formatRupiah(editingBooking ? editingBooking.price : selectedCounselor.price)}</strong>
+                  <strong>{formatRupiah(editingBooking ? editingBooking.price : payTotal)}</strong>
                 </div>
 
                 {!editingBooking && selectedCounselor.price > 0 && (
                   <p className="ks-hint">
-                    Pilih cara bayar di jendela Midtrans. Jadwalmu ditahan 60 menit, dan
+                    Harga sesi {formatRupiah(selectedCounselor.price)} + biaya layanan{' '}
+                    {formatRupiah(payments.serviceFee)}. Pilih cara bayar di jendela Midtrans. Jadwalmu ditahan 60 menit, dan
                     pengajuan terkirim ke konselor setelah pembayaran lunas.
                   </p>
                 )}
@@ -701,7 +705,7 @@ function Konsultasi() {
                     : editingBooking
                       ? 'Simpan Perubahan'
                       : selectedCounselor.price > 0
-                        ? `Bayar ${formatRupiah(selectedCounselor.price)}`
+                        ? `Bayar ${formatRupiah(payTotal)}`
                         : 'Kirim Pengajuan Konsultasi'}
                 </button>
               </form>
