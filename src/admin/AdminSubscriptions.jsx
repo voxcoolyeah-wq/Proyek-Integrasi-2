@@ -189,7 +189,7 @@ function AdminSubscriptions() {
   }
 
   const runningSubs = subscriptions.filter((item) =>
-    ['Aktif', 'Tidak Diperpanjang'].includes(getSubscriptionStatus(item))
+    getSubscriptionStatus(item) === 'Aktif'
   )
   const revenue =
     subscriptions.reduce((sum, item) => sum + (item.price || 0), 0) +
@@ -226,7 +226,7 @@ function AdminSubscriptions() {
           </article>
           <article className="admin-stat-card">
             <div className="admin-stat-icon pink">Rp</div>
-            <p>Pendapatan (simulasi)</p>
+            <p>Pendapatan</p>
             <h3 style={{ fontSize: 20 }}>{formatRupiah(revenue)}</h3>
             <span>Paket + Konsultasi Khusus</span>
           </article>

@@ -25,3 +25,6 @@ dist-ssr
 
 # Pengaturan lokal
 .env
+
+# Key rahasia Midtrans
+backend/config.local.php

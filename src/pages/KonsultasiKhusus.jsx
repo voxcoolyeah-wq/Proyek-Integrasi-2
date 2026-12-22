@@ -3,22 +3,21 @@ import { Link } from 'react-router-dom'
 import UserLayout from '../User/UserLayout'
 import '../styles/Premium.css'
 import {
-  USER_PENDING_STATUS,
   getActiveCounselors,
-  getAllConsultations,
   getAvailableTimes,
-  saveAllConsultations,
 } from '../utils/calmmindData'
 import {
-  PAYMENT_METHODS,
   SPECIAL_TOPICS,
   calculateSpecialPrice,
   formatRupiah,
   getActiveSubscription,
   getServices,
   isCounselorRecommended,
-  updateSubscription,
 } from '../utils/subscriptionData'
+import { getList, loadData } from '../api/store'
+import { useList } from '../api/useList'
+import { usePayments } from '../api/payments'
+import PendingPayments from '../components/PendingPayments'
 
 const STEPS = ['Layanan', 'Ceritamu', 'Psikolog', 'Jadwal', 'Pembayaran']
 
@@ -60,8 +59,9 @@ function buildDateOptions() {
 }
 
 const isFutureSlot = (date, slot) => new Date(`${date}T${slot}:00`) > new Date()
-const newBookingId = () => `KSK-${Date.now()}`
-const nowISOString = () => new Date().toISOString()
+
+const UNPAID_MESSAGE =
+  'Pembayaran sesi ini belum selesai. Lanjutkan atau batalkan lewat bagian Menunggu pembayaran di atas.'
 
 const emptyStory = {
   topic: '',
@@ -73,11 +73,11 @@ const emptyStory = {
 
 function KonsultasiKhusus() {
   const userEmail = (localStorage.getItem('calmmindUserEmail') || '').toLowerCase()
-  const userName = localStorage.getItem('calmmindUserName') || 'Pengguna CalmMind'
 
   const [services] = useState(() => getServices().filter((item) => item.active))
   const [counselors] = useState(getActiveCounselors)
-  const [subscription, setSubscription] = useState(() => getActiveSubscription(userEmail))
+  useList('subscriptions')
+  const subscription = getActiveSubscription(userEmail)
 
   const [step, setStep] = useState(1)
   const [serviceId, setServiceId] = useState('')
@@ -85,10 +85,14 @@ function KonsultasiKhusus() {
   const [counselorId, setCounselorId] = useState('')
   const [date, setDate] = useState('')
   const [time, setTime] = useState('')
-  const [paymentMethod, setPaymentMethod] = useState('')
   const [agreed, setAgreed] = useState(false)
   const [error, setError] = useState('')
   const [booked, setBooked] = useState(null)
+
+  const payments = usePayments('Konsultasi', (payment) => {
+    const consultation = getList('consultations').find((item) => item.id === payment.referenceId)
+    if (consultation) setBooked(consultation)
+  })
 
   const service = services.find((item) => item.id === serviceId)
   const counselor = counselors.find((item) => item.id === counselorId)
@@ -163,16 +167,16 @@ function KonsultasiKhusus() {
     }
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
-
-    if (pricing.total > 0 && !paymentMethod) {
-      setError('Pilih metode pembayaran terlebih dahulu.')
-      return
-    }
 
     if (!agreed) {
       setError('Centang persetujuan layanan untuk melanjutkan.')
+      return
+    }
+
+    if (payments.pending.some((item) => item.slotDate === date && item.slotTime === time)) {
+      setError(UNPAID_MESSAGE)
       return
     }
 
@@ -181,47 +185,34 @@ function KonsultasiKhusus() {
       return
     }
 
-    const consultation = {
-      id: newBookingId(),
-      category: 'Khusus',
-      serviceId: service.id,
-      serviceName: service.name,
-      serviceDuration: service.duration,
-      counselorId: counselor.id,
-      counselorEmail: counselor.email,
-      counselorName: counselor.name,
-      specialty: counselor.specialty,
-      userEmail,
-      userName,
-      date,
-      time,
-      method: service.method,
-      topic: topic.label,
-      description: story.description.trim(),
-      screening: {
-        duration: story.duration,
-        intensity: story.intensity,
-        selfHarm: story.selfHarm,
-      },
-      basePrice: pricing.base,
-      discount: pricing.discount,
-      price: pricing.total,
-      usesQuota: pricing.usesQuota,
-      subscriptionId: subscription?.id || null,
-      paymentMethod: pricing.total > 0 ? paymentMethod : 'Kuota langganan',
-      paymentStatus: 'Lunas',
-      status: USER_PENDING_STATUS,
-      createdAt: nowISOString(),
+    setError('')
+    try {
+      const { consultation, payment } = await payments.checkout('consultation', {
+        serviceId: service.id,
+        counselorEmail: counselor.email,
+        date,
+        time,
+        topic: topic.label,
+        description: story.description.trim(),
+        screening: {
+          duration: story.duration,
+          intensity: story.intensity,
+          selfHarm: story.selfHarm,
+        },
+      })
+      if (consultation) {
+        // Sesi memakai kuota langganan, jadi langsung terkirim tanpa pembayaran.
+        await loadData(['subscriptions', 'consultations', 'bookedSlots'], { force: true })
+        setBooked(consultation)
+      }
+      if (payment) {
+        // Terlihat hanya bila pembayaran belum lunas; bila lunas, halaman sukses yang tampil.
+        setError(UNPAID_MESSAGE)
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
+    } catch (payError) {
+      setError(payError.message)
     }
-
-    saveAllConsultations([consultation, ...getAllConsultations()])
-
-    if (pricing.usesQuota && subscription) {
-      updateSubscription(subscription.id, { quotaUsed: (subscription.quotaUsed || 0) + 1 })
-      setSubscription(getActiveSubscription(userEmail))
-    }
-
-    setBooked(consultation)
   }
 
   const restart = () => {
@@ -232,7 +223,6 @@ function KonsultasiKhusus() {
     setCounselorId('')
     setDate('')
     setTime('')
-    setPaymentMethod('')
     setAgreed(false)
     setError('')
   }
@@ -267,6 +257,8 @@ function KonsultasiKhusus() {
             <Link to="/berlangganan">Lihat paket</Link>
           </div>
         )}
+
+        <PendingPayments payments={payments} />
 
         {booked ? (
           <section className="ks-panel pm-success" style={{ marginTop: 24 }}>
@@ -582,26 +574,11 @@ function KonsultasiKhusus() {
                       </div>
 
                       {pricing.total > 0 && (
-                        <div className="pm-option-list" role="radiogroup" aria-label="Metode pembayaran">
-                          {PAYMENT_METHODS.map((method) => (
-                            <label
-                              key={method.id}
-                              className={`pm-option ${paymentMethod === method.id ? 'selected' : ''}`}
-                            >
-                              <input
-                                type="radio"
-                                name="ks-payment"
-                                checked={paymentMethod === method.id}
-                                onChange={() => {
-                                  setPaymentMethod(method.id)
-                                  setError('')
-                                }}
-                              />
-                              <span className="pm-option-icon">{method.icon}</span>
-                              {method.label}
-                            </label>
-                          ))}
-                        </div>
+                        <p className="ks-hint">
+                          Pilih cara bayar (transfer bank, e-wallet, QRIS, atau kartu) di
+                          jendela Midtrans setelah menekan Bayar. Jadwalmu ditahan 60 menit
+                          sampai pembayaran selesai.
+                        </p>
                       )}
                     </div>
                   </div>
@@ -625,8 +602,12 @@ function KonsultasiKhusus() {
                     <button type="button" className="pm-btn pm-btn-ghost" onClick={() => goTo(4)}>
                       ← Kembali
                     </button>
-                    <button type="submit" className="pm-btn pm-btn-primary">
-                      {pricing.total > 0 ? `Bayar ${formatRupiah(pricing.total)}` : 'Pesan dengan Kuota'}
+                    <button type="submit" className="pm-btn pm-btn-primary" disabled={payments.busy}>
+                      {payments.busy
+                        ? 'Memproses...'
+                        : pricing.total > 0
+                          ? `Bayar ${formatRupiah(pricing.total)}`
+                          : 'Pesan dengan Kuota'}
                     </button>
                   </div>
                 </form>
@@ -655,7 +636,7 @@ function KonsultasiKhusus() {
         )}
 
         <div className="pm-note">
-          <strong>Catatan.</strong> Pembayaran masih simulasi. Layanan ini bukan
+          <strong>Catatan.</strong> Pembayaran diproses oleh Midtrans. Layanan ini bukan
           pengganti penanganan darurat. Bila kamu atau orang lain dalam bahaya,
           hubungi 112 atau fasilitas kesehatan terdekat.
         </div>

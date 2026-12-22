@@ -192,6 +192,29 @@ CREATE TABLE subscriptions (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
+-- Tagihan Midtrans. Struktur yang sama dibuat otomatis oleh lib/payments.php
+-- untuk database yang diimpor sebelum fitur ini ada.
+CREATE TABLE payments (
+  id              VARCHAR(50)  NOT NULL PRIMARY KEY,
+  user_id         VARCHAR(64)  NOT NULL,
+  type            VARCHAR(20)  NOT NULL,
+  reference_id    VARCHAR(64)  NULL,
+  item_name       VARCHAR(160) NOT NULL,
+  amount          INT          NOT NULL,
+  status          VARCHAR(30)  NOT NULL DEFAULT 'Menunggu Pembayaran',
+  payment_method  VARCHAR(60)  NULL,
+  payload         JSON         NULL,
+  counselor_email VARCHAR(160) NULL,
+  slot_date       DATE         NULL,
+  slot_time       VARCHAR(5)   NULL,
+  snap_token      VARCHAR(100) NULL,
+  expires_at      DATETIME     NOT NULL,
+  paid_at         DATETIME     NULL,
+  created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (user_id),
+  INDEX (counselor_email, slot_date)
+) ENGINE=InnoDB;
+
 -- ---------------------------------------------------------
 -- ARTIKEL
 -- ---------------------------------------------------------
