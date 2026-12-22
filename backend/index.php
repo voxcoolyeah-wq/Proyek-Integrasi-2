@@ -16,10 +16,10 @@ require __DIR__ . '/lib/core.php';
 require __DIR__ . '/lib/resources.php';
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/community.php';
+require __DIR__ . '/lib/reminders.php';
 require __DIR__ . '/lib/midtrans.php';
 require __DIR__ . '/lib/payments.php';
 require __DIR__ . '/lib/calls.php';
-require __DIR__ . '/lib/reminders.php';
 
 try {
     handle_cors();

@@ -162,19 +162,6 @@ lalu tambahkan di `config.local.php`:
 ],
 ```
 
-### 9. Coba pengingat User
-
-Ikon lonceng di kepala halaman User menampilkan pengingat jadwal konsultasi (saat dikonfirmasi, 24 jam,
-dan 1 jam sebelum sesi), mood harian yang belum dicatat, refleksi mingguan, tagihan yang belum dibayar,
-dan langganan yang akan berakhir. Jenis pengingat dan jam mood diatur lewat **lonceng → Atur**.
-
-1. Salin ulang isi folder `backend` ke `C:\xampp\htdocs\calmmind-api`. Tabel `reminder_settings` dan
-   `reminder_reads` dibuat otomatis, jadi database **tidak perlu** diimpor ulang.
-2. Masuk sebagai User yang belum mencatat mood hari ini, buka **lonceng → Atur**, lalu ubah jam mood
-   ke jam yang sudah lewat. Pengingatnya langsung muncul.
-3. Klik **Aktifkan pemberitahuan** agar pengingat juga muncul di layar saat kamu membuka tab lain.
-   CalmMind harus tetap terbuka di salah satu tab.
-
 Selesai. Semua data (akun, konsultasi, jadwal, chat, langganan, artikel, mood, dan lainnya)
 sekarang tersimpan di database MySQL, bukan lagi di browser.
 
@@ -230,6 +217,21 @@ lewat Manajemen Pengguna.
 
 ---
 
+## Pengingat User
+
+Ikon lonceng di kepala halaman User menampilkan pengingat jadwal konsultasi (saat dikonfirmasi, 24 jam,
+dan 1 jam sebelum sesi), mood harian yang belum dicatat, refleksi mingguan, tagihan yang belum dibayar,
+dan langganan yang akan berakhir. Jenis pengingat dan jam mood diatur lewat **lonceng → Atur**.
+
+1. Salin ulang isi folder `backend` ke `C:\xampp\htdocs\calmmind-api`. Tabel `reminder_settings` dan
+   `reminder_reads` dibuat otomatis, jadi database **tidak perlu** diimpor ulang.
+2. Masuk sebagai User yang belum mencatat mood hari ini, buka **lonceng → Atur**, lalu ubah jam mood
+   ke jam yang sudah lewat. Pengingatnya langsung muncul.
+3. Klik **Aktifkan pemberitahuan** agar pengingat juga muncul di layar saat kamu membuka tab lain.
+   CalmMind harus tetap terbuka di salah satu tab.
+
+---
+
 ## Masalah yang sering terjadi
 
 | Gejala | Penyebab dan solusi |
@@ -261,11 +263,11 @@ backend/                  ← disalin ke C:\xampp\htdocs\calmmind-api
   .htaccess               mengarahkan semua alamat ke index.php
   lib/core.php            koneksi PDO, JSON, CORS, token login
   lib/auth.php            daftar, masuk, keluar, profil, lupa password
+  lib/reminders.php       pengingat User: aturan, pengaturan, dan tanda dibaca
   lib/resources.php       tabel & aturan akses setiap data (CRUD)
   lib/midtrans.php        penghubung ke Midtrans
   lib/payments.php        tagihan, cek status, dan pengaktifan pembelian
   lib/calls.php           ruang video call: kehadiran dan penghubung antar-browser
-  lib/reminders.php       pengingat User: aturan, pengaturan, dan tanda dibaca
   lib/community.php       suka, komentar, dan balasan di Community
   database/calmmind.sql   skema tabel + data awal
 src/
