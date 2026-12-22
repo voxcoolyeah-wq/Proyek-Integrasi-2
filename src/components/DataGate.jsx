@@ -43,7 +43,7 @@ function DataGate({ children }) {
 
     const timer = window.setInterval(() => {
       if (!getCurrentUser() || isBusy() || document.hidden) return
-      loadData(['consultations', 'chats', 'bookedSlots']).catch(() => {})
+      loadData(['consultations', 'chats', 'bookedSlots', 'activeCalls']).catch(() => {})
     }, REFRESH_MS)
 
     return () => window.clearInterval(timer)

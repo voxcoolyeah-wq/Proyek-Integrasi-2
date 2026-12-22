@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import UserLayout from '../User/UserLayout'
 import ConsultationChat from '../components/ConsultationChat'
+import CallLink from '../call/CallLink'
 import './Konsultasi.css'
 import '../styles/Premium.css'
 import {
@@ -412,6 +413,8 @@ function Konsultasi() {
                         {item.status}
                       </span>
                       <strong>{formatRupiah(item.price)}</strong>
+
+                      <CallLink consultation={item} partnerLabel="Konselor" className="counselor-book-button" />
 
                       {item.method === 'Chat' && item.status === 'Dikonfirmasi' && (
                         <button

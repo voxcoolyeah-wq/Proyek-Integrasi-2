@@ -4,6 +4,7 @@ import MitraLayout from './MitraLayout'
 import './MitraConsultation.css'
 import '../styles/Premium.css'
 import ConsultationChat from '../components/ConsultationChat'
+import CallLink from '../call/CallLink'
 import {
   toMitraConsultation,
   updateConsultationStatus,
@@ -236,6 +237,7 @@ function MitraConsultation() {
                     </td>
 
                     <td>
+                      <CallLink consultation={item} partnerLabel="Klien" className="mc-call-link" />
                       <button
                         type="button"
                         className="mc-detail-button"
@@ -394,6 +396,12 @@ function MitraConsultation() {
                   </div>
                 </form>
               )}
+
+              <CallLink
+                consultation={selected}
+                partnerLabel="Klien"
+                className="mc-accept-button mc-call-block"
+              />
 
               {selected.source === 'user' &&
                 selected.method === 'Chat' &&

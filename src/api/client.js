@@ -30,13 +30,14 @@ export function setUnauthorizedHandler(handler) {
   onUnauthorized = handler
 }
 
-export async function api(path, { method = 'GET', body } = {}) {
+export async function api(path, { method = 'GET', body, keepalive = false } = {}) {
   const token = getToken()
   let response
 
   try {
     response = await fetch(`${API_URL}/${path}`, {
       method,
+      keepalive,
       headers: {
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),

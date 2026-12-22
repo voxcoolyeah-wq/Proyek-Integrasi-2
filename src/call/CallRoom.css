@@ -1,0 +1,585 @@
+/* =====================================
+   RUANG VIDEO CALL KONSULTASI
+===================================== */
+
+.call-room {
+  --call-bg: #1d1526;
+  --call-surface: #2c2138;
+  --call-line: #43344f;
+  --call-text: #f6effb;
+  --call-muted: #bfaecb;
+  --call-danger: #d94f5c;
+
+  min-height: 100dvh;
+  box-sizing: border-box;
+  background: var(--call-bg);
+  color: var(--call-text);
+  font-family: var(--cm-font-body);
+}
+
+.call-room h1 {
+  margin: 0;
+  color: var(--call-text);
+  font-size: clamp(22px, 3vw, 30px);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+/* ---------- Kotak peserta ---------- */
+
+.call-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--cm-radius);
+  background: var(--call-surface);
+}
+
+.call-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid transparent;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: border-color 0.15s;
+}
+
+.call-tile.speaking::after {
+  border-color: var(--cm-purple-300);
+}
+
+.call-tile video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.call-tile video.contain {
+  object-fit: contain;
+  background: #000;
+}
+
+.call-tile video.mirrored {
+  transform: scaleX(-1);
+}
+
+.call-avatar {
+  display: grid;
+  place-items: center;
+  width: clamp(56px, 22%, 112px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--cm-gradient);
+  color: #fff;
+  font-family: var(--cm-font-heading);
+  font-size: clamp(18px, 2.4vw, 34px);
+  font-weight: 700;
+}
+
+.call-name,
+.call-hand {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.call-name {
+  left: 12px;
+  bottom: 12px;
+  background: rgba(24, 16, 32, 0.72);
+  color: #fff;
+}
+
+.call-hand {
+  top: 12px;
+  left: 12px;
+  background: #fff;
+  color: var(--cm-purple-800);
+}
+
+.call-muted {
+  display: inline-flex;
+  color: #ff9ba4;
+}
+
+.call-muted svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- Tombol ---------- */
+
+.call-control {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--call-line);
+  color: #fff;
+  transition: background-color 0.15s;
+}
+
+.call-control:hover:not(:disabled) {
+  background: #57456a;
+}
+
+.call-control.active {
+  background: var(--cm-purple-300);
+  color: var(--cm-purple-800);
+}
+
+.call-control.off,
+.call-control.leave {
+  background: var(--call-danger);
+}
+
+.call-control.off:hover,
+.call-control.leave:hover {
+  background: #bf3d4a;
+}
+
+.call-control.leave {
+  width: 68px;
+  border-radius: 24px;
+}
+
+.call-control:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.call-control:focus-visible,
+.call-panel-head button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.call-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--cm-purple-800);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+/* ---------- Ruang persiapan ---------- */
+
+.call-lobby {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 64px);
+  max-width: 1160px;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 32px clamp(16px, 4vw, 40px);
+}
+
+.call-lobby-preview .call-tile {
+  aspect-ratio: 16 / 10;
+}
+
+.call-preview-controls {
+  position: absolute;
+  z-index: 1;
+  bottom: 16px;
+  display: flex;
+  gap: 12px;
+}
+
+.call-lobby-info p {
+  margin: 8px 0 0;
+  color: var(--call-muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.call-lobby-info .call-lobby-schedule {
+  margin-top: 2px;
+}
+
+.call-lobby-info .call-presence {
+  margin: 24px 0 16px;
+  color: var(--call-text);
+}
+
+.call-lobby-info .call-presence.here {
+  color: #8fe3b4;
+}
+
+.call-lobby-info .call-privacy {
+  margin-top: 24px;
+  font-size: 13px;
+}
+
+.call-room .call-warning {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #4a2a35;
+  color: #ffd9dd;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.call-text-link {
+  display: block;
+  margin-top: 14px;
+  color: var(--cm-purple-200);
+  font-size: 14px;
+  text-align: center;
+}
+
+.call-devices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.call-devices label {
+  flex: 1 1 200px;
+  min-width: 0;
+  color: var(--call-muted);
+  font-size: 13px;
+}
+
+.call-devices select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--call-line);
+  border-radius: var(--cm-radius-sm);
+  background: var(--call-surface);
+  color: var(--call-text);
+  font-size: 14px;
+}
+
+/* ---------- Selama video call ---------- */
+
+.call-stage {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  height: 100dvh;
+  background: var(--call-bg);
+}
+
+.call-stage.with-panel {
+  grid-template-columns: minmax(0, 1fr) 340px;
+}
+
+.call-top {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px;
+}
+
+.call-top div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+}
+
+.call-top div span {
+  color: var(--call-muted);
+  font-size: 14px;
+}
+
+.call-timer {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.call-main {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 16px;
+}
+
+.call-tiles {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  height: 100%;
+}
+
+.call-tiles.grid {
+  grid-template-columns: 1fr 1fr;
+}
+
+.call-tiles.focus .self {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2;
+  width: clamp(120px, 22%, 260px);
+  aspect-ratio: 16 / 10;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.call-tiles.presenting {
+  grid-template: 1fr 1fr / minmax(0, 1fr) clamp(160px, 22%, 280px);
+}
+
+.call-shared {
+  grid-row: 1 / -1;
+}
+
+.call-sharing,
+.call-waiting {
+  align-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+}
+
+.call-sharing {
+  display: grid;
+  justify-items: center;
+}
+
+.call-sharing svg {
+  width: 44px;
+  height: 44px;
+  color: var(--cm-purple-300);
+}
+
+.call-sharing span,
+.call-waiting span {
+  max-width: 40ch;
+  color: var(--call-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.call-notice {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 3;
+  width: max-content;
+  max-width: min(520px, calc(100% - 48px));
+  box-sizing: border-box;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--cm-purple-800);
+  font-size: 14px;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.call-controls {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+}
+
+.call-room .call-toast {
+  position: fixed;
+  bottom: 92px;
+  left: 50%;
+  z-index: 4;
+  width: max-content;
+  max-width: min(560px, calc(100% - 32px));
+  box-sizing: border-box;
+  transform: translateX(-50%);
+}
+
+/* ---------- Panel samping ---------- */
+
+.call-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-right: 16px;
+  overflow: hidden;
+  border-radius: var(--cm-radius);
+  background: #fff;
+  color: var(--cm-text);
+}
+
+.call-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 12px 18px;
+  border-bottom: 1px solid var(--cm-border);
+  color: var(--cm-purple-800);
+}
+
+.call-panel-head button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.call-panel-head button:hover {
+  background: var(--cm-purple-100);
+}
+
+.call-panel-body {
+  padding: 4px 18px 18px;
+  overflow-y: auto;
+}
+
+.call-panel .call-devices {
+  flex-direction: column;
+  margin-bottom: 16px;
+}
+
+.call-panel .call-devices label {
+  flex: none;
+  color: var(--cm-text-muted);
+}
+
+.call-panel .call-devices select {
+  border-color: var(--cm-purple-200);
+  background: #fff;
+  color: var(--cm-text);
+}
+
+/* ---------- Pesan (belum dibuka / sudah keluar) ---------- */
+
+.call-message {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
+  background: var(--cm-background);
+  color: var(--cm-text);
+  text-align: center;
+}
+
+.call-message h1 {
+  margin-top: 12px;
+  color: var(--cm-purple-800);
+}
+
+.call-message p {
+  max-width: 52ch;
+  margin: 0;
+  color: var(--cm-text-muted);
+  line-height: 1.6;
+}
+
+.call-message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.call-message-actions a {
+  text-decoration: none;
+}
+
+/* ---------- HP dan tablet ---------- */
+
+@media (max-width: 820px) {
+  .call-lobby {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .call-stage.with-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .call-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  .call-control.wide-only {
+    display: none;
+  }
+
+  .call-controls {
+    gap: 8px;
+    padding: 14px 8px;
+  }
+
+  .call-control {
+    width: 44px;
+    height: 44px;
+  }
+
+  .call-control.leave {
+    width: 54px;
+  }
+
+  .call-main {
+    padding: 0 10px;
+  }
+
+  .call-tiles.focus .self {
+    width: 34%;
+    aspect-ratio: 3 / 4;
+  }
+
+  .call-tiles.presenting {
+    grid-template: minmax(0, 1fr) 120px / 1fr 1fr;
+  }
+
+  .call-tiles.presenting .call-shared {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .call-tile::after,
+  .call-control {
+    transition: none;
+  }
+}

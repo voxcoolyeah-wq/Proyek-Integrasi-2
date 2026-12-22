@@ -35,6 +35,9 @@ import MitraConsultation from './Mitra/MitraConsultation'
 import MitraSchedule from './Mitra/MitraSchedule'
 import MitraProfile from './Mitra/MitraProfile'
 
+// Ruang video call (User dan Mitra)
+import CallRoom from './call/CallRoom'
+
 // Tata letak bersama dimuat terakhir agar menyeragamkan semua halaman
 import './styles/layout.css'
 
@@ -77,6 +80,9 @@ function App() {
         <Route path="/community" element={<Community />} />
         <Route path="/berlangganan" element={<Berlangganan />} />
         <Route path="/konsultasi-khusus" element={<KonsultasiKhusus />} />
+
+        {/* RUANG VIDEO CALL, dipakai User dan Mitra */}
+        <Route path="/ruang-video/:consultationId" element={<CallRoom />} />
 
         {/* HALAMAN MITRA */}
         <Route
