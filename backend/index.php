@@ -15,6 +15,7 @@
 require __DIR__ . '/lib/core.php';
 require __DIR__ . '/lib/resources.php';
 require __DIR__ . '/lib/auth.php';
+require __DIR__ . '/lib/google.php';
 require __DIR__ . '/lib/community.php';
 require __DIR__ . '/lib/midtrans.php';
 require __DIR__ . '/lib/payments.php';

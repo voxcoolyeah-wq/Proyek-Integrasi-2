@@ -185,6 +185,7 @@ function public_user(array $user): array
         'bio' => $user['bio'] ?? '',
         'photo' => $user['photo'] ?? '',
         'status' => $user['status'],
+        'hasPassword' => $user['password_hash'] !== '',
         'createdAt' => iso_datetime($user['created_at']),
     ];
 }

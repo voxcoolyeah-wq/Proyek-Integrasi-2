@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import '../Auth.css'
 import { api } from '../api/client'
 import CalmMindLogo from '../components/CalmMindLogo'
+import GoogleLogin from '../components/GoogleLogin'
 import {
   passwordStrength,
   validateEmail,
@@ -289,6 +290,12 @@ function Register() {
                 <span>→</span>
               </button>
             </form>
+
+            <div className="auth-divider">
+              <span>atau daftar sebagai {role === 'mitra' ? 'Mitra' : 'User'}</span>
+            </div>
+
+            <GoogleLogin role={role} />
 
             <p className="auth-switch">
               Sudah memiliki akun?
