@@ -31,7 +31,8 @@ const constraintsFor = (kind, deviceId) => {
 
 // Kamera, mikrofon, dan layar milik pengguna sendiri.
 // Kamera benar-benar dimatikan (lampunya padam) saat tombol kamera dinonaktifkan.
-export function useLocalMedia() {
+// voice: panggilan suara, kamera tidak pernah dibuka.
+export function useLocalMedia({ voice = false } = {}) {
   const [tracks, setTracks] = useState({ audio: null, video: null, screen: null })
   const [micOn, setMicOn] = useState(true)
   const [errors, setErrors] = useState({ audio: '', video: '' })
@@ -106,8 +107,8 @@ export function useLocalMedia() {
 
   const start = useCallback(async () => {
     await open('audio')
-    await open('video')
-  }, [open])
+    if (!voice) await open('video')
+  }, [open, voice])
 
   useEffect(() => {
     mounted.current = true

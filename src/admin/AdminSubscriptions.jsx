@@ -28,6 +28,7 @@ const emptyService = {
   price: '',
   description: '',
   icon: '✦',
+  sessionCount: '1',
   active: true,
 }
 
@@ -67,7 +68,7 @@ function AdminSubscriptions() {
   const openServiceForm = (service) => {
     setFormError('')
     setEditing({ type: 'service', id: service?.id ?? null })
-    setForm(service ? { ...service, price: String(service.price) } : emptyService)
+    setForm(service ? { ...service, price: String(service.price), sessionCount: String(service.sessionCount || 1) } : emptyService)
   }
 
   const closeForm = () => {
@@ -142,7 +143,9 @@ function AdminSubscriptions() {
 
       savePlans(next)
     } else {
-      const message = validateNumber(form.price, 'Harga', { min: 1000, max: 10000000 })
+      const message =
+        validateNumber(form.price, 'Harga', { min: 1000, max: 10000000 }) ||
+        validateNumber(form.sessionCount, 'Jumlah sesi', { min: 1, max: 12 })
       if (message) {
         setFormError(message)
         return
@@ -159,6 +162,7 @@ function AdminSubscriptions() {
         price: Number(form.price),
         description: form.description.trim(),
         icon: form.icon || '✦',
+        sessionCount: Number(form.sessionCount),
         active: form.active,
       }
 
@@ -420,6 +424,9 @@ function AdminSubscriptions() {
 
                   <label htmlFor="sf-duration">Durasi / bentuk sesi</label>
                   <input id="sf-duration" placeholder="Contoh: Video call 60 menit" value={form.duration} onChange={(e) => setForm({ ...form, duration: e.target.value })} maxLength={60} />
+
+                  <label htmlFor="sf-sessions">Jumlah sesi (lebih dari 1 untuk paket)</label>
+                  <input id="sf-sessions" inputMode="numeric" value={form.sessionCount} onChange={(e) => setForm({ ...form, sessionCount: e.target.value.replace(/\D/g, '') })} />
 
                   <label htmlFor="sf-price">Harga (Rp)</label>
                   <input id="sf-price" inputMode="numeric" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value.replace(/\D/g, '') })} />

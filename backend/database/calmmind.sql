@@ -121,6 +121,9 @@ CREATE TABLE consultations (
   status           VARCHAR(30)  NOT NULL DEFAULT 'Menunggu Konfirmasi',
   counselor_note   TEXT         NULL,
   hidden_by_user   TINYINT(1)   NOT NULL DEFAULT 0,
+  package_id       VARCHAR(64)  NULL,
+  package_sessions INT          NULL,
+  session_number   INT          NULL,
   created_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX (user_email),
   INDEX (counselor_email),
@@ -164,6 +167,7 @@ CREATE TABLE special_services (
   price       INT          NOT NULL DEFAULT 0,
   description TEXT         NULL,
   icon        VARCHAR(10)  NOT NULL DEFAULT '',
+  session_count INT        NOT NULL DEFAULT 1,
   active      TINYINT(1)   NOT NULL DEFAULT 1,
   sort_order  INT          NOT NULL DEFAULT 0
 ) ENGINE=InnoDB;
@@ -357,11 +361,11 @@ INSERT INTO plans (id, name, price, period_months, period_label, description, fe
 ('thrive', 'CalmMind Thrive', 150000, 3, '/3 bulan', 'Pendampingan lebih lengkap dan hemat.',
  '["Semua fitur Grow","3 sesi Konsultasi Khusus setiap periode","Diskon 20% Konsultasi Khusus","Prioritas jadwal dengan psikolog"]', 3, 20, 1, 1, 3);
 
-INSERT INTO special_services (id, name, method, duration, price, description, icon, active, sort_order) VALUES
-('chat-3d', 'Chat Intensif', 'Chat', 'Chat 3 hari dengan psikolog', 99000, 'Bercerita lewat pesan teks kapan pun selama 3 hari. Cocok bila kamu lebih nyaman menulis.', '✉', 1, 1),
-('voice-45', 'Voice Call', 'Voice Call', 'Panggilan suara 45 menit', 120000, 'Bicara langsung tanpa kamera. Nyaman untuk kamu yang ingin tetap privat.', '☏', 1, 2),
-('video-60', 'Video Call', 'Video Call', 'Tatap muka online 60 menit', 150000, 'Sesi tatap muka online agar psikolog bisa memahami ceritamu lebih utuh.', '▶', 1, 3),
-('video-pack-4', 'Paket Pemulihan 4 Sesi', 'Video Call', '4 sesi video call, 60 menit', 520000, 'Pendampingan berkelanjutan dengan psikolog yang sama. Sesi pertama dijadwalkan sekarang.', '✦', 1, 4);
+INSERT INTO special_services (id, name, method, duration, price, description, icon, session_count, active, sort_order) VALUES
+('chat-3d', 'Chat Intensif', 'Chat', 'Chat 3 hari dengan psikolog', 99000, 'Bercerita lewat pesan teks kapan pun selama 3 hari. Cocok bila kamu lebih nyaman menulis.', '✉', 1, 1, 1),
+('voice-45', 'Voice Call', 'Voice Call', 'Panggilan suara 45 menit', 120000, 'Bicara langsung tanpa kamera. Nyaman untuk kamu yang ingin tetap privat.', '☏', 1, 1, 2),
+('video-60', 'Video Call', 'Video Call', 'Tatap muka online 60 menit', 150000, 'Sesi tatap muka online agar psikolog bisa memahami ceritamu lebih utuh.', '▶', 1, 1, 3),
+('video-pack-4', 'Paket Pemulihan 4 Sesi', 'Video Call', '4 sesi video call, 60 menit', 520000, 'Pendampingan berkelanjutan dengan psikolog yang sama. Sesi pertama dijadwalkan sekarang, sisanya bisa kamu atur kapan saja.', '✦', 4, 1, 4);
 
 INSERT INTO articles (id, title, category, author, status, date, excerpt, content) VALUES
 ('1', 'Mengenal Kesehatan Mental dan Pentingnya Menjaganya', 'Kesehatan Mental', 'Tim Edukasi CalmMind', 'Terbit', '2026-11-01',

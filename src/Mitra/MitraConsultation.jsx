@@ -333,7 +333,7 @@ function MitraConsultation() {
                 <div className="mc-detail-list">
                   <div>
                     <span>Layanan Khusus</span>
-                    <strong>{selected.serviceName}</strong>
+                    <strong>{[selected.serviceName, selected.sessionLabel].filter(Boolean).join(' · ')}</strong>
                   </div>
                   <div>
                     <span>Pembayaran</span>

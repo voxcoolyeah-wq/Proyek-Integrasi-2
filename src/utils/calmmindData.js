@@ -94,6 +94,10 @@ function formatLongDate(value) {
   })
 }
 
+// Misalnya "Sesi 2 dari 4" untuk paket beberapa sesi.
+export const getSessionLabel = (booking) =>
+  booking.packageSessions > 1 ? `Sesi ${booking.sessionNumber} dari ${booking.packageSessions}` : ''
+
 // Ubah data booking User menjadi format tabel di halaman Konsultasi Mitra.
 export function toMitraConsultation(booking) {
   return {
@@ -119,6 +123,7 @@ export function toMitraConsultation(booking) {
     screening: booking.screening || null,
     paymentStatus: booking.paymentStatus || '',
     counselorNote: booking.counselorNote || '',
+    sessionLabel: getSessionLabel(booking),
   }
 }
 
@@ -130,14 +135,16 @@ export function updateConsultationStatus(id, mitraStatus) {
 }
 
 /* =========================================
-   VIDEO CALL
+   VIDEO CALL DAN VOICE CALL
 ========================================= */
 
-export const CALL_METHOD = 'Video Call'
+export const VOICE_METHOD = 'Voice Call'
 
-// Ruang video call hanya dibuka untuk sesi Video Call yang sudah dikonfirmasi.
+export const isCallMethod = (method) => method === 'Video Call' || method === VOICE_METHOD
+
+// Ruang panggilan hanya dibuka untuk sesi panggilan yang sudah dikonfirmasi.
 export const canJoinCall = (consultation) =>
-  consultation?.method === CALL_METHOD && consultation.status === 'Dikonfirmasi'
+  isCallMethod(consultation?.method) && consultation.status === 'Dikonfirmasi'
 
 /* =========================================
    JADWAL (diatur Mitra, dipakai User saat booking)

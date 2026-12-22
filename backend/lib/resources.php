@@ -384,8 +384,18 @@ function resources(): array
                 'paymentStatus' => ['payment_status', 'str'],
                 'status' => ['status', 'str'],
                 'counselorNote' => ['counselor_note', 'str'],
+                'packageId' => ['package_id', 'str'],
+                'packageSessions' => ['package_sessions', 'int'],
+                'sessionNumber' => ['session_number', 'int'],
                 'createdAt' => ['created_at', 'datetime'],
             ],
+            'select' => "*, (SELECT COUNT(*) FROM consultations p WHERE p.package_id = t.package_id
+                AND p.status NOT IN ('Dibatalkan', 'Ditolak')) AS package_used",
+            // Sisa sesi paket yang belum dijadwalkan.
+            'present' => function ($me, array $item, array $row) {
+                $item['packageLeft'] = max(0, (int) $row['package_sessions'] - (int) $row['package_used']);
+                return $item;
+            },
             'scope' => function ($me) {
                 if (is_role($me, 'admin')) return ['1 = 1', []];
                 if (is_role($me, 'mitra')) return ['counselor_email = ?', [$me['email']]];
@@ -402,6 +412,7 @@ function resources(): array
             // User hanya menghapus dari riwayatnya; catatan Mitra dan Admin tetap utuh.
             'hideColumn' => fn($me) => is_role($me, 'user') ? 'hidden_by_user' : null,
             'prepare' => function ($me, array $item, ?array $old) {
+                if ($old) require_package_room($item, $old);
                 if ($old && is_role($me, 'user')) return prepare_user_booking_change($item, $old);
                 if ($old && is_role($me, 'mitra')) return prepare_mitra_booking_change($item, $old);
 
@@ -648,6 +659,7 @@ function resources(): array
                 'price' => ['price', 'int'],
                 'description' => ['description', 'str'],
                 'icon' => ['icon', 'str'],
+                'sessionCount' => ['session_count', 'int'],
                 'active' => ['active', 'bool'],
                 'sortOrder' => ['sort_order', 'int'],
             ],

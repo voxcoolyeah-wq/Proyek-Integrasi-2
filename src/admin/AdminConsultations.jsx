@@ -4,6 +4,7 @@ import Modal from '../components/Modal'
 import { addItem, removeItem, updateItem } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
 import { formatRupiah } from '../utils/subscriptionData'
+import { getSessionLabel } from '../utils/calmmindData'
 
 const STATUSES = ['Menunggu Konfirmasi', 'Dikonfirmasi', 'Selesai', 'Ditolak', 'Dibatalkan']
 const METHODS = ['Video Call', 'Voice Call', 'Chat']
@@ -263,7 +264,7 @@ function AdminConsultations() {
             <div><span>Email</span><strong>{detail.userEmail}</strong></div>
             <div><span>Konselor</span><strong>{detail.counselorName}</strong></div>
             <div><span>Jadwal</span><strong>{formatDate(detail.date)}, {detail.time} WIB</strong></div>
-            <div><span>Metode</span><strong>{detail.serviceName || detail.method}</strong></div>
+            <div><span>Metode</span><strong>{[detail.serviceName || detail.method, getSessionLabel(detail)].filter(Boolean).join(' · ')}</strong></div>
             <div><span>Biaya</span><strong>{formatRupiah(detail.price)}</strong></div>
             <div><span>Pembayaran</span><strong>{[detail.paymentStatus, detail.paymentMethod].filter(Boolean).join(' · ') || '-'}</strong></div>
             <div><span>Status</span><strong>{detail.status}</strong></div>

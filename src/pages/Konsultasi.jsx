@@ -9,12 +9,14 @@ import '../styles/Premium.css'
 import {
   getActiveCounselors,
   getAvailableTimes,
+  getSessionLabel,
   isFutureSlot,
 } from '../utils/calmmindData'
 import { getList, loadData, refreshLists, removeItem, updateItem } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
 import { usePayments } from '../api/payments'
 import PendingPayments from '../components/PendingPayments'
+import PackageSessions from '../components/PackageSessions'
 
 const UNPAID_MESSAGE =
   'Pembayaran untuk jadwal ini belum selesai. Tutup formulir ini, lalu lanjutkan atau batalkan lewat bagian Menunggu pembayaran.'
@@ -197,7 +199,9 @@ function Konsultasi() {
   const cancelConsultation = async (item) => {
     const isPaid = item.paymentStatus === 'Lunas' && item.price > 0
     const confirmed = window.confirm(
-      isPaid
+      item.packageId
+        ? 'Batalkan sesi ini? Jatah sesinya kembali ke paketmu dan bisa dijadwalkan ulang.'
+        : isPaid
         ? 'Batalkan konsultasi ini? Dana yang sudah dibayar tidak kembali otomatis. Hubungi Admin untuk pengembalian dana.'
         : 'Apakah kamu yakin ingin membatalkan pengajuan konsultasi ini?'
     )
@@ -389,6 +393,8 @@ function Konsultasi() {
               </div>
             </div>
 
+            <PackageSessions />
+
             {consultations.length === 0 ? (
               <div className="consultation-empty">
                 <span>📅</span>
@@ -426,6 +432,7 @@ function Konsultasi() {
                       </strong>
                       <span>
                         {item.serviceName ? `${item.serviceName} · ` : ''}
+                        {item.packageSessions > 1 && `${getSessionLabel(item)} · `}
                         {item.specialty}
                       </span>
                       <p>

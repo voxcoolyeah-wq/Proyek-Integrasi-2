@@ -1,5 +1,5 @@
 <?php
-// Ruang video call konsultasi.
+// Ruang panggilan konsultasi (Video Call dan Voice Call).
 //
 // Gambar dan suara mengalir langsung antar-browser (WebRTC), tidak lewat server
 // dan tidak direkam. Server ini hanya mencatat siapa yang ada di ruang dan
@@ -7,7 +7,7 @@
 //
 // POST /calls/{idKonsultasi}  { action: join | poll | leave, sessionId, ... }
 
-const CALL_METHOD = 'Video Call';
+const CALL_METHODS = ['Video Call', 'Voice Call'];
 // Peserta dianggap terputus bila tidak memberi kabar selama ini (detik).
 const CALL_STALE_SECONDS = 15;
 const CALL_SIGNAL_TYPES = ['offer', 'answer', 'candidate'];
@@ -71,13 +71,13 @@ function handle_calls(string $method, string $consultationId): void
         send_json(['ok' => true]);
     }
 
-    if ($consultation['method'] !== CALL_METHOD) {
-        throw new ApiError('Konsultasi ini tidak memakai metode Video Call.', 409);
+    if (!in_array($consultation['method'], CALL_METHODS, true)) {
+        throw new ApiError('Konsultasi ini tidak memakai panggilan.', 409);
     }
     if ($consultation['status'] !== 'Dikonfirmasi') {
         throw new ApiError(
             $consultation['status'] === 'Menunggu Konfirmasi'
-                ? 'Ruang video call dibuka setelah konselor mengonfirmasi sesi.'
+                ? 'Ruang panggilan dibuka setelah konselor mengonfirmasi sesi.'
                 : 'Sesi konsultasi ini sudah ditutup.',
             409
         );

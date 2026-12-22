@@ -102,7 +102,7 @@ export class CallConnection {
     } catch (error) {
       this.end(
         error.status === 404
-          ? 'Backend belum memuat fitur video call. Salin ulang isi folder backend ke C:\\xampp\\htdocs\\calmmind-api.'
+          ? 'Backend belum memuat fitur panggilan. Salin ulang isi folder backend ke C:\\xampp\\htdocs\\calmmind-api.'
           : error.message
       )
     }

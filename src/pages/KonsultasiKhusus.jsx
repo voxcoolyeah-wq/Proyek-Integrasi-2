@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import UserLayout from '../User/UserLayout'
 import '../styles/Premium.css'
 import {
-  CALL_METHOD,
+  isCallMethod,
   getActiveCounselors,
   getAvailableTimes,
 } from '../utils/calmmindData'
@@ -270,10 +270,10 @@ function KonsultasiKhusus() {
               {formatDate(booked.date)} pukul {booked.time} WIB.
               {booked.method === 'Chat' &&
                 ' Setelah dikonfirmasi, ruang chat bisa dibuka dari Riwayat Konsultasi.'}
-              {booked.method === CALL_METHOD &&
-                ' Setelah dikonfirmasi, ruang video call bisa dibuka dari Riwayat Konsultasi.'}
-              {booked.method === 'Voice Call' &&
-                ' Info panggilan akan ditulis psikolog di Riwayat Konsultasi.'}
+              {isCallMethod(booked.method) &&
+                ` Setelah dikonfirmasi, ruang ${booked.method.toLowerCase()} bisa dibuka dari Riwayat Konsultasi.`}
+              {booked.packageLeft > 0 &&
+                ` Kamu masih punya ${booked.packageLeft} sesi yang bisa dijadwalkan di sana tanpa bayar lagi.`}
             </p>
             <div className="ks-nav" style={{ justifyContent: 'center' }}>
               <button type="button" className="pm-btn pm-btn-ghost" onClick={restart}>

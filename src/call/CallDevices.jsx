@@ -4,10 +4,10 @@ const kinds = [
 ]
 
 // Pilihan mikrofon dan kamera, dipakai sebelum dan selama video call.
-function CallDevices({ media }) {
+function CallDevices({ media, voice }) {
   return (
     <div className="call-devices">
-      {kinds.map(([kind, deviceKind, label]) => {
+      {(voice ? kinds.slice(0, 1) : kinds).map(([kind, deviceKind, label]) => {
         const options = media.devices.filter((item) => item.kind === deviceKind)
         return (
           <label key={kind}>

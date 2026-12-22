@@ -238,6 +238,7 @@ function start_special_consultation(array $me, array $body): array
         'price' => $price['total'],
         'usesQuota' => $price['usesQuota'],
         'subscriptionId' => $subscription['id'] ?? null,
+        'packageSessions' => (int) $service['session_count'] > 1 ? (int) $service['session_count'] : null,
         'paymentStatus' => 'Lunas',
     ]);
 
@@ -338,7 +339,7 @@ function special_price(array $service, ?array $subscription): array
     $base = (int) $service['price'];
     $quotaLeft = $subscription ? (int) $subscription['session_quota'] - (int) $subscription['quota_used'] : 0;
     // Kuota hanya berlaku untuk satu sesi, bukan paket beberapa sesi.
-    if ($quotaLeft > 0 && stripos($service['name'], 'paket') === false) {
+    if ($quotaLeft > 0 && (int) $service['session_count'] <= 1) {
         return ['base' => $base, 'discount' => $base, 'total' => 0, 'usesQuota' => true];
     }
     $discount = (int) round($base * (int) ($subscription['discount'] ?? 0) / 100);
@@ -443,6 +444,10 @@ function insert_paid_item(string $name, array $user, array $item): string
     $res = resource($name);
     $id = new_id(($item['category'] ?? '') === 'Khusus' ? 'KSK' : $res['prefix']);
     unset($item['createdAt']);
+    if (!empty($item['packageSessions']) && empty($item['packageId'])) {
+        $item['packageId'] = $id; // sesi pertama menjadi induk paket
+        $item['sessionNumber'] = 1;
+    }
     $columns = array_filter(write_columns($res, $item), fn($value) => $value !== null);
     insert_row($res['table'], ['id' => $id, 'user_id' => $user['id']] + $columns);
     return $id;
