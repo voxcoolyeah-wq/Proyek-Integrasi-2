@@ -1,0 +1,227 @@
+/* =====================================
+   CALMMIND - PROGRAM INSTANSI
+   Pelengkap Premium.css untuk halaman perusahaan & sekolah.
+===================================== */
+
+.org-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.org-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 14px;
+}
+
+.org-stats article {
+  display: grid;
+  gap: 4px;
+  padding: 18px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius);
+  background: #fff;
+}
+
+.org-stats span,
+.org-stats small {
+  color: var(--cm-text-muted);
+  font-size: 12.5px;
+}
+
+.org-stats strong {
+  color: var(--cm-purple-800);
+  font-family: var(--cm-font-heading);
+  font-size: 28px;
+  line-height: 1.25;
+}
+
+.org-stats .org-stat-date {
+  align-self: center;
+  font-size: 17px;
+}
+
+.org-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 0 14px;
+}
+
+.org-code {
+  margin-bottom: 14px;
+  padding: 14px;
+  border-radius: var(--cm-radius-sm);
+  background: var(--cm-purple-50);
+  color: var(--cm-purple-800);
+  font-family: var(--cm-font-heading);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-align: center;
+  user-select: all;
+}
+
+.org-code-input {
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.org-limit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.org-limit input {
+  width: 80px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--cm-purple-200);
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.org-topics {
+  display: grid;
+  gap: 12px;
+}
+
+.org-topics > div {
+  display: grid;
+  grid-template-columns: minmax(130px, 220px) 1fr 70px;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+}
+
+.org-topics meter {
+  width: 100%;
+  height: 12px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--cm-purple-100);
+}
+
+.org-topics meter::-webkit-meter-bar {
+  height: 12px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--cm-purple-100);
+}
+
+.org-topics meter::-webkit-meter-optimum-value {
+  border-radius: 99px;
+  background: var(--cm-purple-600);
+}
+
+.org-topics meter::-moz-meter-bar {
+  border-radius: 99px;
+  background: var(--cm-purple-600);
+}
+
+.pm-badge.menunggu-verifikasi {
+  background: #fff4e0;
+  color: #a86b12;
+}
+
+.pm-badge.keluar {
+  background: #f0edf3;
+  color: #7c7085;
+}
+
+/* Halaman pengenalan (tanpa login) */
+.org-public {
+  min-height: 100vh;
+  padding: 0 20px 60px;
+}
+
+.org-public-header,
+.org-public .pm-page {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.org-public-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 0;
+}
+
+.org-public-header a {
+  text-decoration: none;
+}
+
+.org-public-hero {
+  padding: 48px 0 20px;
+}
+
+.org-public-hero h1 {
+  max-width: 18em;
+  margin: 0 0 14px;
+  color: var(--cm-purple-800);
+  font-size: clamp(28px, 4.4vw, 42px);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.org-public-hero p {
+  max-width: 60ch;
+  margin: 0 0 22px;
+  color: var(--cm-text-muted);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.org-public-hero small {
+  display: block;
+  margin-top: 12px;
+  color: var(--cm-text-muted);
+  font-size: 12.5px;
+}
+
+.org-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: langkah;
+}
+
+.org-steps li {
+  padding-top: 14px;
+  border-top: 2px solid var(--cm-purple-300);
+  counter-increment: langkah;
+}
+
+.org-steps h3 {
+  margin: 0 0 6px;
+  color: var(--cm-purple-800);
+  font-size: 15px;
+}
+
+.org-steps h3::before {
+  content: counter(langkah) '. ';
+}
+
+.org-steps p {
+  margin: 0;
+  color: var(--cm-text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .org-topics > div {
+    grid-template-columns: 1fr auto;
+  }
+
+  .org-topics meter {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}

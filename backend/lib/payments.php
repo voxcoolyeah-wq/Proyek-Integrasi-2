@@ -410,9 +410,13 @@ function complete_payment(string $id, string $methodLabel): void
             $item['userEmail'] = $user['email'];
             $item['userName'] = $user['name'];
             $item['paymentMethod'] = $methodLabel;
-            $referenceId = $payment['type'] === 'Langganan'
-                ? activate_subscription($user, $item)
-                : insert_paid_item('consultations', $user, $item);
+            if ($payment['type'] === ORG_PAYMENT_TYPE) {
+                $referenceId = activate_organization_program($item);
+            } else {
+                $referenceId = $payment['type'] === 'Langganan'
+                    ? activate_subscription($user, $item)
+                    : insert_paid_item('consultations', $user, $item);
+            }
         }
         query(
             "UPDATE payments SET status = 'Lunas', payment_method = ?, reference_id = ?, paid_at = UTC_TIMESTAMP() WHERE id = ?",

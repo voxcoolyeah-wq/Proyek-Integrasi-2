@@ -819,6 +819,18 @@
   font-size: 13px;
 }
 
+/* Kotak centang tidak ikut melebar seperti kolom isian */
+.ks-form .pm-check input {
+  flex-shrink: 0;
+  width: auto;
+}
+
+.ks-form .pm-check {
+  color: var(--cm-text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
 .ks-form input:focus,
 .ks-form select:focus,
 .ks-form textarea:focus {
