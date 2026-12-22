@@ -209,6 +209,9 @@ Catatan:
 | Admin | Pengguna, konselor, artikel | ✓ | ✓ | ✓ | ✓ |
 | Admin | Konsultasi | ✓ | ✓ | ✓ | ✓ |
 | Admin | Paket, layanan khusus, langganan | ✓ | ✓ | ✓ | ✓ |
+| Mitra | Pencairan penghasilan | ✓ | ✓ | batalkan selama menunggu | - |
+| Admin | Kas lainnya | ✓ | ✓ | ✓ | ✓ |
+| Admin | Transaksi, pencairan, tarif | - | ✓ | tandai dikembalikan/dibayar, atur tarif | - |
 | Admin | Komunitas | postingan sendiri | ✓ | postingan sendiri, status laporan | semua konten |
 
 "Hapus dari riwayat" milik User hanya menyembunyikan data dari akunnya. Catatan Mitra dan Admin tetap utuh.
@@ -236,6 +239,28 @@ Catatan:
 
 ---
 
+## Keuangan Admin dan Mitra
+
+Salin ulang isi folder `backend` ke `C:\xampp\htdocs\calmmind-api`. Tabel dan kolom keuangan dibuat
+otomatis, jadi database **tidak perlu** diimpor ulang.
+
+Aturannya mengikuti Bab 3.3 Monetisasi laporan Proyek Integrasi 1 dan bisa diubah lewat
+**Manajemen Keuangan → Atur Tarif**:
+
+| Tarif | Nilai awal | Catatan |
+| --- | --- | --- |
+| Bagi hasil konsultasi | 70% konselor, 30% platform | Dihitung dari harga sesi, tanpa biaya layanan |
+| Biaya layanan | Rp2.000 | Ditambahkan ke setiap pembayaran konsultasi, tidak berlaku untuk sesi kuota |
+| Registrasi mitra | Rp50.000, sekali | Hanya mitra yang bergabung setelah fitur ini terpasang |
+| Payment gateway | 2% | Perkiraan; potongan asli lihat dashboard Midtrans |
+
+- Laba rugi dihitung dari tagihan Midtrans yang **Lunas** ditambah **Kas Lainnya** (gaji, server, pemasaran, tiket seminar).
+- Bagian Mitra masuk saldo setelah sesi ditandai **Selesai**, lalu bisa diajukan untuk dicairkan.
+- Pencairan dan pengembalian dana dikirim Admin sendiri (transfer atau dashboard Midtrans), lalu ditandai di website.
+- Konsultasi yang sudah dibayar tidak bisa dihapus, hanya dibatalkan.
+
+---
+
 ## Struktur proyek
 
 ```
@@ -248,6 +273,7 @@ backend/                  ← disalin ke C:\xampp\htdocs\calmmind-api
   lib/auth.php            daftar, masuk, keluar, profil, lupa password
   lib/resources.php       tabel & aturan akses setiap data (CRUD)
   lib/midtrans.php        penghubung ke Midtrans
+  lib/finance.php         keuangan Admin, penghasilan dan pencairan Mitra
   lib/payments.php        tagihan, cek status, dan pengaktifan pembelian
   lib/calls.php           ruang video call: kehadiran dan penghubung antar-browser
   lib/community.php       suka, komentar, dan balasan di Community
@@ -257,6 +283,7 @@ src/
   api/store.js            data di memori yang tersambung ke API
   api/payments.js         membuka jendela pembayaran Midtrans
   api/useList.js          hook useList('nama') agar halaman ikut berubah saat data berubah
+  finance/                perhitungan laba rugi, grafik, dan form keuangan
   components/DataGate.jsx memuat data sebelum halaman tampil
   call/                   ruang video call (WebRTC)
   pages/, User/, Mitra/, admin/   halaman User, Mitra, dan Admin
@@ -295,6 +322,12 @@ header `Authorization: Bearer <token>` dari hasil login.
 | PUT | `/communityPosts/{id}/like` | Suka / batal suka (`liked`) |
 | POST | `/communityPosts/{id}/comments` | Tambah komentar, atau balasan bila ada `parentId` |
 | PUT, DELETE | `/communityPosts/{id}/comments/{idKomentar}` | Ubah / hapus komentar atau balasan |
+| GET | `/finance` | Data keuangan Admin, atau penghasilan milik Mitra yang login |
+| POST, PUT | `/finance/payouts`, `/finance/payouts/{id}` | Ajukan / proses / batalkan pencairan Mitra |
+| POST, PUT, DELETE | `/finance/entries`, `/finance/entries/{id}` | Kas di luar Midtrans (Admin) |
+| PUT | `/finance/settings` | Atur tarif (Admin) |
+| POST | `/finance/transactions/{id}/refund`, `/sync` | Tandai dana dikembalikan / cek status (Admin) |
+| POST | `/payments/registration` | Buat tagihan biaya registrasi (Mitra) |
 | GET | `/payments` | Tagihan milik User, status diperiksa ke Midtrans |
 | POST | `/payments/subscription` | Buat tagihan paket (`planId`) |
 | POST | `/payments/consultation` | Pesan konsultasi (`serviceId` untuk Konsultasi Khusus). Langsung terkirim bila memakai kuota atau tarifnya 0 |

@@ -17,6 +17,7 @@ require __DIR__ . '/lib/resources.php';
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/community.php';
 require __DIR__ . '/lib/midtrans.php';
+require __DIR__ . '/lib/finance.php';
 require __DIR__ . '/lib/payments.php';
 require __DIR__ . '/lib/calls.php';
 
@@ -85,6 +86,11 @@ try {
         ]);
     }
 
+    // Keuangan Admin dan Mitra: /finance, /finance/payouts, /finance/entries, dst.
+    if ($name === 'finance') {
+        handle_finance($method, $parts[1] ?? '', isset($parts[2]) ? urldecode($parts[2]) : null, $parts[3] ?? '');
+    }
+
     // Bookmark artikel: daftar id artikel yang disimpan pengguna.
     if ($name === 'bookmarks') {
         $me = require_user();
@@ -138,6 +144,9 @@ try {
         send_json(update_item($name, $me, $id, request_body()));
     }
     if ($method === 'DELETE' && $id !== null) {
+        if ($name === 'consultations' && is_role($me, 'admin')) {
+            require_deletable_consultation($id);
+        }
         delete_item($name, $me, $id);
         send_json(['ok' => true]);
     }

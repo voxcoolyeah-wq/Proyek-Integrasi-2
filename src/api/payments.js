@@ -43,10 +43,12 @@ async function openSnap(snapConfig, token) {
   })
 }
 
-// type: 'Langganan', 'Konsultasi' (Khusus), atau 'Konsultasi Reguler'. onPaid dipanggil sekali untuk tiap
+// type: 'Langganan', 'Konsultasi' (Khusus), 'Konsultasi Reguler',
+// atau 'Registrasi Mitra'. onPaid dipanggil sekali untuk tiap
 // pembayaran yang baru lunas, setelah data terbaru dimuat.
 export function usePayments(type, onPaid) {
   const [pending, setPending] = useState([])
+  const [serviceFee, setServiceFee] = useState(0)
   const [busy, setBusy] = useState(false)
   const waiting = useRef(new Set())
   const onPaidRef = useRef(onPaid)
@@ -71,7 +73,8 @@ export function usePayments(type, onPaid) {
   }, [])
 
   const refresh = useCallback(async () => {
-    const { payments } = await api('payments')
+    const { payments, serviceFee: fee } = await api('payments')
+    setServiceFee(fee || 0)
     const mine = payments.filter((payment) => payment.type === type)
     setPending(mine.filter((payment) => payment.status === PENDING))
     await receive(mine)
@@ -118,6 +121,7 @@ export function usePayments(type, onPaid) {
   return {
     pending,
     busy,
+    serviceFee, // biaya layanan per transaksi konsultasi berbayar
     // Buat tagihan baru lalu buka Snap. Hasil: jawaban dari backend.
     checkout: (path, body) =>
       run(async () => {

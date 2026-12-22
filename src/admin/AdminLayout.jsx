@@ -13,6 +13,8 @@ const menuItems = [
   { path: '/admin/content', icon: '▤', label: 'Manajemen Konten' },
   { path: '/admin/community', icon: '♧', label: 'Moderasi Komunitas' },
   { path: '/admin/langganan', icon: '✦', label: 'Langganan & Layanan' },
+  { path: '/admin/keuangan', icon: '▣', label: 'Manajemen Keuangan' },
+  { path: '/admin/laporan', icon: '▥', label: 'Laporan & Statistik' },
   { path: '/admin/akun', icon: '⚙', label: 'Akun Admin' },
 ]
 

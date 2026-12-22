@@ -227,7 +227,7 @@ function AdminSubscriptions() {
           </article>
           <article className="admin-stat-card">
             <div className="admin-stat-icon pink">Rp</div>
-            <p>Pendapatan</p>
+            <p>Nilai Pesanan</p>
             <h3 style={{ fontSize: 20 }}>{formatRupiah(revenue)}</h3>
             <span>Paket + semua konsultasi lunas</span>
           </article>

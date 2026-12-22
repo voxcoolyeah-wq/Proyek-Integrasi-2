@@ -98,6 +98,8 @@ function KonsultasiKhusus() {
   const counselor = counselors.find((item) => item.id === counselorId)
   const topic = SPECIAL_TOPICS.find((item) => item.id === story.topic)
   const pricing = calculateSpecialPrice(service, subscription)
+  // Biaya layanan platform tidak dikenakan bila sesi memakai kuota langganan.
+  const payTotal = pricing.total > 0 ? pricing.total + payments.serviceFee : 0
 
   const sortedCounselors = useMemo(
     () =>
@@ -567,9 +569,15 @@ function KonsultasiKhusus() {
                             <strong>-{formatRupiah(pricing.discount)}</strong>
                           </div>
                         )}
+                        {payTotal > 0 && (
+                          <div>
+                            <span>Biaya layanan</span>
+                            <strong>{formatRupiah(payments.serviceFee)}</strong>
+                          </div>
+                        )}
                         <div className="pm-summary-total">
                           <span>Total bayar</span>
-                          <strong>{formatRupiah(pricing.total)}</strong>
+                          <strong>{formatRupiah(payTotal)}</strong>
                         </div>
                       </div>
 
@@ -606,7 +614,7 @@ function KonsultasiKhusus() {
                       {payments.busy
                         ? 'Memproses...'
                         : pricing.total > 0
-                          ? `Bayar ${formatRupiah(pricing.total)}`
+                          ? `Bayar ${formatRupiah(payTotal)}`
                           : 'Pesan dengan Kuota'}
                     </button>
                   </div>
