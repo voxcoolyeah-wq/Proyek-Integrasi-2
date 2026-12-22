@@ -72,10 +72,6 @@ export function updateSubscription(id, changes) {
    LAYANAN KONSULTASI KHUSUS
 ========================================= */
 
-export function getServices() {
-  return getList('services')
-}
-
 export function saveServices(services) {
   return saveList('services', services)
 }
@@ -107,7 +103,7 @@ export function calculateSpecialPrice(service, subscription) {
     : 0
 
   // Kuota hanya berlaku untuk satu sesi, bukan paket beberapa sesi.
-  const isPackage = /paket/i.test(service.name)
+  const isPackage = service.sessionCount > 1
 
   if (quotaLeft > 0 && !isPackage) {
     return { base: service.price, discount: service.price, total: 0, usesQuota: true }

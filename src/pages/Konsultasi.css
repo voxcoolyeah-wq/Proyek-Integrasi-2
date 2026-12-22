@@ -207,6 +207,13 @@
   font-weight: 700;
 }
 
+.counselor-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
 .counselor-avatar.purple {
   background: var(--cm-purple-100);
   color: var(--cm-purple-600);
@@ -728,9 +735,8 @@
 
   .history-consultation-side {
     width: 100%;
-    flex-direction: row;
+    flex-flow: row wrap;
     align-items: center;
-    justify-content: space-between;
     padding-left: 59px;
   }
 

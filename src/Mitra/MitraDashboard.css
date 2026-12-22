@@ -313,6 +313,11 @@
   color: #55936b;
 }
 
+.mitra-status.closed {
+  background: #f1eff4;
+  color: #857c90;
+}
+
 .mitra-calendar-icon {
   color: var(--cm-purple-600);
   font-size: 20px;

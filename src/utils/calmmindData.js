@@ -40,8 +40,8 @@ export function savePartners(partners) {
 }
 
 // Konselor yang tampil untuk User: hanya yang berstatus Aktif di data Admin.
-export function getActiveCounselors() {
-  return getPartners()
+export function getActiveCounselors(partners = getPartners()) {
+  return partners
     .filter((partner) => partner.status === 'Aktif')
     .map((partner, index) => {
       const email = partner.email.toLowerCase()
@@ -94,6 +94,10 @@ function formatLongDate(value) {
   })
 }
 
+// Misalnya "Sesi 2 dari 4" untuk paket beberapa sesi.
+export const getSessionLabel = (booking) =>
+  booking.packageSessions > 1 ? `Sesi ${booking.sessionNumber} dari ${booking.packageSessions}` : ''
+
 // Ubah data booking User menjadi format tabel di halaman Konsultasi Mitra.
 export function toMitraConsultation(booking) {
   return {
@@ -119,14 +123,8 @@ export function toMitraConsultation(booking) {
     screening: booking.screening || null,
     paymentStatus: booking.paymentStatus || '',
     counselorNote: booking.counselorNote || '',
+    sessionLabel: getSessionLabel(booking),
   }
-}
-
-export function getConsultationsForMitra(mitraEmail) {
-  const email = (mitraEmail || '').toLowerCase()
-  return getAllConsultations()
-    .filter((item) => item.counselorEmail === email)
-    .map(toMitraConsultation)
 }
 
 // Simpan perubahan status dari Mitra agar ikut terlihat di riwayat User.
@@ -137,14 +135,16 @@ export function updateConsultationStatus(id, mitraStatus) {
 }
 
 /* =========================================
-   VIDEO CALL
+   VIDEO CALL DAN VOICE CALL
 ========================================= */
 
-export const CALL_METHOD = 'Video Call'
+export const VOICE_METHOD = 'Voice Call'
 
-// Ruang video call hanya dibuka untuk sesi Video Call yang sudah dikonfirmasi.
+export const isCallMethod = (method) => method === 'Video Call' || method === VOICE_METHOD
+
+// Ruang panggilan hanya dibuka untuk sesi panggilan yang sudah dikonfirmasi.
 export const canJoinCall = (consultation) =>
-  consultation?.method === CALL_METHOD && consultation.status === 'Dikonfirmasi'
+  isCallMethod(consultation?.method) && consultation.status === 'Dikonfirmasi'
 
 /* =========================================
    JADWAL (diatur Mitra, dipakai User saat booking)
@@ -173,6 +173,14 @@ function hourlySlots(start, end) {
   return slots
 }
 
+const toMinutes = (time) => {
+  const [hour, minute] = time.split(':').map(Number)
+  return hour * 60 + minute
+}
+
+// Jam konsultasi memakai WIB, apa pun zona waktu perangkat User.
+export const isFutureSlot = (date, time) => new Date(`${date}T${time}:00+07:00`) > new Date()
+
 // Jam yang bisa dipilih User untuk konselor dan tanggal tertentu.
 // Jika Mitra sudah membuat jadwal "Ketersediaan", jam mengikuti jadwal itu.
 // Jika belum, dipakai jam standar pada hari layanan konselor.
@@ -180,9 +188,12 @@ function hourlySlots(start, end) {
 export function getAvailableTimes(counselor, date, booking = null) {
   if (!counselor || !date) return []
 
+  // Ketersediaan yang sudah lewat diabaikan agar konselor tetap bisa dipesan.
+  const today = new Date().toLocaleDateString('en-CA')
   const ownAvailability = getList('schedules').filter(
     (item) =>
       item.mitraEmail === counselor.email &&
+      item.date >= today &&
       item.type === 'Ketersediaan' &&
       item.status !== 'Dibatalkan'
   )
@@ -198,21 +209,33 @@ export function getAvailableTimes(counselor, date, booking = null) {
     times = days.length === 0 || days.includes(dayName) ? DEFAULT_TIME_OPTIONS : []
   }
 
-  // Jam yang sudah dipesan siapa pun (dari server) dan milik sendiri.
-  const taken = [
-    ...getList('bookedSlots'),
-    ...getAllConsultations().filter((item) => ACTIVE_STATUSES.includes(item.status)),
-  ]
-    .filter((item) => item.counselorEmail === counselor.email && item.date === date)
-    .map((item) => item.time)
-
   const isOwnSlot = (time) =>
     booking &&
     booking.counselorEmail === counselor.email &&
     booking.date === date &&
     booking.time === time
 
-  const free = [...new Set(times)].filter((time) => isOwnSlot(time) || !taken.includes(time))
+  // Jam yang sudah dipesan siapa pun (dari server) dan milik sendiri.
+  const taken = [
+    ...getList('bookedSlots'),
+    ...getAllConsultations().filter((item) => ACTIVE_STATUSES.includes(item.status)),
+  ]
+    .filter(
+      (item) =>
+        item.counselorEmail === counselor.email && item.date === date && !isOwnSlot(item.time)
+    )
+    .map((item) => {
+      const start = toMinutes(item.time)
+      return { start, end: item.end ? toMinutes(item.end) : start + 60 }
+    })
+
+  // Satu sesi memakan waktu 60 menit.
+  const isTaken = (time) => {
+    const start = toMinutes(time)
+    return taken.some((item) => start < item.end && start + 60 > item.start)
+  }
+
+  const free = [...new Set(times)].filter((time) => isFutureSlot(date, time) && !isTaken(time))
   if (booking && isOwnSlot(booking.time) && !free.includes(booking.time)) free.push(booking.time)
   return free.sort()
 }

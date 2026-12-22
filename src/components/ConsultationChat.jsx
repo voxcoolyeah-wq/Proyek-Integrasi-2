@@ -21,13 +21,17 @@ export function ChatThread({ consultation, role, senderName }) {
   // Pesan lama di atas, pesan terbaru di bawah.
   const messages = allMessages
     .filter((message) => String(message.consultationId) === String(consultation.id))
-    .sort((a, b) => a.at.localeCompare(b.at))
+    .sort((a, b) => a.at.localeCompare(b.at) || String(a.id).localeCompare(String(b.id)))
   const lastMessageId = messages.at(-1)?.id
   const [editingId, setEditingId] = useState(null)
   const [text, setText] = useState('')
   const bodyRef = useRef(null)
 
-  const canChat = consultation.status === 'Dikonfirmasi'
+  // Status terbaru, karena sesi bisa ditutup saat jendela chat masih terbuka.
+  const current = useList('consultations').find(
+    (item) => String(item.id) === String(consultation.id)
+  )
+  const canChat = (current || consultation).status === 'Dikonfirmasi'
 
   useEffect(() => {
     if (bodyRef.current) {
@@ -109,7 +113,7 @@ export function ChatThread({ consultation, role, senderName }) {
       <form className="chat-form" onSubmit={handleSend}>
         <input
           type="text"
-          placeholder={canChat ? 'Tulis pesan...' : 'Menunggu konfirmasi sesi'}
+          placeholder={canChat ? 'Tulis pesan...' : 'Chat hanya terbuka saat sesi dikonfirmasi'}
           value={text}
           onChange={(event) => setText(event.target.value)}
           disabled={!canChat}

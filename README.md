@@ -139,7 +139,7 @@ online, isi **Payment Notification URL** di dashboard dengan `https://alamat-api
 
 ### 8. Coba video call konsultasi
 
-Ruang video call terbuka untuk konsultasi bermetode **Video Call** yang sudah **Dikonfirmasi** Mitra.
+Ruang panggilan terbuka untuk konsultasi bermetode **Video Call** atau **Voice Call** (suara saja) yang sudah **Dikonfirmasi** Mitra.
 Di dalamnya ada kamera, mikrofon, berbagi layar, chat, dan angkat tangan.
 
 1. Salin ulang isi folder `backend` ke `C:\xampp\htdocs\calmmind-api`. Tabel `call_participants` dan
@@ -249,7 +249,8 @@ backend/                  ← disalin ke C:\xampp\htdocs\calmmind-api
   lib/resources.php       tabel & aturan akses setiap data (CRUD)
   lib/midtrans.php        penghubung ke Midtrans
   lib/payments.php        tagihan, cek status, dan pengaktifan pembelian
-  lib/calls.php           ruang video call: kehadiran dan penghubung antar-browser
+  lib/packages.php        jadwal sesi berikutnya untuk paket beberapa sesi
+  lib/calls.php           ruang video/voice call: kehadiran dan penghubung antar-browser
   lib/community.php       suka, komentar, dan balasan di Community
   database/calmmind.sql   skema tabel + data awal
 src/
@@ -300,6 +301,7 @@ header `Authorization: Bearer <token>` dari hasil login.
 | POST | `/payments/consultation` | Pesan konsultasi (`serviceId` untuk Konsultasi Khusus). Langsung terkirim bila memakai kuota atau tarifnya 0 |
 | POST | `/payments/{id}/sync`, `/payments/{id}/cancel` | Periksa status / batalkan tagihan |
 | POST | `/payments/notification` | Webhook Midtrans |
+| POST | `/packages/{idPaket}/sessions` | Jadwalkan sesi berikutnya dari paket (`date`, `time`) |
 | POST | `/calls/{idKonsultasi}` | Ruang video call (`action`: `join`, `poll`, `leave`) |
 | GET, POST | `/{data}` | Daftar / tambah data |
 | GET, PUT, DELETE | `/{data}/{id}` | Lihat / ubah / hapus satu data |

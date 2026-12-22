@@ -3,7 +3,7 @@ import './CallLink.css'
 import { useList } from '../api/useList'
 import { canJoinCall } from '../utils/calmmindData'
 
-// Tombol menuju ruang video call. Hanya tampil untuk sesi Video Call yang sudah
+// Tombol menuju ruang panggilan. Hanya tampil untuk sesi Video/Voice Call yang sudah
 // dikonfirmasi, dan memberi tahu bila lawan bicara sudah menunggu di ruang.
 function CallLink({ consultation, partnerLabel, className = '' }) {
   const waiting = useList('activeCalls').includes(consultation.id)
@@ -12,7 +12,7 @@ function CallLink({ consultation, partnerLabel, className = '' }) {
   return (
     <Link to={`/ruang-video/${encodeURIComponent(consultation.id)}`} className={`call-link ${className}`}>
       {waiting && <span className="call-link-dot" />}
-      {waiting ? `${partnerLabel} menunggu, gabung` : 'Masuk Video Call'}
+      {waiting ? `${partnerLabel} menunggu, gabung` : `Masuk ${consultation.method}`}
     </Link>
   )
 }

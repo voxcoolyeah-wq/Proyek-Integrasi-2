@@ -44,14 +44,29 @@ function require_future_slot(array $item): void
     }
 }
 
+// Agenda yang ditulis sendiri oleh Mitra (bukan dari konsultasi) menutup jamnya.
+const OWN_AGENDA_SQL = "type = 'Konsultasi' AND consultation_id IS NULL AND status <> 'Dibatalkan'";
+
+function agenda_blocks(array $item): bool
+{
+    [$hour, $minute] = explode(':', $item['time']);
+    $end = sprintf('%02d:%02d', (int) $hour + 1, (int) $minute);
+    return (bool) query(
+        'SELECT 1 FROM mitra_schedules WHERE mitra_email = ? AND date = ? AND start_time < ? AND end_time > ? AND ' . OWN_AGENDA_SQL,
+        [$item['counselorEmail'], $item['date'], $end, $item['time']]
+    )->fetch();
+}
+
 function require_free_slot(array $item, ?array $old): void
 {
     if (!in_array($item['status'], ACTIVE_BOOKING, true)) return;
+    // Satu sesi memakan waktu 60 menit, jadi jam yang berhimpitan juga dianggap terisi.
     $taken = query(
-        'SELECT id FROM consultations WHERE counselor_email = ? AND date = ? AND time = ? AND status IN (?, ?) AND id <> ?',
-        [$item['counselorEmail'], $item['date'], $item['time'], ...ACTIVE_BOOKING, ...[(string) ($old['id'] ?? '')]]
+        "SELECT id FROM consultations WHERE counselor_email = ? AND date = ? AND status IN (?, ?) AND id <> ?
+         AND ABS(TIME_TO_SEC(CONCAT(time, ':00')) - TIME_TO_SEC(CONCAT(?, ':00'))) < 3600",
+        [$item['counselorEmail'], $item['date'], ...ACTIVE_BOOKING, ...[(string) ($old['id'] ?? ''), $item['time']]]
     )->fetch();
-    if ($taken || slot_held($item['counselorEmail'], $item['date'], $item['time'])) {
+    if ($taken || agenda_blocks($item) || slot_held($item['counselorEmail'], $item['date'], $item['time'])) {
         throw new ApiError('Jadwal tersebut sudah tidak tersedia. Pilih waktu lain.', 409);
     }
 }
@@ -145,6 +160,14 @@ function release_quota(array $item): void
 {
     if (!empty($item['usesQuota']) && !empty($item['subscriptionId'])) {
         query('UPDATE subscriptions SET quota_used = GREATEST(0, quota_used - 1) WHERE id = ?', [$item['subscriptionId']]);
+    }
+}
+
+// Pakai kuota lagi bila sesi yang sudah batal diaktifkan kembali.
+function retake_quota(array $item): void
+{
+    if (!empty($item['usesQuota']) && !empty($item['subscriptionId'])) {
+        query('UPDATE subscriptions SET quota_used = LEAST(session_quota, quota_used + 1) WHERE id = ?', [$item['subscriptionId']]);
     }
 }
 
@@ -273,6 +296,12 @@ function resources(): array
                 if ($other && (string) $other['id'] !== (string) ($old['id'] ?? $item['id'])) {
                     throw new ApiError('Email konselor sudah terdaftar.', 409);
                 }
+                // Email milik akun User, Admin, atau Mitra lain tidak bisa dipakai konselor.
+                $account = query('SELECT role FROM users WHERE email = ?', [$item['email']])->fetch();
+                $conflict = $old ? $old['email'] !== $item['email'] : ($account['role'] ?? '') !== 'mitra';
+                if ($account && $conflict) {
+                    throw new ApiError('Email sudah digunakan akun lain.', 409);
+                }
                 if ($old && is_role($me, 'mitra')) {
                     // Mitra hanya boleh mengubah profilnya, bukan status/harga/rating.
                     foreach (['status', 'price', 'rating', 'sessions', 'availableDays'] as $locked) {
@@ -303,6 +332,9 @@ function resources(): array
                          $item['phone'] === '-' ? '' : $item['phone']]
                     );
                     query('UPDATE counselors SET user_id = ? WHERE id = ?', [$userId, $item['id']]);
+                }
+                if ($old && $old['name'] !== $item['name']) {
+                    query('UPDATE consultations SET counselor_name = ? WHERE counselor_email = ?', [$item['name'], $item['email']]);
                 }
             },
             // Menghapus konselor juga menghapus akun Mitra dan jadwalnya.
@@ -352,8 +384,18 @@ function resources(): array
                 'paymentStatus' => ['payment_status', 'str'],
                 'status' => ['status', 'str'],
                 'counselorNote' => ['counselor_note', 'str'],
+                'packageId' => ['package_id', 'str'],
+                'packageSessions' => ['package_sessions', 'int'],
+                'sessionNumber' => ['session_number', 'int'],
                 'createdAt' => ['created_at', 'datetime'],
             ],
+            'select' => "*, (SELECT COUNT(*) FROM consultations p WHERE p.package_id = t.package_id
+                AND p.status NOT IN ('Dibatalkan', 'Ditolak')) AS package_used",
+            // Sisa sesi paket yang belum dijadwalkan.
+            'present' => function ($me, array $item, array $row) {
+                $item['packageLeft'] = max(0, (int) $row['package_sessions'] - (int) $row['package_used']);
+                return $item;
+            },
             'scope' => function ($me) {
                 if (is_role($me, 'admin')) return ['1 = 1', []];
                 if (is_role($me, 'mitra')) return ['counselor_email = ?', [$me['email']]];
@@ -370,6 +412,7 @@ function resources(): array
             // User hanya menghapus dari riwayatnya; catatan Mitra dan Admin tetap utuh.
             'hideColumn' => fn($me) => is_role($me, 'user') ? 'hidden_by_user' : null,
             'prepare' => function ($me, array $item, ?array $old) {
+                if ($old) require_package_room($item, $old);
                 if ($old && is_role($me, 'user')) return prepare_user_booking_change($item, $old);
                 if ($old && is_role($me, 'mitra')) return prepare_mitra_booking_change($item, $old);
 
@@ -431,10 +474,12 @@ function resources(): array
             ],
             'afterSave' => function ($me, array $item, ?array $old) {
                 sync_booking_schedule($item);
-                $wasActive = $old && in_array($old['status'], ACTIVE_BOOKING, true);
-                if ($wasActive && in_array($item['status'], ['Dibatalkan', 'Ditolak'], true)) {
-                    release_quota($item);
-                }
+                if (!$old) return;
+                $closed = ['Dibatalkan', 'Ditolak'];
+                $wasClosed = in_array($old['status'], $closed, true);
+                $isClosed = in_array($item['status'], $closed, true);
+                if (in_array($old['status'], ACTIVE_BOOKING, true) && $isClosed) release_quota($item);
+                if ($wasClosed && !$isClosed) retake_quota($item);
             },
             'beforeDelete' => function ($me, $old) {
                 if (is_role($me, 'user')) return; // hanya disembunyikan dari riwayat
@@ -490,7 +535,7 @@ function resources(): array
         'chats' => [
             'table' => 'chat_messages',
             'prefix' => 'MSG',
-            'order' => 'created_at ASC',
+            'order' => 'created_at ASC, id ASC',
             'fields' => [
                 'id' => ['id', 'id'],
                 'consultationId' => ['consultation_id', 'str'],
@@ -593,6 +638,7 @@ function resources(): array
             'canCreate' => fn($me) => is_role($me, 'admin'),
             'canUpdate' => fn($me, $old) => is_role($me, 'admin'),
             'canDelete' => fn($me, $old) => is_role($me, 'admin'),
+            'prepare' => fn($me, $item, $old) => $old ? $item : with_last_order('plans', $item),
             'beforeDelete' => function ($me, $old) {
                 if (query('SELECT 1 FROM subscriptions WHERE plan_id = ?', [$old['id']])->fetch()) {
                     throw new ApiError('Paket ini sudah pernah dibeli pengguna. Nonaktifkan saja agar riwayat tetap utuh.', 409);
@@ -613,10 +659,12 @@ function resources(): array
                 'price' => ['price', 'int'],
                 'description' => ['description', 'str'],
                 'icon' => ['icon', 'str'],
+                'sessionCount' => ['session_count', 'int'],
                 'active' => ['active', 'bool'],
                 'sortOrder' => ['sort_order', 'int'],
             ],
             'scope' => fn($me) => ['1 = 1', []],
+            'prepare' => fn($me, $item, $old) => $old ? $item : with_last_order('special_services', $item),
             'canCreate' => fn($me) => is_role($me, 'admin'),
             'canUpdate' => fn($me, $old) => is_role($me, 'admin'),
             'canDelete' => fn($me, $old) => is_role($me, 'admin'),
@@ -848,6 +896,15 @@ function resources(): array
     ];
 
     return $resources;
+}
+
+// Paket dan layanan baru tampil di urutan paling akhir.
+function with_last_order(string $table, array $item): array
+{
+    if (empty($item['sortOrder'])) {
+        $item['sortOrder'] = 1 + (int) query("SELECT MAX(sort_order) FROM $table")->fetchColumn();
+    }
+    return $item;
 }
 
 // Ganti email lama di data terkait saat akun mengganti email.

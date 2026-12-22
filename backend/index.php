@@ -19,6 +19,7 @@ require __DIR__ . '/lib/community.php';
 require __DIR__ . '/lib/midtrans.php';
 require __DIR__ . '/lib/payments.php';
 require __DIR__ . '/lib/calls.php';
+require __DIR__ . '/lib/packages.php';
 
 try {
     handle_cors();
@@ -54,6 +55,8 @@ try {
     if ($name === 'auth') {
         handle_auth($method, $parts[1] ?? '');
     }
+
+    ensure_package_columns();
 
     // Semua data yang boleh dilihat pengguna, sekali panggil.
     // ?only=consultations,chats untuk mengambil sebagian saja.
@@ -108,7 +111,12 @@ try {
         handle_payments($method, $id, $parts[2] ?? '');
     }
 
-    // Ruang video call: /calls/{idKonsultasi}
+    // Jadwalkan sesi berikutnya dari paket: /packages/{idPaket}/sessions
+    if ($name === 'packages' && $id !== null) {
+        handle_packages($method, $id, $parts[2] ?? '');
+    }
+
+    // Ruang panggilan: /calls/{idKonsultasi}
     if ($name === 'calls' && $id !== null) {
         handle_calls($method, $id);
     }
@@ -164,10 +172,15 @@ function booked_slots(): array
          WHERE status IN ('Menunggu Konfirmasi', 'Dikonfirmasi') AND date >= UTC_DATE()"
     )->fetchAll();
     // Jam yang sedang menunggu pembayaran juga tidak bisa dipilih.
-    $rows = array_merge($rows, held_slots());
+    // Begitu juga jam yang dipakai agenda pribadi Mitra.
+    $agendas = query(
+        'SELECT mitra_email AS counselor_email, date, start_time AS time, end_time AS end
+         FROM mitra_schedules WHERE date >= UTC_DATE() AND ' . OWN_AGENDA_SQL
+    )->fetchAll();
     return array_map(fn($row) => [
         'counselorEmail' => $row['counselor_email'],
         'date' => $row['date'],
         'time' => $row['time'],
-    ], $rows);
+        'end' => $row['end'] ?? null,
+    ], array_merge($rows, held_slots(), $agendas));
 }

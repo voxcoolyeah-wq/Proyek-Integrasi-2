@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import '../styles/Home.css'
 import { getActivePlans } from '../utils/subscriptionData'
+import { getActiveCounselors } from '../utils/calmmindData'
 import CalmMindLogo, { CalmMindMark } from '../components/CalmMindLogo'
 
 const services = [
@@ -29,30 +30,6 @@ const services = [
     title: 'Edukasi Mental',
     description: 'Pelajari informasi kesehatan mental dari berbagai artikel.',
     link: '/artikel',
-  },
-]
-
-const counselors = [
-  {
-    initials: 'SW',
-    name: 'Dr. Setia Wijaya, M.Psi.',
-    specialty: 'Konselor Remaja',
-    experience: '4 Tahun pengalaman',
-    price: 'Rp159.000',
-  },
-  {
-    initials: 'AD',
-    name: 'Dr. Ayu Dilla, M.Psi.',
-    specialty: 'Konselor Mental',
-    experience: '3 Tahun pengalaman',
-    price: 'Rp159.000',
-  },
-  {
-    initials: 'JM',
-    name: 'Dr. Jully Maham, M.Psi.',
-    specialty: 'Konselor Remaja',
-    experience: '2 Tahun pengalaman',
-    price: 'Rp159.000',
   },
 ]
 
@@ -86,6 +63,8 @@ function SectionTitle({ eyebrow, title, description }) {
 function Home() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [plans] = useState(getActivePlans)
+  // Tiga konselor aktif dari data yang dikelola Admin.
+  const [counselors] = useState(() => getActiveCounselors().slice(0, 3))
 
   const closeMenu = () => setMenuOpen(false)
 
@@ -235,10 +214,10 @@ function Home() {
 
           <div className="cm-counselor-grid">
             {counselors.map((counselor) => (
-              <article className="cm-counselor-card" key={counselor.initials}>
+              <article className="cm-counselor-card" key={counselor.id}>
                 <div className="cm-counselor-top">
                   <div className="cm-counselor-avatar">
-                    {counselor.initials}
+                    {counselor.photo ? <img src={counselor.photo} alt="" /> : counselor.initials}
                   </div>
                   <div className="cm-counselor-info">
                     <span>{counselor.specialty}</span>
@@ -250,20 +229,16 @@ function Home() {
                 <div className="cm-counselor-bottom">
                   <div>
                     <small>Biaya konsultasi</small>
-                    <strong>{counselor.price}</strong>
+                    <strong>{formatPrice(counselor.price)}</strong>
                     <small> / sesi</small>
                   </div>
-                  <Link to="/login" className="cm-book-button">
+                  <Link to="/konsultasi" className="cm-book-button">
                     Lihat Profil
                   </Link>
                 </div>
               </article>
             ))}
           </div>
-
-          <p className="cm-demo-note">
-            Profil dan harga merupakan data contoh untuk tampilan prototype.
-          </p>
         </section>
 
         {/* ABOUT / BENEFITS */}

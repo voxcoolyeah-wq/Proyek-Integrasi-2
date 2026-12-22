@@ -5,7 +5,7 @@ import CallTile from './CallTile'
 import { useList } from '../api/useList'
 
 // Ruang persiapan: cek kamera dan mikrofon sebelum bergabung.
-function CallLobby({ consultation, schedule, me, partner, media, backTo, onJoin }) {
+function CallLobby({ consultation, schedule, me, partner, media, voice, backTo, onJoin }) {
   const partnerWaiting = useList('activeCalls').includes(consultation.id)
 
   return (
@@ -28,17 +28,17 @@ function CallLobby({ consultation, schedule, me, partner, media, backTo, onJoin 
             >
               <CallIcon name={media.micOn ? 'mic' : 'micOff'} />
             </button>
-            <button
+            {!voice && <button
               type="button"
               className={`call-control ${media.camOn ? '' : 'off'}`}
               onClick={media.toggleCam}
               aria-label={media.camOn ? 'Matikan kamera' : 'Nyalakan kamera'}
             >
               <CallIcon name={media.camOn ? 'cam' : 'camOff'} />
-            </button>
+            </button>}
           </div>
         </CallTile>
-        <CallDevices media={media} />
+        <CallDevices media={media} voice={voice} />
       </div>
 
       <div className="call-lobby-info">
@@ -57,12 +57,12 @@ function CallLobby({ consultation, schedule, me, partner, media, backTo, onJoin 
         ))}
 
         <button type="button" className="pm-btn pm-btn-primary pm-btn-block" onClick={onJoin}>
-          {media.micOn || media.camOn ? 'Gabung sekarang' : 'Gabung tanpa kamera dan mikrofon'}
+          {media.micOn || media.camOn ? 'Gabung sekarang' : voice ? 'Gabung tanpa mikrofon' : 'Gabung tanpa kamera dan mikrofon'}
         </button>
         <Link to={backTo} className="call-text-link">Kembali ke Konsultasi</Link>
 
         <p className="call-privacy">
-          Hanya kamu dan {partner.name} yang bisa masuk. CalmMind tidak merekam video call ini.
+          Hanya kamu dan {partner.name} yang bisa masuk. CalmMind tidak merekam {voice ? 'voice call' : 'video call'} ini.
         </p>
       </div>
     </div>

@@ -42,7 +42,7 @@ function Control({ icon, label, onClick, off, active, badge, className = '', ...
 function connectionText(call, partnerName) {
   if (call.serverLost) return 'Server CalmMind tidak terjangkau. Mencoba lagi...'
   if (call.failures >= 2) {
-    return 'Belum bisa tersambung. Jaringan ini mungkin memblokir video call. Coba pindah Wi-Fi atau pakai data seluler.'
+    return 'Belum bisa tersambung. Jaringan ini mungkin memblokir panggilan. Coba pindah Wi-Fi atau pakai data seluler.'
   }
   if (call.phase === 'connecting') return `Menyambungkan dengan ${partnerName}...`
   if (call.phase === 'reconnecting') return 'Sambungan terputus. Menyambungkan kembali...'
@@ -50,7 +50,7 @@ function connectionText(call, partnerName) {
 }
 
 // Tampilan selama video call berlangsung.
-function CallStage({ consultation, role, me, partner, media, call, hand, onToggleHand, onLeave }) {
+function CallStage({ consultation, role, me, partner, media, voice, call, hand, onToggleHand, onLeave }) {
   const [panel, setPanel] = useState('') // '' | chat | settings
   const [layout, setLayout] = useState('focus') // focus | grid
   const [fullscreen, setFullscreen] = useState(false)
@@ -166,14 +166,14 @@ function CallStage({ consultation, role, me, partner, media, call, hand, onToggl
       {panel && (
         <aside className="call-panel" aria-label={panel === 'chat' ? 'Chat sesi' : 'Pengaturan'}>
           <div className="call-panel-head">
-            <strong>{panel === 'chat' ? 'Chat sesi' : 'Kamera dan mikrofon'}</strong>
+            <strong>{panel === 'chat' ? 'Chat sesi' : voice ? 'Mikrofon' : 'Kamera dan mikrofon'}</strong>
             <button type="button" onClick={() => setPanel('')} aria-label="Tutup panel">×</button>
           </div>
           {panel === 'chat' ? (
             <ChatThread consultation={consultation} role={role} senderName={me.name} />
           ) : (
             <div className="call-panel-body">
-              <CallDevices media={media} />
+              <CallDevices media={media} voice={voice} />
               {mediaErrors.map((message) => (
                 <p key={message} className="call-warning" role="alert">{message}</p>
               ))}
@@ -189,13 +189,13 @@ function CallStage({ consultation, role, me, partner, media, call, hand, onToggl
           off={!media.micOn}
           onClick={media.toggleMic}
         />
-        <Control
+        {!voice && <Control
           icon={media.camOn ? 'cam' : 'camOff'}
           label={media.camOn ? 'Matikan kamera' : 'Nyalakan kamera'}
           off={!media.camOn}
           onClick={media.toggleCam}
-        />
-        {canShareScreen && (
+        />}
+        {!voice && canShareScreen && (
           <Control
             icon="screen"
             label={media.screenOn ? 'Berhenti berbagi layar' : 'Bagikan layar'}
@@ -233,11 +233,11 @@ function CallStage({ consultation, role, me, partner, media, call, hand, onToggl
         />
         <Control
           icon="settings"
-          label="Pilih kamera dan mikrofon"
+          label={voice ? 'Pilih mikrofon' : 'Pilih kamera dan mikrofon'}
           active={panel === 'settings'}
           onClick={() => togglePanel('settings')}
         />
-        <Control icon="leave" label="Keluar dari video call" className="leave" onClick={onLeave} />
+        <Control icon="leave" label={`Keluar dari ${voice ? 'voice call' : 'video call'}`} className="leave" onClick={onLeave} />
       </footer>
 
       {mediaErrors.length > 0 && panel !== 'settings' && (

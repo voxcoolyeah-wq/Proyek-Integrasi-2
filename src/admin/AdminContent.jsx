@@ -11,8 +11,17 @@ const emptyForm = {
   category: 'Kesehatan Mental',
   author: 'Tim CalmMind',
   status: 'Draft',
+  excerpt: '',
   content: ''
 }
+
+const CATEGORIES = [
+  'Kesehatan Mental',
+  'Manajemen Stres',
+  'Gaya Hidup Sehat',
+  'Hubungan Sosial',
+  'Pengembangan Diri',
+]
 
 function AdminContent() {
   const articles = useList('articles')
@@ -38,6 +47,7 @@ function AdminContent() {
       category: article.category,
       author: article.author,
       status: article.status,
+      excerpt: article.excerpt || '',
       content: article.content
     })
     setNotice('')
@@ -233,11 +243,9 @@ function AdminContent() {
                       setForm({ ...form, category: event.target.value })
                     }
                   >
-                    <option>Kesehatan Mental</option>
-                    <option>Manajemen Stres</option>
-                    <option>Gaya Hidup Sehat</option>
-                    <option>Hubungan Sosial</option>
-                    <option>Pengembangan Diri</option>
+                    {[...new Set([...CATEGORIES, form.category])].map((item) => (
+                      <option key={item}>{item}</option>
+                    ))}
                   </select>
                 </label>
 
@@ -267,6 +275,19 @@ function AdminContent() {
                   </select>
                 </label>
               </div>
+
+              <label>
+                Ringkasan (opsional, tampil di kartu artikel)
+                <input
+                  type="text"
+                  value={form.excerpt}
+                  onChange={(event) =>
+                    setForm({ ...form, excerpt: event.target.value })
+                  }
+                  placeholder="Kosongkan untuk memakai awal isi artikel"
+                  maxLength={300}
+                />
+              </label>
 
               <label>
                 Isi Artikel

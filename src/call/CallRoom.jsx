@@ -9,7 +9,7 @@ import CallStage from './CallStage'
 import CalmMindLogo from '../components/CalmMindLogo'
 import { getCurrentUser, refreshLists } from '../api/store'
 import { useList } from '../api/useList'
-import { CALL_METHOD, canJoinCall, getInitials } from '../utils/calmmindData'
+import { VOICE_METHOD, canJoinCall, getInitials, isCallMethod } from '../utils/calmmindData'
 
 const formatSchedule = ({ date, time }) =>
   `${new Date(`${date}T00:00:00`).toLocaleDateString('id-ID', {
@@ -33,15 +33,17 @@ function CallMessage({ title, children }) {
 
 function closedReason(consultation) {
   if (!consultation) return 'Konsultasi ini tidak ditemukan di akunmu.'
-  if (consultation.method !== CALL_METHOD) return 'Konsultasi ini tidak memakai metode Video Call.'
+  if (!isCallMethod(consultation.method)) return 'Konsultasi ini tidak memakai panggilan.'
   if (consultation.status === 'Menunggu Konfirmasi') {
-    return 'Ruang video call dibuka setelah konselor mengonfirmasi sesi.'
+    return 'Ruang panggilan dibuka setelah konselor mengonfirmasi sesi.'
   }
   return 'Sesi konsultasi ini sudah ditutup.'
 }
 
 function CallSession({ consultation, role, backTo }) {
-  const media = useLocalMedia()
+  const voice = consultation.method === VOICE_METHOD
+  const callName = voice ? 'voice call' : 'video call'
+  const media = useLocalMedia({ voice })
   const { start, stopAll } = media
   const [stage, setStage] = useState('lobby') // lobby | call | left
   const [call, setCall] = useState(JOINING)
@@ -109,7 +111,7 @@ function CallSession({ consultation, role, backTo }) {
 
   if (stage === 'left' || (stage === 'call' && call.phase === 'ended')) {
     return (
-      <CallMessage title={stage === 'left' ? 'Kamu keluar dari video call' : 'Video call berakhir'}>
+      <CallMessage title={stage === 'left' ? `Kamu keluar dari ${callName}` : 'Panggilan berakhir'}>
         <p>
           {stage === 'left'
             ? `Sesi dengan ${partnerName} masih bisa dimasuki lagi selama belum ditandai selesai.`
@@ -132,6 +134,7 @@ function CallSession({ consultation, role, backTo }) {
           me={me}
           partner={partner}
           media={media}
+          voice={voice}
           backTo={backTo}
           onJoin={join}
         />
@@ -142,6 +145,7 @@ function CallSession({ consultation, role, backTo }) {
           me={me}
           partner={partner}
           media={media}
+          voice={voice}
           call={call}
           hand={hand}
           onToggleHand={() => setHand(!hand)}
@@ -167,7 +171,7 @@ function CallRoom() {
 
   if (!consultation || !opened) {
     return (
-      <CallMessage title="Ruang video call belum bisa dibuka">
+      <CallMessage title="Ruang panggilan belum bisa dibuka">
         <p>{closedReason(consultation)}</p>
         <div className="call-message-actions">
           <Link to={backTo} className="pm-btn pm-btn-primary">Kembali ke Konsultasi</Link>
