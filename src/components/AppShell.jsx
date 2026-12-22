@@ -42,7 +42,7 @@ function AppShell({ role, photo, menu, badge, badgeGold, accountPath, actions, l
     <div className={`shell shell-${role}`}>
       <aside className="shell-sidebar">
         <Link to={loginPath ? '/' : menu[0].path} className="shell-brand" aria-label="CalmMind beranda">
-          <CalmMindLogo variant="stacked" size={124} />
+          <CalmMindLogo variant="stacked" size={140} />
         </Link>
 
         <nav ref={navRef} className="shell-nav" aria-label="Menu utama">
@@ -52,7 +52,7 @@ function AppShell({ role, photo, menu, badge, badgeGold, accountPath, actions, l
               to={item.path}
               className={item.highlight ? 'shell-link highlight' : 'shell-link'}
             >
-              <Icon name={item.icon} size={24} />
+              <Icon name={item.icon} size={26} />
               <span>{item.label}</span>
             </NavLink>
           ))}

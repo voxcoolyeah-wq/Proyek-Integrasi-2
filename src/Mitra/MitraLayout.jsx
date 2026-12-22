@@ -7,8 +7,8 @@ import './Mitra.css'
 const menuItems = [
   { path: '/mitra/dashboard', icon: 'home', label: 'Dashboard' },
   { path: '/mitra/konsultasi', icon: 'doctor', label: 'Konsultasi' },
-  { path: '/mitra/pesan', icon: 'message', label: 'Pesan' },
   { path: '/mitra/jadwal', icon: 'calendar', label: 'Jadwal Saya' },
+  { path: '/mitra/pesan', icon: 'message', label: 'Pesan' },
   { path: '/mitra/artikel', icon: 'article', label: 'Artikel & Edukasi' },
   { path: '/mitra/keuangan', icon: 'wallet', label: 'Keuangan' },
   { path: '/mitra/profile', icon: 'settings', label: 'Pengaturan' },
