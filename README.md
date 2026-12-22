@@ -263,12 +263,12 @@ backend/                  ← disalin ke C:\xampp\htdocs\calmmind-api
   .htaccess               mengarahkan semua alamat ke index.php
   lib/core.php            koneksi PDO, JSON, CORS, token login
   lib/auth.php            daftar, masuk, keluar, profil, lupa password
-  lib/reminders.php       pengingat User: aturan, pengaturan, dan tanda dibaca
   lib/resources.php       tabel & aturan akses setiap data (CRUD)
   lib/midtrans.php        penghubung ke Midtrans
   lib/payments.php        tagihan, cek status, dan pengaktifan pembelian
   lib/calls.php           ruang video call: kehadiran dan penghubung antar-browser
   lib/community.php       suka, komentar, dan balasan di Community
+  lib/reminders.php       pengingat User: aturan, pengaturan, dan tanda dibaca
   database/calmmind.sql   skema tabel + data awal
 src/
   api/client.js           fetch ke API (memakai VITE_API_URL)
