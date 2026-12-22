@@ -6,7 +6,7 @@ import CalmMindLogo from '../components/CalmMindLogo'
 import { api } from '../api/client'
 import { getCurrentUser } from '../api/store'
 import { useList } from '../api/useList'
-import { formatRupiah } from '../utils/subscriptionData'
+import { formatRupiah, getSubscriptionValue } from '../utils/subscriptionData'
 import './Invoice.css'
 
 const formatDate = (value) =>
@@ -39,7 +39,7 @@ function Invoice() {
     )
   }
 
-  const base = isPlan ? item.price : item.basePrice || item.price
+  const base = isPlan ? getSubscriptionValue(item) : item.basePrice || item.price
   const discount = base - item.price
   // Biaya layanan ditagih di luar harga sesi, jadi diambil dari pembayarannya.
   const payment = payments.find((row) => row.referenceId === item.id && row.status === 'Lunas')
@@ -87,7 +87,7 @@ function Invoice() {
           </div>
           <dl>
             <div><dt>SUB TOTAL</dt><dd>{formatRupiah(base)}</dd></div>
-            {discount > 0 && <div><dt>POTONGAN</dt><dd>-{formatRupiah(discount)}</dd></div>}
+            {discount > 0 && <div><dt>{isPlan ? 'DIBAYAR DI PAKET LAMA' : 'POTONGAN'}</dt><dd>-{formatRupiah(discount)}</dd></div>}
             {serviceFee > 0 && <div><dt>BIAYA LAYANAN</dt><dd>{formatRupiah(serviceFee)}</dd></div>}
             <div className="total"><dt>TOTAL</dt><dd>{formatRupiah(item.price + serviceFee)}</dd></div>
           </dl>

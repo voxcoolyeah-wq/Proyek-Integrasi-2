@@ -714,6 +714,8 @@ function resources(): array
                 'autoRenew' => ['auto_renew', 'bool'],
                 'status' => ['status', 'str'],
                 'replacedAt' => ['replaced_at', 'date'],
+                // price adalah uang yang dibayar; harga penuh paket = price + upgradeCredit.
+                'upgradeCredit' => ['upgrade_credit', 'int'],
                 'createdAt' => ['created_at', 'datetime'],
             ],
             'scope' => function ($me) {
@@ -764,6 +766,7 @@ function resources(): array
                     'periodLabel' => $plan['period_label'],
                     'sessionQuota' => (int) $plan['session_quota'],
                     'discount' => (int) $plan['discount'],
+                    'upgradeCredit' => 0,
                     'quotaUsed' => 0,
                     'startDate' => $start,
                     'endDate' => $item['endDate'] ?? gmdate('Y-m-d', strtotime("+$months months")),

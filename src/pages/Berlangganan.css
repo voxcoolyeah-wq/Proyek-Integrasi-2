@@ -164,3 +164,10 @@
   font-size: 14.5px;
   line-height: 1.5;
 }
+
+.sub-upgrade {
+  margin: 0 0 14px;
+  color: var(--cm-text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}

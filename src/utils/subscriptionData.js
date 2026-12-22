@@ -64,6 +64,18 @@ export function getActiveSubscription(userEmail) {
   )
 }
 
+// Harga penuh paket. price hanya uang yang dibayar, jadi pada upgrade ditambah potongannya.
+export const getSubscriptionValue = (subscription) =>
+  (subscription.price || 0) + (subscription.upgradeCredit || 0)
+
+// Potongan saat naik ke paket lebih mahal: pelanggan cukup membayar selisihnya.
+// Sama dengan upgrade_credit() di backend/lib/payments.php.
+export function getUpgradeCredit(plan, subscription) {
+  if (!subscription || subscription.planId === plan.id) return 0
+  const value = getSubscriptionValue(subscription)
+  return value < plan.price ? value : 0
+}
+
 export function updateSubscription(id, changes) {
   return updateItem('subscriptions', id, changes)
 }

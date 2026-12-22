@@ -472,7 +472,7 @@ header `Authorization: Bearer <token>` dari hasil login.
 | POST | `/finance/transactions/{id}/refund`, `/sync` | Tandai dana dikembalikan / cek status (Admin) |
 | POST | `/payments/registration` | Buat tagihan biaya registrasi (Mitra) |
 | GET | `/payments` | Tagihan milik User, status diperiksa ke Midtrans |
-| POST | `/payments/subscription` | Buat tagihan paket (`planId`) |
+| POST | `/payments/subscription` | Buat tagihan paket (`planId`). Pelanggan yang naik ke paket lebih mahal hanya ditagih selisihnya |
 | POST | `/payments/consultation` | Pesan konsultasi (`serviceId` untuk Konsultasi Khusus). Langsung terkirim bila memakai kuota atau tarifnya 0 |
 | POST | `/payments/{id}/sync`, `/payments/{id}/cancel` | Periksa status / batalkan tagihan |
 | POST | `/payments/notification` | Webhook Midtrans |

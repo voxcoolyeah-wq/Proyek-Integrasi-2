@@ -191,6 +191,7 @@ CREATE TABLE subscriptions (
   auto_renew     TINYINT(1)   NOT NULL DEFAULT 1,
   status         VARCHAR(30)  NOT NULL DEFAULT 'Aktif',
   replaced_at    DATE         NULL,
+  upgrade_credit INT          NOT NULL DEFAULT 0,
   hidden_by_user TINYINT(1)   NOT NULL DEFAULT 0,
   created_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX (user_email),
