@@ -4,7 +4,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import '../Auth.css'
 import { isValidEmail } from '../utils/validation'
 import CalmMindLogo from '../components/CalmMindLogo'
-import { login } from '../api/store'
+import GoogleLogin from '../components/GoogleLogin'
+import { homePath, login } from '../api/store'
 
 function Login() {
   const navigate = useNavigate()
@@ -35,14 +36,7 @@ function Login() {
       // Cek email dan password ke server (tabel users di MySQL).
       const account = await login(email.toLowerCase().trim(), password)
 
-      // Arahkan sesuai role akun
-      if (account.role === 'admin') {
-        navigate('/admin/dashboard')
-      } else if (account.role === 'mitra') {
-        navigate('/mitra/dashboard')
-      } else {
-        navigate('/dashboard')
-      }
+      navigate(homePath(account.role))
     } catch (loginError) {
       setError(loginError.message)
       setLoading(false)
@@ -172,6 +166,8 @@ function Login() {
             <div className="auth-divider">
               <span>atau</span>
             </div>
+
+            <GoogleLogin />
 
             <p className="auth-switch">
               Belum memiliki akun?

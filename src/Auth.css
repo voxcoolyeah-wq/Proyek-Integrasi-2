@@ -435,6 +435,42 @@
   color: var(--auth-purple-dark);
 }
 
+/* Login Google */
+
+.auth-google {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.auth-google .auth-error {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.auth-google-fallback {
+  width: 100%;
+  max-width: 400px;
+  min-height: 40px;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+  background: white;
+  color: #3c4043;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-google-fallback:hover {
+  background: #f8faff;
+}
+
+.auth-google-roles {
+  margin-top: 18px;
+}
+
 /* Registrasi */
 
 .register-left {

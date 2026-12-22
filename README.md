@@ -162,6 +162,48 @@ lalu tambahkan di `config.local.php`:
 ],
 ```
 
+### 9. Pasang login dengan Google
+
+Tombol Google di halaman **Masuk** dan **Daftar** memerlukan **Client ID** dari Google Cloud. Gratis,
+dan tidak perlu kartu kredit.
+
+1. Buka <https://console.cloud.google.com/auth/overview> dan masuk dengan akun Google-mu. Setujui
+   persyaratan bila diminta.
+2. Klik pilihan proyek di kiri atas → **New project**, beri nama `CalmMind`, klik **Create**, lalu pilih proyek itu.
+3. Klik **Get started**, lalu isi:
+   - **App name**: `CalmMind`, **User support email**: email kamu.
+   - **Audience**: pilih **External**.
+   - **Contact information**: email kamu. Centang persetujuan, lalu klik **Create**.
+4. Buka menu **Clients** → **Create client**. Pilih **Application type**: **Web application**.
+5. Di **Authorized JavaScript origins**, klik **Add URI** dan tambahkan dua alamat ini, tanpa garis miring di akhir:
+
+   ```
+   http://localhost
+   http://localhost:5173
+   ```
+
+   **Authorized redirect URIs** dikosongkan saja.
+6. Klik **Create**, lalu salin **Client ID** yang berakhiran `.apps.googleusercontent.com`.
+   **Client secret** tidak dipakai.
+7. Buka `config.local.php` di folder `backend` (file yang berisi key Midtrans), lalu tambahkan baris ini
+   sebelum `];`:
+
+   ```php
+   'google_client_id' => 'isi Client ID',
+   ```
+
+8. Salin isi folder `backend` ke `C:\xampp\htdocs\calmmind-api` (pilih **Replace**), hentikan `npm run dev`
+   (Ctrl + C), lalu jalankan lagi.
+
+Tabel `google_accounts` dibuat otomatis, jadi database **tidak perlu** diimpor ulang.
+
+Cara kerjanya:
+
+- Email Google yang belum terdaftar dibuatkan akun baru sebagai User atau Mitra, sesuai pilihan.
+- Email yang sudah punya akun CalmMind diminta memasukkan password **sekali** untuk menghubungkannya.
+- Akun Admin tetap masuk dengan email dan password.
+- Akun yang dibuat lewat Google bisa menambahkan password dari halaman profil.
+
 Selesai. Semua data (akun, konsultasi, jadwal, chat, langganan, artikel, mood, dan lainnya)
 sekarang tersimpan di database MySQL, bukan lagi di browser.
 
@@ -231,6 +273,9 @@ Catatan:
 | **"Tidak bisa terhubung ke Midtrans: SSL certificate problem"** | Di XAMPP klik **Config** pada Apache → `php.ini`, isi `curl.cainfo="C:\xampp\apache\bin\curl-ca-bundle.crt"`, simpan, lalu Restart Apache. |
 | Video call: **"Backend belum memuat fitur video call"** | Folder `backend` di `htdocs` masih versi lama. Salin ulang (langkah 8). |
 | Video call: **"Kamera sedang dipakai aplikasi atau browser lain"** | Tutup Zoom, Meet, atau browser lain yang memakai kamera, lalu klik tombol kamera lagi. Kamu juga bisa bergabung tanpa kamera. |
+| **"Login Google belum diatur"** | `google_client_id` di `C:\xampp\htdocs\calmmind-api\config.local.php` masih kosong (langkah 9). |
+| Google menampilkan **"Error 400: origin_mismatch"** atau jendelanya kosong | Alamat di **Authorized JavaScript origins** belum sama persis dengan alamat website. Buka lewat `http://localhost:5173`, bukan `127.0.0.1`. Perubahan di Google bisa perlu beberapa menit sampai beberapa jam. |
+| **"Tidak bisa terhubung ke Google: SSL certificate problem"** | Solusinya sama dengan SSL Midtrans di atas (`curl.cainfo`). |
 | Password MySQL root tidak kosong | Isi `db_pass` di `config.php` dengan password MySQL-mu. |
 | Perubahan `.env` tidak berpengaruh | Hentikan `npm run dev` (Ctrl + C) lalu jalankan lagi. |
 
@@ -242,10 +287,11 @@ Catatan:
 backend/                  ← disalin ke C:\xampp\htdocs\calmmind-api
   index.php               router REST API
   config.php              pengaturan database, CORS, dan mode demo
-  config.local.php        key Midtrans (dibuat sendiri, tidak masuk GitHub)
+  config.local.php        key Midtrans dan Client ID Google (dibuat sendiri, tidak masuk GitHub)
   .htaccess               mengarahkan semua alamat ke index.php
   lib/core.php            koneksi PDO, JSON, CORS, token login
   lib/auth.php            daftar, masuk, keluar, profil, lupa password
+  lib/google.php          masuk dan daftar dengan Google
   lib/resources.php       tabel & aturan akses setiap data (CRUD)
   lib/midtrans.php        penghubung ke Midtrans
   lib/payments.php        tagihan, cek status, dan pengaktifan pembelian
@@ -284,6 +330,8 @@ header `Authorization: Bearer <token>` dari hasil login.
 | GET | `/` | Cek API dan koneksi database |
 | POST | `/auth/register` | Daftar akun User atau Mitra (`name`, `email`, `password`, `role`) |
 | POST | `/auth/login` | Masuk, menghasilkan `token` |
+| GET | `/auth/config` | Client ID Google untuk browser |
+| POST | `/auth/google` | Masuk atau daftar dengan Google (`credential`, `role`, `password`) |
 | POST | `/auth/logout` | Keluar (token dihapus) |
 | GET / PUT / DELETE | `/auth/me` | Lihat / ubah / hapus akun yang login (hapus butuh `password`) |
 | PUT | `/auth/password` | Ganti password (`currentPassword`, `password`) |
