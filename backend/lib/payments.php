@@ -108,6 +108,7 @@ function present_payment(array $row): array
         'amount' => (int) $row['amount'],
         'status' => $row['status'],
         'paymentMethod' => $row['payment_method'],
+        'counselorEmail' => $row['counselor_email'],
         'slotDate' => $row['slot_date'],
         'slotTime' => $row['slot_time'],
         'snapToken' => $row['status'] === PAYMENT_PENDING ? $row['snap_token'] : null,
@@ -170,13 +171,11 @@ function start_subscription_payment(array $me, array $body): array
     ], SUBSCRIPTION_PAY_MINUTES, '/berlangganan');
 }
 
-// Hasil: ['payment' => ...] bila perlu dibayar, atau ['consultation' => ...] bila memakai kuota.
+// Pesan sesi konsultasi. Dengan serviceId: Konsultasi Khusus (harga layanan,
+// diskon, dan kuota langganan). Tanpa serviceId: konsultasi biasa (tarif konselor).
+// Hasil: ['payment' => ...] bila perlu dibayar, atau ['consultation' => ...] bila gratis.
 function start_consultation_payment(array $me, array $body): array
 {
-    $service = query('SELECT * FROM special_services WHERE id = ? AND active = 1', [$body['serviceId'] ?? ''])->fetch();
-    if (!$service) {
-        throw new ApiError('Layanan Konsultasi Khusus tidak ditemukan.');
-    }
     $own = query(
         'SELECT id FROM payments WHERE user_id = ? AND counselor_email = ? AND slot_date = ? AND slot_time = ? AND status = ? AND expires_at > UTC_TIMESTAMP()',
         [$me['id'], strtolower((string) ($body['counselorEmail'] ?? '')), (string) ($body['date'] ?? ''), (string) ($body['time'] ?? ''), PAYMENT_PENDING]
@@ -185,9 +184,47 @@ function start_consultation_payment(array $me, array $body): array
         throw new ApiError('Kamu masih punya pembayaran untuk jadwal ini. Lanjutkan atau batalkan lewat bagian Menunggu pembayaran.', 409);
     }
 
-    $input = array_intersect_key($body, array_flip(['counselorEmail', 'date', 'time', 'topic', 'description', 'screening']));
-    // Aturan umum konsultasi (konselor aktif, jadwal, pemilik) tetap berlaku.
-    $item = resource('consultations')['prepare']($me, $input + ['method' => $service['method']], null);
+    return empty($body['serviceId'])
+        ? start_regular_consultation($me, $body)
+        : start_special_consultation($me, $body);
+}
+
+// Aturan umum konsultasi (konselor aktif, jadwal kosong, pemilik) berlaku untuk keduanya.
+function new_consultation(array $me, array $body): array
+{
+    $input = array_intersect_key($body, array_flip(
+        ['counselorEmail', 'date', 'time', 'method', 'topic', 'description', 'screening']
+    ));
+    return resource('consultations')['prepare']($me, $input, null);
+}
+
+function start_regular_consultation(array $me, array $body): array
+{
+    if (!in_array($body['method'] ?? '', ['Video Call', 'Chat'], true)) {
+        throw new ApiError('Pilih metode konsultasi Video Call atau Chat.');
+    }
+    unset($body['screening']);
+    // Tarif per sesi diambil dari data konselor yang diatur Admin.
+    $item = new_consultation($me, $body);
+    $item['paymentStatus'] = 'Lunas';
+
+    if ($item['price'] <= 0) {
+        $item['paymentMethod'] = 'Gratis';
+        $id = insert_paid_item('consultations', $me, $item);
+        return ['consultation' => find_item('consultations', $me, $id)];
+    }
+    return create_consultation_payment(
+        $me, $item, 'Konsultasi Reguler', 'Konsultasi dengan ' . $item['counselorName'], '/konsultasi'
+    );
+}
+
+function start_special_consultation(array $me, array $body): array
+{
+    $service = query('SELECT * FROM special_services WHERE id = ? AND active = 1', [$body['serviceId']])->fetch();
+    if (!$service) {
+        throw new ApiError('Layanan Konsultasi Khusus tidak ditemukan.');
+    }
+    $item = new_consultation($me, array_merge($body, ['method' => $service['method']]));
 
     $subscription = active_subscription($me);
     $price = special_price($service, $subscription);
@@ -219,15 +256,23 @@ function start_consultation_payment(array $me, array $body): array
         return ['consultation' => find_item('consultations', $me, $id)];
     }
 
+    return create_consultation_payment(
+        $me, $item, 'Konsultasi', 'Konsultasi Khusus: ' . $service['name'], '/konsultasi-khusus'
+    );
+}
+
+// Tagihan konsultasi menahan jam konselor sampai batas waktu bayar.
+function create_consultation_payment(array $me, array $item, string $type, string $name, string $page): array
+{
     $payment = create_payment($me, [
-        'type' => 'Konsultasi',
-        'item_name' => 'Konsultasi Khusus: ' . $service['name'],
-        'amount' => $price['total'],
+        'type' => $type,
+        'item_name' => $name,
+        'amount' => $item['price'],
         'payload' => $item,
         'counselor_email' => $item['counselorEmail'],
         'slot_date' => $item['date'],
         'slot_time' => $item['time'],
-    ], CONSULTATION_PAY_MINUTES, '/konsultasi-khusus');
+    ], CONSULTATION_PAY_MINUTES, $page);
     return ['payment' => present_payment($payment)];
 }
 
@@ -250,7 +295,7 @@ function create_payment(array $me, array $data, int $minutes, string $page): arr
     $transaction = [
         'transaction_details' => ['order_id' => $id, 'gross_amount' => $data['amount']],
         'item_details' => [[
-            'id' => strtolower($data['type']),
+            'id' => str_replace(' ', '-', strtolower($data['type'])),
             'name' => mb_substr($data['item_name'], 0, 50),
             'price' => $data['amount'],
             'quantity' => 1,
@@ -396,7 +441,7 @@ function activate_subscription(array $user, array $item): string
 function insert_paid_item(string $name, array $user, array $item): string
 {
     $res = resource($name);
-    $id = new_id($name === 'consultations' ? 'KSK' : $res['prefix']);
+    $id = new_id(($item['category'] ?? '') === 'Khusus' ? 'KSK' : $res['prefix']);
     unset($item['createdAt']);
     $columns = array_filter(write_columns($res, $item), fn($value) => $value !== null);
     insert_row($res['table'], ['id' => $id, 'user_id' => $user['id']] + $columns);

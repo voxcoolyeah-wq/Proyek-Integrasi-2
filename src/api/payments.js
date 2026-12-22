@@ -43,7 +43,7 @@ async function openSnap(snapConfig, token) {
   })
 }
 
-// type: 'Langganan' atau 'Konsultasi'. onPaid dipanggil sekali untuk tiap
+// type: 'Langganan', 'Konsultasi' (Khusus), atau 'Konsultasi Reguler'. onPaid dipanggil sekali untuk tiap
 // pembayaran yang baru lunas, setelah data terbaru dimuat.
 export function usePayments(type, onPaid) {
   const [pending, setPending] = useState([])

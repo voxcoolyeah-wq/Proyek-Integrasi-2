@@ -55,7 +55,7 @@ export function getActiveCounselors() {
         experience: partner.experience || 'Mitra CalmMind',
         rating: partner.rating || 'Baru',
         sessions: partner.sessions || 'Mitra baru',
-        price: partner.price || 50000,
+        price: partner.price ?? 50000,
         color: avatarColors[index % avatarColors.length],
         photo: partner.photo || '',
         description:

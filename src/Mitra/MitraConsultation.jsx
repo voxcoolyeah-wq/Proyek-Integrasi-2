@@ -318,6 +318,15 @@ function MitraConsultation() {
                 </div>
               </div>
 
+              {selected.category !== 'Khusus' && selected.paymentStatus && (
+                <div className="mc-detail-list">
+                  <div>
+                    <span>Pembayaran</span>
+                    <strong>{selected.paymentStatus}</strong>
+                  </div>
+                </div>
+              )}
+
               {selected.category === 'Khusus' && (
                 <div className="mc-detail-list">
                   <div>

@@ -99,7 +99,8 @@ Buka <http://localhost/calmmind-api> di browser. Bila berhasil akan tampil:
 
 ### 7. Pasang pembayaran Midtrans (Sandbox)
 
-Pembayaran di **Berlangganan** dan **Konsultasi Khusus** memakai Midtrans. Mode **Sandbox**
+Pembayaran di **Berlangganan**, **Konsultasi**, dan **Konsultasi Khusus** memakai Midtrans.
+Tarif Konsultasi biasa mengikuti **Harga per sesi** konselor yang diatur Admin di Manajemen Konselor. Mode **Sandbox**
 hanya untuk uji coba, tanpa uang sungguhan.
 
 1. Masuk ke <https://dashboard.midtrans.com>, lalu pilih mode **Sandbox**.
@@ -169,7 +170,7 @@ Catatan:
 | --- | --- | --- | --- | --- | --- |
 | User | Mood Tracker | ✓ | ✓ | ✓ | ✓ |
 | User | Self Assessment | ✓ | ✓ | jawaban & catatan | ✓ |
-| User | Konsultasi | ✓ | ✓ | selama menunggu konfirmasi | batalkan, lalu hapus dari riwayat |
+| User | Konsultasi | setelah membayar | ✓ | selama menunggu konfirmasi | batalkan, lalu hapus dari riwayat |
 | User & Mitra | Pesan chat | ✓ | ✓ | pesan sendiri | pesan sendiri |
 | User | Postingan, komentar, balasan | ✓ | ✓ | milik sendiri | milik sendiri |
 | User | Laporan komunitas | ✓ | ✓ | sebelum ditinjau | sebelum ditinjau |
@@ -267,7 +268,7 @@ header `Authorization: Bearer <token>` dari hasil login.
 | PUT, DELETE | `/communityPosts/{id}/comments/{idKomentar}` | Ubah / hapus komentar atau balasan |
 | GET | `/payments` | Tagihan milik User, status diperiksa ke Midtrans |
 | POST | `/payments/subscription` | Buat tagihan paket (`planId`) |
-| POST | `/payments/consultation` | Pesan Konsultasi Khusus, atau langsung terkirim bila memakai kuota |
+| POST | `/payments/consultation` | Pesan konsultasi (`serviceId` untuk Konsultasi Khusus). Langsung terkirim bila memakai kuota atau tarifnya 0 |
 | POST | `/payments/{id}/sync`, `/payments/{id}/cancel` | Periksa status / batalkan tagihan |
 | POST | `/payments/notification` | Webhook Midtrans |
 | GET, POST | `/{data}` | Daftar / tambah data |

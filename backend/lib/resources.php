@@ -360,7 +360,8 @@ function resources(): array
                 if (is_role($me, 'user')) return ['user_id = ? AND hidden_by_user = 0', [$me['id']]];
                 return null;
             },
-            'canCreate' => fn($me) => is_role($me, 'user', 'admin'),
+            // User memesan lewat /payments/consultation agar sesi dibayar lebih dulu.
+            'canCreate' => fn($me) => is_role($me, 'admin'),
             'canUpdate' => fn($me, $old) => is_role($me, 'admin')
                 || (is_role($me, 'mitra') && $old['counselorEmail'] === $me['email'])
                 || (is_role($me, 'user') && $old['userEmail'] === $me['email']),
@@ -397,10 +398,10 @@ function resources(): array
                     }
                     $owner = $old ? null : user_account($item['userEmail'] ?? '');
                 } else {
-                    // Konsultasi Khusus dipesan lewat /payments/consultation, jadi
-                    // data harga dan pembayaran dari browser tidak dipakai di sini.
+                    // Dipanggil dari lib/payments.php. Harga dan pembayaran tidak
+                    // pernah diambil dari browser.
                     $item = array_intersect_key($item, array_flip(
-                        ['id', 'counselorEmail', 'date', 'time', 'method', 'topic', 'description', 'screening', 'createdAt']
+                        ['counselorEmail', 'date', 'time', 'method', 'topic', 'description', 'screening']
                     ));
                     $item += [
                         'counselorId' => $counselor['email'],
@@ -426,7 +427,7 @@ function resources(): array
                 return $item;
             },
             'extraInsert' => fn($me, $item) => [
-                'user_id' => is_role($me, 'admin') ? user_account($item['userEmail'])['id'] : $me['id'],
+                'user_id' => user_account($item['userEmail'])['id'],
             ],
             'afterSave' => function ($me, array $item, ?array $old) {
                 sync_booking_schedule($item);

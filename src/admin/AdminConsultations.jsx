@@ -265,7 +265,7 @@ function AdminConsultations() {
             <div><span>Jadwal</span><strong>{formatDate(detail.date)}, {detail.time} WIB</strong></div>
             <div><span>Metode</span><strong>{detail.serviceName || detail.method}</strong></div>
             <div><span>Biaya</span><strong>{formatRupiah(detail.price)}</strong></div>
-            <div><span>Pembayaran</span><strong>{detail.paymentMethod || '-'}</strong></div>
+            <div><span>Pembayaran</span><strong>{[detail.paymentStatus, detail.paymentMethod].filter(Boolean).join(' · ') || '-'}</strong></div>
             <div><span>Status</span><strong>{detail.status}</strong></div>
           </div>
           {detail.description && (
