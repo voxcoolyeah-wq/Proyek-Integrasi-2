@@ -4,6 +4,7 @@ import UserLayout from '../User/UserLayout'
 import { ArticleCard } from '../components/ArticleCard'
 import Icon from '../components/Icon'
 import LineChart from '../components/LineChart'
+import { isGuest, requireLogin } from '../api/guest'
 import { addItem, updateItem } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
 import { TESTS, getAnswers, getAssessmentInfo, getLevels, getTest } from '../utils/assessments'
@@ -22,7 +23,7 @@ function SelfAssessment() {
   useRefresh('selfAssessments')
   const subscribed = Boolean(getActiveSubscription(localStorage.getItem('calmmindUserEmail')))
 
-  const [view, setView] = useState(params.get('lihat') === 'riwayat' ? 'riwayat' : 'awal')
+  const [view, setView] = useState(params.get('lihat') === 'riwayat' && !isGuest() ? 'riwayat' : 'awal')
   const [quiz, setQuiz] = useState(null) // { testId, index, answers, editingId }
   const [resultId, setResultId] = useState(null)
   const [error, setError] = useState('')
@@ -35,6 +36,7 @@ function SelfAssessment() {
   }
 
   const startTest = (testId) => {
+    if (!requireLogin('mengisi tes')) return
     setQuiz({ testId, index: 0, answers: [], editingId: null })
     open('tes')
   }
@@ -75,9 +77,9 @@ function SelfAssessment() {
   const result = history.find((item) => String(item.id) === String(resultId)) || history[0]
 
   return (
-    <UserLayout>
+    <UserLayout guest>
       {view === 'awal' && (
-        <Start history={history} subscribed={subscribed} onStart={startTest} onOpen={showResult} onHistory={() => open('riwayat')} />
+        <Start history={history} subscribed={subscribed} onStart={startTest} onOpen={showResult} onHistory={() => requireLogin('melihat riwayat tes') && open('riwayat')} />
       )}
       {view === 'tes' && (
         <Quiz

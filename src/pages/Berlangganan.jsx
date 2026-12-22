@@ -5,6 +5,7 @@ import Icon from '../components/Icon'
 import PendingPayments from '../components/PendingPayments'
 import { PaymentReview, PaymentSuccess } from '../components/Payment'
 import PlanCard from '../components/PlanCard'
+import { requireLogin } from '../api/guest'
 import { getList } from '../api/store'
 import { usePayments } from '../api/payments'
 import { useList, useRefresh } from '../api/useList'
@@ -55,6 +56,7 @@ function Berlangganan() {
   })
 
   const openPlan = (item) => {
+    if (!requireLogin(`berlangganan ${item.name}`)) return
     setPlan(item)
     setError('')
     window.scrollTo({ top: 0 })
@@ -74,7 +76,7 @@ function Berlangganan() {
 
   if (paid) {
     return (
-      <UserLayout>
+      <UserLayout guest>
         <PaymentSuccess
           message={`${paid.planName} sudah aktif sampai ${formatDate(paid.endDate)}. Selamat menikmati manfaatnya!`}
           info={[
@@ -99,7 +101,7 @@ function Berlangganan() {
 
   if (plan) {
     return (
-      <UserLayout>
+      <UserLayout guest>
         <PaymentReview
           title="Selesaikan pembayaran untuk mengklaim benefit Anda."
           costs={[
@@ -134,14 +136,14 @@ function Berlangganan() {
 
   if (active && !choosing) {
     return (
-      <UserLayout>
+      <UserLayout guest>
         <Status active={active} plan={plans.find((item) => item.id === active.planId)} history={history} payments={payments} onChangePlan={() => setChoosing(true)} />
       </UserLayout>
     )
   }
 
   return (
-    <UserLayout>
+    <UserLayout guest>
       <header className="ui-head">
         <h1>Pilih Ruang Tumbuh mu</h1>
         <p>Dapatkan kuota sesi, tes lengkap, dan video edukasi untuk mendampingi perjalananmu.</p>

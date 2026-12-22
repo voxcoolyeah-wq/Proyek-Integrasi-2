@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import CalmMindLogo from '../components/CalmMindLogo'
 import PackageCards from '../instansi/PackageCards'
+import { authLink } from '../api/guest'
 import { useList } from '../api/useList'
 import { ORG_TYPES } from '../utils/orgData'
 import '../styles/Premium.css'
@@ -19,13 +20,13 @@ function UntukInstansi() {
   const packages = useList('orgPackages')
   const [type, setType] = useState('Perusahaan')
   const loggedIn = localStorage.getItem('calmmindUserRole') === 'user'
-  const startLink = loggedIn ? '/program-instansi' : '/register'
+  const startLink = loggedIn ? '/program-instansi' : authLink('/register', '/program-instansi')
 
   return (
     <div className="org-public">
       <header className="org-public-header">
         <Link to="/" aria-label="CalmMind beranda"><CalmMindLogo size={40} /></Link>
-        <Link to={loggedIn ? '/program-instansi' : '/login'} className="pm-btn pm-btn-ghost">
+        <Link to={loggedIn ? '/program-instansi' : authLink('/login', '/program-instansi')} className="pm-btn pm-btn-ghost">
           {loggedIn ? 'Program Instansi' : 'Masuk'}
         </Link>
       </header>
@@ -39,7 +40,7 @@ function UntukInstansi() {
           </p>
           <Link to={startLink} className="pm-btn pm-btn-primary">Daftarkan Instansi</Link>
           {!loggedIn && (
-            <small>Setelah punya akun User, buka menu Program Instansi untuk mendaftar.</small>
+            <small>Buat akun User dulu. Setelah masuk, formulir pendaftaran instansi langsung terbuka.</small>
           )}
         </section>
 

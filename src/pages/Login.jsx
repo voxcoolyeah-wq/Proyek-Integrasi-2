@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { isValidEmail } from '../utils/validation'
-import { homePath, login } from '../api/store'
+import { afterLogin, authLink, getNext } from '../api/guest'
+import { login } from '../api/store'
 import AuthField, { PasswordToggle, RoleTabs } from '../components/AuthField'
 import AuthLayout from '../components/AuthLayout'
 import GoogleLogin from '../components/GoogleLogin'
 
 function Login() {
   const navigate = useNavigate()
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
   const role = params.get('role') === 'mitra' ? 'mitra' : 'user'
+  const next = getNext(params)
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -37,7 +39,7 @@ function Login() {
       // Cek email dan password ke server (tabel users di MySQL).
       // Halaman tujuan mengikuti peran akun, bukan tab yang dipilih.
       const account = await login(email.toLowerCase().trim(), password)
-      navigate(homePath(account.role))
+      navigate(afterLogin(account.role, next))
     } catch (loginError) {
       setError(loginError.message)
       setLoading(false)
@@ -48,7 +50,7 @@ function Login() {
     <AuthLayout title="Selamat datang kembali">
       <RoleTabs
         role={role}
-        onChange={(next) => setParams(next === 'mitra' ? { role: 'mitra' } : {}, { replace: true })}
+        onChange={(value) => navigate(authLink('/login', next, value), { replace: true })}
       />
 
       <form onSubmit={handleSubmit} className="auth-form" noValidate>
@@ -89,7 +91,7 @@ function Login() {
 
       <p className="auth-switch">
         Belum punya akun?{' '}
-        <Link to={role === 'mitra' ? '/register?role=mitra' : '/register'}>Daftar gratis di sini</Link>
+        <Link to={authLink('/register', next, role)}>Daftar gratis di sini</Link>
       </p>
     </AuthLayout>
   )

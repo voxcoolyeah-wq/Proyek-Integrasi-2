@@ -25,11 +25,37 @@
   height: auto;
 }
 
-.cm-logo-stacked,
-.cm-logo-hero {
+.cm-logo-stacked {
   display: block;
   max-width: 100%;
   height: auto;
+}
+
+/* Ikon dan tulisan mengikuti lebar wadahnya */
+.cm-logo-hero {
+  display: grid;
+  justify-items: center;
+  container-type: inline-size;
+}
+
+.cm-logo-hero svg {
+  width: 56cqw;
+  height: auto;
+  overflow: visible;
+}
+
+.cm-logo-hero > span {
+  margin-top: 3cqw;
+  color: #4d3a80;
+  font-family: var(--cm-font-sans);
+  font-size: 15.5cqw;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+.cm-logo-hero > span > span {
+  color: #8560d0;
 }
 
 .cm-logo-text {

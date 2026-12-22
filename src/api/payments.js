@@ -2,7 +2,7 @@
 // (backend/lib/payments.php); browser hanya membuka jendela pembayarannya.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api } from './client'
+import { api, getToken } from './client'
 import { loadData } from './store'
 
 const PENDING = 'Menunggu Pembayaran'
@@ -73,6 +73,7 @@ export function usePayments(type, onPaid) {
   }, [])
 
   const refresh = useCallback(async () => {
+    if (!getToken()) return // pengunjung tanpa akun tidak punya tagihan
     const { payments, serviceFee: fee } = await api('payments')
     setServiceFee(fee || 0)
     const mine = payments.filter((payment) => payment.type === type)

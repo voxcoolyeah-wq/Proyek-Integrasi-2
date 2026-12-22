@@ -29,7 +29,6 @@ function About() {
           { to: '/tentang', label: 'About Us' },
           { to: '/#edukasi', label: 'Edukasi' },
           { to: '/#komunitas', label: 'Komunitas' },
-          { to: '/login', label: 'Masuk/Daftar', strong: true },
         ]}
       />
 

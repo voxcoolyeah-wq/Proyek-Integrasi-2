@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
+import { authLink, getNext } from '../api/guest'
 import AuthField, { PasswordToggle, RoleTabs } from '../components/AuthField'
 import AuthLayout from '../components/AuthLayout'
 import GoogleLogin from '../components/GoogleLogin'
@@ -16,8 +17,9 @@ const STRENGTH_LABELS = ['Lemah', 'Cukup', 'Baik', 'Kuat']
 
 function Register() {
   const navigate = useNavigate()
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
   const role = params.get('role') === 'mitra' ? 'mitra' : 'user'
+  const next = getNext(params)
 
   const [form, setForm] = useState({
     name: '', email: '', phone: '', birthDate: '', gender: '', password: '', confirm: '',
@@ -76,7 +78,7 @@ function Register() {
       }! Silakan masuk menggunakan akunmu.`
     )
 
-    navigate(role === 'mitra' ? '/login?role=mitra' : '/login')
+    navigate(authLink('/login', next, role))
   }
 
   const strength = passwordStrength(form.password)
@@ -85,7 +87,7 @@ function Register() {
     <AuthLayout title="Buat akun baru" subtitle="Silakan lengkapi data diri Anda di bawah ini" backTo="/login">
       <RoleTabs
         role={role}
-        onChange={(next) => setParams(next === 'mitra' ? { role: 'mitra' } : {}, { replace: true })}
+        onChange={(value) => navigate(authLink('/register', next, value), { replace: true })}
       />
       {role === 'mitra' && (
         <p className="auth-role-note">
@@ -151,7 +153,7 @@ function Register() {
       <GoogleLogin role={role} />
 
       <p className="auth-switch">
-        Sudah punya akun? <Link to="/login">Masuk di sini</Link>
+        Sudah punya akun? <Link to={authLink('/login', next, role)}>Masuk di sini</Link>
       </p>
     </AuthLayout>
   )

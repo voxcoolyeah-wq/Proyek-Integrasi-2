@@ -52,10 +52,14 @@ function Home() {
 
       <main>
         <section className="home-hero">
-          <h1><CalmMindLogo variant="hero" size={620} /></h1>
-          <Link to={user ? homePath(user.role) : '/login'} className="home-hero-button">
-            {user ? 'Buka Dashboard' : 'Masuk/Daftar'}
-          </Link>
+          <h1><CalmMindLogo variant="hero" size={560} /></h1>
+          <p>Ruang aman untuk mengenali perasaanmu, bercerita, dan bertemu psikolog.</p>
+          <div className="home-hero-actions">
+            <Link to={user ? homePath(user.role) : '/dashboard'} className="home-hero-button">
+              {user ? 'Buka Dashboard' : 'Lihat Fitur CalmMind'}
+            </Link>
+            {!user && <Link to="/register" className="home-hero-button outline">Daftar Gratis</Link>}
+          </div>
         </section>
 
         <section className="home-stats" aria-label="CalmMind dalam angka">
@@ -71,7 +75,7 @@ function Home() {
             <div className="home-counselors">
               {counselors.map((counselor) => (
                 <CounselorCard key={counselor.id} counselor={counselor}>
-                  <Link to={user ? '/konsultasi' : '/login'} className="counselor-book">Booking Jadwal</Link>
+                  <Link to="/konsultasi" className="counselor-book">Booking Jadwal</Link>
                 </CounselorCard>
               ))}
             </div>
@@ -97,7 +101,7 @@ function Home() {
             <div className="plan-grid">
               {plans.map((plan) => (
                 <PlanCard key={plan.id} plan={plan}>
-                  <Link to={user ? '/berlangganan' : '/login'} className="plan-button">
+                  <Link to="/berlangganan" className="plan-button">
                     Berlangganan {plan.name}
                   </Link>
                 </PlanCard>
@@ -123,7 +127,7 @@ function Home() {
             <h2>Edukasi pilihan</h2>
             <div className="home-articles">
               {articles.map((article) => (
-                <Link key={article.id} to={user ? `/artikel?baca=${article.id}` : '/login'}>
+                <Link key={article.id} to={`/artikel?baca=${article.id}`}>
                   <span className="cm-tag">{article.category}</span>
                   <h3>{article.title}</h3>
                   <p>{article.excerpt}</p>
@@ -139,7 +143,7 @@ function Home() {
               <h2>Komunitas CalmMind</h2>
               <p>Berbagi cerita dan saling mendukung bersama anggota lainnya.</p>
             </div>
-            <Link to={user ? '/community' : '/login'} className="counselor-book">Buka Komunitas</Link>
+            <Link to="/community" className="counselor-book">Buka Komunitas</Link>
           </div>
         </section>
 

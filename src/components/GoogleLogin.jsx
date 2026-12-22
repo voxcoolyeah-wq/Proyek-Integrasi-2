@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import Modal from './Modal'
 import { loadGoogle, setCredentialHandler } from '../api/google'
-import { homePath, loginWithGoogle } from '../api/store'
+import { afterLogin, getNext } from '../api/guest'
+import { loginWithGoogle } from '../api/store'
 
 // Tombol Google di halaman Masuk dan Daftar. role diisi di halaman Daftar;
 // di halaman Masuk, peran ditanyakan bila akunnya belum ada.
 function GoogleLogin({ role }) {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const buttonRef = useRef(null)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
@@ -25,7 +27,7 @@ function GoogleLogin({ role }) {
         setPassword('')
         setStep({ ...result, credential })
       } else {
-        navigate(homePath(result.role))
+        navigate(afterLogin(result.role, getNext(params)))
       }
     } catch (loginError) {
       setError(loginError.message)
