@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import './MitraLayout.css'
 import CalmMindLogo from '../components/CalmMindLogo'
+import { logout } from '../api/store'
 
 function MitraLayout({ children }) {
   const navigate = useNavigate()
@@ -21,11 +22,7 @@ function MitraLayout({ children }) {
   const email = localStorage.getItem('calmmindUserEmail') || ''
 
   const handleLogout = () => {
-    localStorage.removeItem('calmmindUserLoggedIn')
-    localStorage.removeItem('calmmindUserRole')
-    localStorage.removeItem('calmmindUserEmail')
-    localStorage.removeItem('calmmindUserName')
-
+    logout()
     navigate('/login', { replace: true })
   }
 

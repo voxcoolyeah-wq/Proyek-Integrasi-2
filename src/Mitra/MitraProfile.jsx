@@ -1,7 +1,10 @@
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import MitraLayout from './MitraLayout'
 import './MitraProfile.css'
+import { getPartners } from '../utils/calmmindData'
+import AccountSettings from '../components/AccountSettings'
+import { updateItem } from '../api/store'
 
 function MitraProfile() {
   const accountName =
@@ -13,38 +16,29 @@ function MitraProfile() {
   const [isEditing, setIsEditing] = useState(false)
   const [message, setMessage] = useState('')
 
+  // Profil Mitra = data konselor miliknya di tabel counselors.
   const [profile, setProfile] = useState(() => {
-    try {
-      const saved = localStorage.getItem('calmmindMitraProfile')
-
-      if (saved) {
-        return JSON.parse(saved)
-      }
-    } catch {
-      // Gunakan data awal jika data tersimpan tidak dapat dibaca.
-    }
+    const partner = getPartners().find(
+      (item) => item.email.toLowerCase() === accountEmail.toLowerCase()
+    )
 
     return {
-      name: accountName,
-      email: accountEmail,
-      phone: '',
-      gender: '',
-      specialty: '',
-      education: '',
-      experience: '',
-      biography: '',
-      photo: '',
+      id: partner?.id ?? null,
+      name: partner?.name || accountName,
+      email: partner?.email || accountEmail,
+      phone: partner?.phone && partner.phone !== '-' ? partner.phone : '',
+      gender: partner?.gender || '',
+      specialty: partner?.specialization || '',
+      education: partner?.education || '',
+      experience: partner?.experience || '',
+      biography: partner?.biography || '',
+      photo: partner?.photo || '',
     }
   })
 
   const [form, setForm] = useState(profile)
 
-  useEffect(() => {
-    localStorage.setItem(
-      'calmmindMitraProfile',
-      JSON.stringify(profile)
-    )
-  }, [profile])
+  const [saving, setSaving] = useState(false)
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -99,7 +93,7 @@ function MitraProfile() {
     setIsEditing(false)
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setMessage('')
 
@@ -124,6 +118,30 @@ function MitraProfile() {
       email: form.email.trim().toLowerCase(),
       phone: form.phone.trim(),
       biography: form.biography.trim(),
+    }
+
+    if (profile.id === null) {
+      setMessage('Data konselor untuk akun ini belum ada. Hubungi Admin CalmMind.')
+      return
+    }
+
+    setSaving(true)
+    const saved = await updateItem('partners', profile.id, {
+      name: updatedProfile.name,
+      email: updatedProfile.email,
+      phone: updatedProfile.phone || '-',
+      gender: updatedProfile.gender,
+      specialization: updatedProfile.specialty || 'Konselor',
+      education: updatedProfile.education,
+      experience: updatedProfile.experience,
+      biography: updatedProfile.biography,
+      photo: updatedProfile.photo,
+    })
+    setSaving(false)
+
+    if (!saved) {
+      setMessage('Profil belum tersimpan. Periksa kembali datamu.')
+      return
     }
 
     setProfile(updatedProfile)
@@ -394,12 +412,14 @@ function MitraProfile() {
                 Batal
               </button>
 
-              <button type="submit" className="mp-save-button">
-                Simpan Perubahan
+              <button type="submit" className="mp-save-button" disabled={saving}>
+                {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
               </button>
             </div>
           )}
         </form>
+
+        <AccountSettings />
 
         <footer className="mp-footer">
           © 2026 CalmMind. Ruang aman untuk tumbuh dan pulih.

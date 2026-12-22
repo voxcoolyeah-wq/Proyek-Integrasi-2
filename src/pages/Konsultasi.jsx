@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import UserLayout from '../User/UserLayout'
 import ConsultationChat from '../components/ConsultationChat'
@@ -8,11 +8,10 @@ import '../styles/Premium.css'
 import {
   USER_PENDING_STATUS,
   getActiveCounselors,
-  getAllConsultations,
   getAvailableTimes,
-  saveAllConsultations,
 } from '../utils/calmmindData'
-import { getSubscriptions, updateSubscription } from '../utils/subscriptionData'
+import { addItem, refreshLists, removeItem, updateItem } from '../api/store'
+import { useList, useRefresh } from '../api/useList'
 
 const formatRupiah = (value) =>
   new Intl.NumberFormat('id-ID', {
@@ -35,7 +34,10 @@ function Konsultasi() {
   const [counselors] = useState(getActiveCounselors)
   const [selectedCounselor, setSelectedCounselor] = useState(null)
   const [detailCounselor, setDetailCounselor] = useState(null)
-  const [consultations, setConsultations] = useState([])
+  const [editingBooking, setEditingBooking] = useState(null)
+  // Riwayat diambil dari data bersama, sehingga status dari Mitra ikut terlihat.
+  const consultations = useList('consultations')
+  useRefresh('consultations,bookedSlots')
   const [searchParams] = useSearchParams()
   const [activeTab, setActiveTab] = useState(
     searchParams.get('tab') === 'history' ? 'history' : 'counselors'
@@ -52,24 +54,9 @@ function Konsultasi() {
     description: '',
   })
 
-  // Riwayat diambil dari data bersama, sehingga status dari Mitra ikut terlihat.
-  useEffect(() => {
-    const syncConsultations = () => {
-      setConsultations(
-        getAllConsultations().filter(
-          (item) => !item.userEmail || item.userEmail === userEmail
-        )
-      )
-    }
-
-    syncConsultations()
-    window.addEventListener('storage', syncConsultations)
-    return () => window.removeEventListener('storage', syncConsultations)
-  }, [userEmail])
-
   const today = new Date().toLocaleDateString('en-CA')
 
-  const availableTimes = getAvailableTimes(selectedCounselor, form.date)
+  const availableTimes = getAvailableTimes(selectedCounselor, form.date, editingBooking)
 
   const specialties = [
     'Semua',
@@ -101,8 +88,29 @@ function Konsultasi() {
     setNotice('')
   }
 
+  const openEditBooking = (booking) => {
+    setSelectedCounselor(
+      counselors.find((item) => item.email === booking.counselorEmail) || {
+        email: booking.counselorEmail,
+        name: booking.counselorName,
+        price: booking.price,
+        availableDays: [],
+      }
+    )
+    setEditingBooking(booking)
+    setForm({
+      date: booking.date,
+      time: booking.time,
+      method: booking.method,
+      topic: booking.topic,
+      description: booking.description || '',
+    })
+    setNotice('')
+  }
+
   const closeBooking = () => {
     setSelectedCounselor(null)
+    setEditingBooking(null)
     setNotice('')
   }
 
@@ -124,8 +132,24 @@ function Konsultasi() {
       return
     }
 
-    if (!getAvailableTimes(selectedCounselor, form.date).includes(form.time)) {
+    if (!getAvailableTimes(selectedCounselor, form.date, editingBooking).includes(form.time)) {
       setNotice('Jadwal tersebut sudah tidak tersedia. Pilih waktu lain.')
+      return
+    }
+
+    if (editingBooking) {
+      const changes = {
+        date: form.date,
+        time: form.time,
+        description: form.description.trim(),
+      }
+      // Metode dan topik Konsultasi Khusus mengikuti layanan yang dibayar.
+      if (editingBooking.category !== 'Khusus') {
+        changes.method = form.method
+        changes.topic = form.topic.trim()
+      }
+      updateItem('consultations', editingBooking.id, changes)
+      closeBooking()
       return
     }
 
@@ -147,39 +171,28 @@ function Konsultasi() {
       createdAt: new Date().toISOString(),
     }
 
-    saveAllConsultations([newConsultation, ...getAllConsultations()])
-    setConsultations([newConsultation, ...consultations])
+    addItem('consultations', newConsultation)
     setSelectedCounselor(null)
     setActiveTab('history')
     setNotice('')
   }
 
-  const cancelConsultation = (id) => {
+  const cancelConsultation = async (id) => {
     const confirmed = window.confirm(
       'Apakah kamu yakin ingin membatalkan pengajuan konsultasi ini?'
     )
 
     if (!confirmed) return
 
-    const cancel = (item) =>
-      item.id === id && item.status === USER_PENDING_STATUS
-        ? { ...item, status: 'Dibatalkan' }
-        : item
+    // Server mengembalikan kuota langganan bila sesi ini memakai kuota.
+    if (await updateItem('consultations', id, { status: 'Dibatalkan' })) {
+      refreshLists(['subscriptions', 'bookedSlots'])
+    }
+  }
 
-    saveAllConsultations(getAllConsultations().map(cancel))
-    setConsultations(consultations.map(cancel))
-
-    // Kembalikan kuota langganan bila sesi Konsultasi Khusus dibayar dengan kuota.
-    const booking = consultations.find((item) => item.id === id)
-    if (booking?.usesQuota && booking.subscriptionId) {
-      const subscription = getSubscriptions().find(
-        (item) => item.id === booking.subscriptionId
-      )
-      if (subscription) {
-        updateSubscription(subscription.id, {
-          quotaUsed: Math.max(0, (subscription.quotaUsed || 0) - 1),
-        })
-      }
+  const deleteConsultation = (item) => {
+    if (window.confirm(`Hapus konsultasi dengan ${item.counselorName} dari riwayatmu?`)) {
+      removeItem('consultations', item.id)
     }
   }
 
@@ -382,6 +395,12 @@ function Konsultasi() {
                         {item.method} · {item.topic}
                       </p>
                       <small>{item.id}</small>
+                      {item.counselorNote && (
+                        <div className="pm-session-note">
+                          <strong>Catatan dari konselor</strong>
+                          {item.counselorNote}
+                        </div>
+                      )}
                     </div>
 
                     <div className="history-consultation-side">
@@ -405,7 +424,27 @@ function Konsultasi() {
 
                       {item.status === 'Menunggu Konfirmasi' && (
                         <button
-                          className="cancel-consultation-button"
+                          type="button"
+                          className="pm-btn pm-btn-ghost pm-btn-sm"
+                          onClick={() => openEditBooking(item)}
+                        >
+                          Ubah
+                        </button>
+                      )}
+
+                      {['Selesai', 'Ditolak', 'Dibatalkan'].includes(item.status) && (
+                        <button
+                          type="button"
+                          className="pm-btn pm-btn-danger pm-btn-sm"
+                          onClick={() => deleteConsultation(item)}
+                        >
+                          Hapus
+                        </button>
+                      )}
+
+                      {item.status === 'Menunggu Konfirmasi' && (
+                        <button
+                          className="pm-btn pm-btn-danger pm-btn-sm"
                           onClick={() => cancelConsultation(item.id)}
                         >
                           Batalkan
@@ -515,7 +554,7 @@ function Konsultasi() {
               <span className="consultation-eyebrow">
                 FORM PENGAJUAN
               </span>
-              <h2>Jadwalkan Konsultasi</h2>
+              <h2>{editingBooking ? 'Ubah Pengajuan' : 'Jadwalkan Konsultasi'}</h2>
               <p className="booking-counselor-name">
                 Konselor: <strong>{selectedCounselor.name}</strong>
               </p>
@@ -559,18 +598,21 @@ function Konsultasi() {
                 <label htmlFor="consult-method">Metode konsultasi</label>
                 <select
                   id="consult-method"
+                  disabled={editingBooking?.category === 'Khusus'}
                   value={form.method}
                   onChange={(event) =>
                     setForm({ ...form, method: event.target.value })
                   }
                 >
                   <option>Video Call</option>
+                  {form.method === 'Voice Call' && <option>Voice Call</option>}
                   <option>Chat</option>
                 </select>
 
                 <label htmlFor="consult-topic">Topik konsultasi</label>
                 <input
                   id="consult-topic"
+                  disabled={editingBooking?.category === 'Khusus'}
                   type="text"
                   placeholder="Contoh: Manajemen stres"
                   value={form.topic}
@@ -597,7 +639,7 @@ function Konsultasi() {
 
                 <div className="booking-total">
                   <span>Biaya sesi (contoh)</span>
-                  <strong>{formatRupiah(selectedCounselor.price)}</strong>
+                  <strong>{formatRupiah(editingBooking ? editingBooking.price : selectedCounselor.price)}</strong>
                 </div>
 
                 {notice && (
@@ -610,7 +652,7 @@ function Konsultasi() {
                   type="submit"
                   className="counselor-book-button full"
                 >
-                  Kirim Pengajuan Konsultasi
+                  {editingBooking ? 'Simpan Perubahan' : 'Kirim Pengajuan Konsultasi'}
                 </button>
               </form>
             </div>

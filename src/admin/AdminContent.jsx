@@ -1,44 +1,10 @@
 
-import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import './AdminDashboard.css'
+import { useState } from 'react'
+import AdminLayout from './AdminLayout'
 import './AdminContent.css'
-import CalmMindLogo from '../components/CalmMindLogo'
+import { addItem, removeItem, updateItem } from '../api/store'
+import { useList, useRefresh } from '../api/useList'
 
-const STORAGE_KEY = 'calmmindAdminContent'
-
-const initialArticles = [
-  {
-    id: 1,
-    title: 'Mengenal Kesehatan Mental pada Generasi Muda',
-    category: 'Kesehatan Mental',
-    author: 'Tim CalmMind',
-    status: 'Terbit',
-    date: '2026-10-20',
-    content:
-      'Kesehatan mental merupakan bagian penting dari kesejahteraan seseorang. Mengenali emosi dan mencari dukungan ketika diperlukan merupakan langkah yang baik untuk menjaga kesehatan mental.'
-  },
-  {
-    id: 2,
-    title: 'Cara Mengelola Stres di Tengah Kesibukan',
-    category: 'Manajemen Stres',
-    author: 'Tim CalmMind',
-    status: 'Draft',
-    date: '2026-10-22',
-    content:
-      'Mengelola stres dapat dimulai dengan mengatur waktu, beristirahat secara cukup, melakukan aktivitas yang disukai, dan berbicara dengan orang tepercaya.'
-  },
-  {
-    id: 3,
-    title: 'Pentingnya Istirahat dan Tidur yang Cukup',
-    category: 'Gaya Hidup Sehat',
-    author: 'Tim CalmMind',
-    status: 'Terbit',
-    date: '2026-10-24',
-    content:
-      'Istirahat dan tidur yang cukup mendukung konsentrasi, suasana hati, dan aktivitas sehari-hari. Buat rutinitas tidur yang konsisten sesuai kebutuhan tubuh.'
-  }
-]
 
 const emptyForm = {
   title: '',
@@ -49,41 +15,14 @@ const emptyForm = {
 }
 
 function AdminContent() {
-  const navigate = useNavigate()
-
-  const [articles, setArticles] = useState([])
+  const articles = useList('articles')
+  useRefresh('articles')
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState('Semua')
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [form, setForm] = useState({ ...emptyForm })
   const [notice, setNotice] = useState('')
-
-  useEffect(() => {
-    if (localStorage.getItem('calmmindAdminLoggedIn') !== 'true') {
-      navigate('/login', { replace: true })
-      return
-    }
-
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY)
-
-      if (saved) {
-        setArticles(JSON.parse(saved))
-      } else {
-        setArticles(initialArticles)
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(initialArticles))
-      }
-    } catch {
-      setArticles(initialArticles)
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(initialArticles))
-    }
-  }, [navigate])
-
-  function saveArticles(updatedArticles) {
-    setArticles(updatedArticles)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedArticles))
-  }
 
   function openAddForm() {
     setEditingId(null)
@@ -105,7 +44,7 @@ function AdminContent() {
     setShowForm(true)
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
 
     if (
@@ -119,45 +58,30 @@ function AdminContent() {
 
     const today = new Date().toLocaleDateString('sv-SE')
 
-    if (editingId !== null) {
-      const updatedArticles = articles.map((article) =>
-        article.id === editingId
-          ? { ...article, ...form, date: today }
-          : article
-      )
-
-      saveArticles(updatedArticles)
-      setNotice('Artikel berhasil diperbarui.')
-    } else {
-      const newArticle = {
-        id: Date.now(),
-        ...form,
-        date: today
-      }
-
-      saveArticles([newArticle, ...articles])
-      setNotice('Artikel berhasil ditambahkan.')
-    }
+    const isEditing = editingId !== null
+    const saving = isEditing
+      ? updateItem('articles', editingId, { ...form, date: today })
+      : addItem('articles', { id: `ART-${Date.now()}`, ...form, date: today })
 
     setShowForm(false)
     setEditingId(null)
     setForm({ ...emptyForm })
+
+    if (await saving) {
+      setNotice(isEditing ? 'Artikel berhasil diperbarui.' : 'Artikel berhasil ditambahkan.')
+    }
   }
 
-  function deleteArticle(id) {
+  async function deleteArticle(id) {
     const confirmed = window.confirm(
       'Apakah kamu yakin ingin menghapus artikel ini?'
     )
 
     if (!confirmed) return
 
-    saveArticles(articles.filter((article) => article.id !== id))
-    setNotice('Artikel berhasil dihapus.')
-  }
-
-  function handleLogout() {
-    localStorage.removeItem('calmmindAdminLoggedIn')
-    navigate('/login', { replace: true })
+    if (await removeItem('articles', id)) {
+      setNotice('Artikel berhasil dihapus.')
+    }
   }
 
   const keyword = search.toLowerCase()
@@ -183,75 +107,12 @@ function AdminContent() {
   ).length
 
   return (
-    <div className="admin-shell content-admin-shell">
-      {/* SIDEBAR — mengikuti AdminDashboard.jsx */}
-      <aside className="admin-sidebar">
-        <Link to="/admin/dashboard" className="admin-brand" aria-label="CalmMind Admin Panel">
-          <CalmMindLogo size={40} subtitle="Admin Panel" />
-        </Link>
-
-        <div className="admin-menu-label">MENU UTAMA</div>
-
-        <nav className="admin-nav">
-          <Link to="/admin/dashboard" className="admin-nav-link">
-            <span>▦</span> Dashboard
-          </Link>
-
-          <Link to="/admin/users" className="admin-nav-link">
-            <span>♙</span> Manajemen Pengguna
-          </Link>
-
-          <Link to="/admin/partners" className="admin-nav-link">
-            <span>✚</span> Manajemen Konselor
-          </Link>
-
-          <Link
-            to="/admin/content"
-            className="admin-nav-link active"
-            aria-current="page"
-          >
-            <span>▤</span> Manajemen Konten
-          </Link>
-          <Link to="/admin/langganan" className="admin-nav-link">
-            <span>✦</span> Langganan & Layanan
-          </Link>
-        </nav>
-
-        <div className="admin-sidebar-bottom">
-          <div className="admin-profile">
-            <div className="admin-avatar">A</div>
-            <div>
-              <strong>Administrator</strong>
-              <small>Admin CalmMind</small>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="admin-logout"
-            onClick={handleLogout}
-          >
-            <span>↪</span> Keluar
-          </button>
-        </div>
-      </aside>
-
-      {/* KONTEN UTAMA */}
-      <main className="admin-main content-admin-main">
-        <header className="admin-topbar">
-          <div>
-            <div className="admin-breadcrumb">
-              CalmMind / Manajemen Konten
-            </div>
-            <h1>Manajemen Konten</h1>
-            <p>Kelola artikel dan edukasi kesehatan mental CalmMind.</p>
-          </div>
-
-          <div className="admin-topbar-badge">
-            <span className="admin-online-dot" />
-            Administrator
-          </div>
-        </header>
+    <>
+      <AdminLayout
+        title="Manajemen Konten"
+        subtitle="Kelola artikel dan edukasi kesehatan mental CalmMind."
+        className="content-admin-main"
+      >
 
         {/* STATISTIK */}
         <section className="content-stats">
@@ -518,13 +379,8 @@ function AdminContent() {
             Menampilkan {filteredArticles.length} dari {articles.length} artikel
           </p>
         </section>
-
-        <footer className="admin-footer">
-          © {new Date().getFullYear()} CalmMind Admin Panel
-          <span>Pengelolaan konten edukasi kesehatan mental.</span>
-        </footer>
-      </main>
-    </div>
+      </AdminLayout>
+    </>
   )
 }
 

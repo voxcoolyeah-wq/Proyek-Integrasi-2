@@ -1,72 +1,11 @@
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import UserLayout from '../User/UserLayout'
 import './Community.css'
 
-const STORAGE_KEY = 'calmmindCommunityPosts'
-const REPORT_STORAGE_KEY = 'calmmindCommunityReports'
-
-const demoPosts = [
-  {
-    id: 'POST001',
-    author: 'Alya Putri',
-    initials: 'AP',
-    category: 'Pengembangan Diri',
-    time: 'Cerita komunitas',
-    content:
-      'Akhir-akhir ini aku sedang belajar untuk tidak terlalu keras pada diri sendiri. Ternyata memberikan waktu untuk beristirahat juga merupakan bentuk menghargai diri sendiri. Semangat untuk kita semua! 💜',
-    likes: 12,
-    liked: false,
-    comments: [
-      {
-        id: 'C001',
-        author: 'Nadia',
-        content: 'Setuju sekali! Jangan lupa apresiasi diri sendiri.',
-        replies: [],
-      },
-    ],
-    owner: false,
-  },
-  {
-    id: 'POST002',
-    author: 'Rizky Ramadhan',
-    initials: 'RR',
-    category: 'Kesehatan Mental',
-    time: 'Cerita komunitas',
-    content:
-      'Minggu ini cukup melelahkan karena banyak tugas. Aku mencoba membuat daftar prioritas agar semuanya terasa lebih teratur. Ternyata membagi pekerjaan menjadi bagian kecil cukup membantu.',
-    likes: 8,
-    liked: false,
-    comments: [],
-    owner: false,
-  },
-  {
-    id: 'POST003',
-    author: 'Dinda Maharani',
-    initials: 'DM',
-    category: 'Dukungan',
-    time: 'Cerita komunitas',
-    content:
-      'Untuk siapa pun yang sedang berjuang hari ini, kamu tidak harus menyelesaikan semuanya sekaligus. Satu langkah kecil tetap merupakan kemajuan. 🌷',
-    likes: 20,
-    liked: false,
-    comments: [
-      {
-        id: 'C002',
-        author: 'Maya',
-        content: 'Terima kasih sudah mengingatkan hal ini.',
-        replies: [],
-      },
-      {
-        id: 'C003',
-        author: 'Bima',
-        content: 'Semangat semuanya!',
-        replies: [],
-      },
-    ],
-    owner: false,
-  },
-]
+import Modal from '../components/Modal'
+import { addItem, callItem, removeItem, updateItem } from '../api/store'
+import { useList, useRefresh } from '../api/useList'
 
 const categories = [
   'Semua',
@@ -76,21 +15,24 @@ const categories = [
   'Kehidupan Kampus',
 ]
 
+const reportReasons = [
+  'Perundungan atau pelecehan',
+  'Ujaran kebencian atau diskriminasi',
+  'Konten tidak pantas atau menyinggung',
+  'Spam atau promosi berlebihan',
+  'Membagikan informasi pribadi',
+  'Informasi berbahaya atau menyesatkan',
+  'Lainnya',
+]
+
 function Community() {
   const currentUser =
     localStorage.getItem('calmmindUserName') || 'Pengguna CalmMind'
 
-  const [posts, setPosts] = useState(() => {
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem(STORAGE_KEY) || 'null'
-      )
-
-      return Array.isArray(saved) ? saved : demoPosts
-    } catch {
-      return demoPosts
-    }
-  })
+  // Postingan komunitas dari database.
+  const posts = useList('communityPosts')
+  const reports = useList('communityReports')
+  useRefresh('communityPosts,communityReports')
 
   const [activeCategory, setActiveCategory] = useState('Semua')
   const [newPost, setNewPost] = useState('')
@@ -109,9 +51,9 @@ function Community() {
   const [reportDetails, setReportDetails] = useState('')
   const [reportNotice, setReportNotice] = useState('')
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(posts))
-  }, [posts])
+  // STATE UBAH: postingan, komentar, balasan, atau laporan
+  const [editTarget, setEditTarget] = useState(null)
+  const [editError, setEditError] = useState('')
 
   const filteredPosts =
     activeCategory === 'Semua'
@@ -150,30 +92,15 @@ function Community() {
       owner: true,
     }
 
-    setPosts((current) => [post, ...current])
+    addItem('communityPosts', post)
     setNewPost('')
     setNotice('Postingan berhasil dibagikan!')
     setActiveCategory('Semua')
   }
 
   // LIKE POSTINGAN
-  const handleLike = (postId) => {
-    setPosts((current) =>
-      current.map((post) => {
-        if (post.id !== postId) return post
-
-        const liked = !post.liked
-
-        return {
-          ...post,
-          liked,
-          likes: Math.max(
-            0,
-            (post.likes || 0) + (liked ? 1 : -1)
-          ),
-        }
-      })
-    )
+  const handleLike = (post) => {
+    callItem('communityPosts', post.id, 'like', 'PUT', { liked: !post.liked })
   }
 
   // MENAMBAHKAN KOMENTAR
@@ -182,24 +109,7 @@ function Community() {
 
     if (!content) return
 
-    const comment = {
-      id: `COMMENT-${Date.now()}`,
-      author: currentUser,
-      content,
-      replies: [],
-      time: new Date().toISOString(),
-    }
-
-    setPosts((current) =>
-      current.map((post) =>
-        post.id === postId
-          ? {
-              ...post,
-              comments: [...(post.comments || []), comment],
-            }
-          : post
-      )
-    )
+    callItem('communityPosts', postId, 'comments', 'POST', { content })
 
     setCommentInputs((current) => ({
       ...current,
@@ -219,33 +129,7 @@ function Community() {
 
     if (!content) return
 
-    const reply = {
-      id: `REPLY-${Date.now()}`,
-      author: currentUser,
-      content,
-      time: new Date().toISOString(),
-    }
-
-    setPosts((current) =>
-      current.map((post) =>
-        post.id === postId
-          ? {
-              ...post,
-              comments: (post.comments || []).map((comment) =>
-                comment.id === commentId
-                  ? {
-                      ...comment,
-                      replies: [
-                        ...(comment.replies || []),
-                        reply,
-                      ],
-                    }
-                  : comment
-              ),
-            }
-          : post
-      )
-    )
+    callItem('communityPosts', postId, 'comments', 'POST', { content, parentId: commentId })
 
     setReplyInputs((current) => ({
       ...current,
@@ -278,23 +162,8 @@ function Community() {
 
     if (!reportTarget) return
 
-    let reports = []
-
-    try {
-      const savedReports = JSON.parse(
-        localStorage.getItem(REPORT_STORAGE_KEY) || '[]'
-      )
-
-      reports = Array.isArray(savedReports)
-        ? savedReports
-        : []
-    } catch {
-      reports = []
-    }
-
     const alreadyReported = reports.some(
       (report) =>
-        report.reporter === currentUser &&
         report.targetId === reportTarget.targetId &&
         report.targetType === reportTarget.targetType &&
         report.status === 'Menunggu'
@@ -321,10 +190,7 @@ function Community() {
       createdAt: new Date().toISOString(),
     }
 
-    localStorage.setItem(
-      REPORT_STORAGE_KEY,
-      JSON.stringify([newReport, ...reports])
-    )
+    addItem('communityReports', newReport)
 
     setReportNotice(
       'Laporan berhasil dikirim dan disimpan untuk ditinjau Admin.'
@@ -344,9 +210,50 @@ function Community() {
 
     if (!confirmed) return
 
-    setPosts((current) =>
-      current.filter((post) => post.id !== postId)
-    )
+    removeItem('communityPosts', postId)
+  }
+
+  // MENGHAPUS KOMENTAR ATAU BALASAN SENDIRI
+  const handleDeleteComment = (postId, commentId, label) => {
+    if (!window.confirm(`Hapus ${label} ini?`)) return
+    callItem('communityPosts', postId, `comments/${encodeURIComponent(commentId)}`, 'DELETE')
+  }
+
+  // MENARIK LAPORAN YANG BELUM DITINJAU
+  const handleDeleteReport = (report) => {
+    if (window.confirm('Tarik kembali laporan ini?')) {
+      removeItem('communityReports', report.id)
+    }
+  }
+
+  // MENGUBAH POSTINGAN, KOMENTAR, BALASAN, ATAU LAPORAN
+  const openEdit = (target) => {
+    setEditTarget(target)
+    setEditError('')
+  }
+
+  const handleSaveEdit = (event) => {
+    event.preventDefault()
+    const text = editTarget.text.trim()
+
+    if (editTarget.type === 'post') {
+      if (text.length < 10) {
+        setEditError('Ceritamu minimal 10 karakter.')
+        return
+      }
+      updateItem('communityPosts', editTarget.id, { content: text, category: editTarget.category })
+    } else if (editTarget.type === 'comment') {
+      if (!text) {
+        setEditError('Komentar tidak boleh kosong.')
+        return
+      }
+      callItem('communityPosts', editTarget.postId, `comments/${encodeURIComponent(editTarget.id)}`, 'PUT', {
+        content: text,
+      })
+    } else {
+      updateItem('communityReports', editTarget.id, { reason: editTarget.reason, details: text })
+    }
+    setEditTarget(null)
   }
 
   const toggleComments = (postId) => {
@@ -532,7 +439,19 @@ function Community() {
                       {post.category}
                     </span>
 
-                    {post.author === currentUser && (
+                    {post.owner && (
+                      <button
+                        type="button"
+                        className="community-delete-button community-edit-button"
+                        onClick={() =>
+                          openEdit({ type: 'post', id: post.id, text: post.content, category: post.category })
+                        }
+                      >
+                        Ubah
+                      </button>
+                    )}
+
+                    {post.owner && (
                       <button
                         type="button"
                         className="community-delete-button"
@@ -553,7 +472,7 @@ function Community() {
                     <button
                       type="button"
                       className={post.liked ? 'liked' : ''}
-                      onClick={() => handleLike(post.id)}
+                      onClick={() => handleLike(post)}
                     >
                       {post.liked ? '♥' : '♡'} {post.likes || 0} Dukungan
                     </button>
@@ -565,7 +484,7 @@ function Community() {
                       💬 {post.comments?.length || 0} Komentar
                     </button>
 
-                    {post.author !== currentUser && (
+                    {!post.owner && (
                       <button
                         type="button"
                         className="community-report-button"
@@ -598,7 +517,7 @@ function Community() {
                             key={comment.id}
                           >
                             <strong>{comment.author}</strong>
-                            <p>{comment.content}</p>
+                            <p>{comment.content}{comment.edited && <small> (diubah)</small>}</p>
 
                             <div className="community-comment-tools">
                               <button
@@ -615,7 +534,28 @@ function Community() {
                                 {replies.length} balasan
                               </span>
 
-                              {comment.author !== currentUser && (
+                              {comment.owner && (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="pm-link-btn"
+                                    onClick={() =>
+                                      openEdit({ type: 'comment', id: comment.id, postId: post.id, text: comment.content })
+                                    }
+                                  >
+                                    Ubah
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="pm-link-btn danger"
+                                    onClick={() => handleDeleteComment(post.id, comment.id, 'komentar')}
+                                  >
+                                    Hapus
+                                  </button>
+                                </>
+                              )}
+
+                              {!comment.owner && (
                                 <button
                                   type="button"
                                   className="community-report-button"
@@ -643,12 +583,33 @@ function Community() {
                                     key={reply.id}
                                   >
                                     <strong>{reply.author}</strong>
-                                    <p>{reply.content}</p>
+                                    <p>{reply.content}{reply.edited && <small> (diubah)</small>}</p>
 
                                     {reply.time && (
                                       <span>
                                         {formatTime(reply.time)}
                                       </span>
+                                    )}
+
+                                    {reply.owner && (
+                                      <div className="pm-row-actions">
+                                        <button
+                                          type="button"
+                                          className="pm-link-btn"
+                                          onClick={() =>
+                                            openEdit({ type: 'comment', id: reply.id, postId: post.id, text: reply.content })
+                                          }
+                                        >
+                                          Ubah
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="pm-link-btn danger"
+                                          onClick={() => handleDeleteComment(post.id, reply.id, 'balasan')}
+                                        >
+                                          Hapus
+                                        </button>
+                                      </div>
                                     )}
                                   </div>
                                 ))}
@@ -786,13 +747,7 @@ function Community() {
                     setReportReason(event.target.value)
                   }
                 >
-                  <option>Perundungan atau pelecehan</option>
-                  <option>Ujaran kebencian atau diskriminasi</option>
-                  <option>Konten tidak pantas atau menyinggung</option>
-                  <option>Spam atau promosi berlebihan</option>
-                  <option>Membagikan informasi pribadi</option>
-                  <option>Informasi berbahaya atau menyesatkan</option>
-                  <option>Lainnya</option>
+                  {reportReasons.map((reason) => <option key={reason}>{reason}</option>)}
                 </select>
 
                 <label htmlFor="community-report-details">
@@ -838,6 +793,94 @@ function Community() {
               </form>
             </section>
           </div>
+        )}
+
+        {/* MODAL UBAH */}
+        {editTarget && (
+          <Modal
+            eyebrow="Komunitas"
+            title={{ post: 'Ubah postingan', comment: 'Ubah komentar', report: 'Ubah laporan' }[editTarget.type]}
+            onClose={() => setEditTarget(null)}
+          >
+            <form className="ks-form" onSubmit={handleSaveEdit} noValidate>
+              {editTarget.type === 'post' && (
+                <>
+                  <label htmlFor="edit-category">Kategori</label>
+                  <select
+                    id="edit-category"
+                    value={editTarget.category}
+                    onChange={(event) => setEditTarget({ ...editTarget, category: event.target.value })}
+                  >
+                    {categories.filter((item) => item !== 'Semua').map((item) => (
+                      <option key={item}>{item}</option>
+                    ))}
+                  </select>
+                </>
+              )}
+
+              {editTarget.type === 'report' && (
+                <>
+                  <label htmlFor="edit-reason">Alasan laporan</label>
+                  <select
+                    id="edit-reason"
+                    value={editTarget.reason}
+                    onChange={(event) => setEditTarget({ ...editTarget, reason: event.target.value })}
+                  >
+                    {reportReasons.map((reason) => <option key={reason}>{reason}</option>)}
+                  </select>
+                </>
+              )}
+
+              <label htmlFor="edit-text">
+                {editTarget.type === 'report' ? 'Keterangan tambahan (opsional)' : 'Isi'}
+              </label>
+              <textarea
+                id="edit-text"
+                rows="5"
+                maxLength={{ post: 1000, comment: 300, report: 500 }[editTarget.type]}
+                value={editTarget.text}
+                onChange={(event) => {
+                  setEditTarget({ ...editTarget, text: event.target.value })
+                  setEditError('')
+                }}
+              />
+              {editError && <p className="pm-error" role="alert">{editError}</p>}
+              <button type="submit" className="pm-btn pm-btn-primary pm-btn-block">Simpan Perubahan</button>
+            </form>
+          </Modal>
+        )}
+
+        {/* LAPORAN SAYA */}
+        {reports.length > 0 && (
+          <section className="pm-panel">
+            <h2>Laporan Saya</h2>
+            <p>Laporan bisa diubah atau ditarik selama belum ditinjau Admin.</p>
+            {reports.map((report) => (
+              <div key={report.id} className="pm-session-note">
+                <strong>
+                  {report.targetType} oleh {report.reportedAuthor} · {report.status}
+                </strong>
+                {report.reason}
+                {report.details && `: ${report.details}`}
+                {report.status === 'Menunggu' && (
+                  <div className="pm-row-actions">
+                    <button
+                      type="button"
+                      className="pm-link-btn"
+                      onClick={() =>
+                        openEdit({ type: 'report', id: report.id, reason: report.reason, text: report.details || '' })
+                      }
+                    >
+                      Ubah
+                    </button>
+                    <button type="button" className="pm-link-btn danger" onClick={() => handleDeleteReport(report)}>
+                      Tarik Laporan
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </section>
         )}
 
         {/* PEDOMAN KOMUNITAS */}

@@ -2,36 +2,45 @@
 import { Link } from 'react-router-dom'
 import MitraLayout from './MitraLayout'
 import './MitraDashboard.css'
+import { getConsultationsForMitra, getPartners } from '../utils/calmmindData'
+import { getList } from '../api/store'
 
-const consultations = [
-  {
-    initials: 'AN',
-    name: 'Alya Nuraini',
-    topic: 'Konsultasi Kecemasan',
-    date: '12 November 2026',
-    time: '10.00 WIB',
-    status: 'Menunggu',
-  },
-  {
-    initials: 'RF',
-    name: 'Rizky Firmansyah',
-    topic: 'Konsultasi Pengembangan Diri',
-    date: '12 November 2026',
-    time: '13.00 WIB',
-    status: 'Dikonfirmasi',
-  },
-  {
-    initials: 'DS',
-    name: 'Dinda Safitri',
-    topic: 'Konsultasi Stres Akademik',
-    date: '13 November 2026',
-    time: '09.00 WIB',
-    status: 'Menunggu',
-  },
-]
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES']
+
+const pad = (value) => String(value).padStart(2, '0')
 
 function MitraDashboard() {
   const name = localStorage.getItem('calmmindUserName') || 'Mitra'
+  const email = (localStorage.getItem('calmmindUserEmail') || '').toLowerCase()
+
+  // Ringkasan diambil dari data konsultasi dan jadwal di database.
+  const consultations = getConsultationsForMitra(email)
+  const partner = getPartners().find((item) => item.email === email)
+  const todayISO = new Date().toLocaleDateString('en-CA')
+  const todayLabel = new Date().toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+
+  const latest = consultations.slice(0, 3)
+  const waitingCount = consultations.filter((item) => item.status === 'Menunggu').length
+  const doneCount = consultations.filter((item) => item.status === 'Selesai').length
+
+  const upcoming = [
+    ...getList('schedules')
+      .filter((item) => item.mitraEmail === email && item.type === 'Konsultasi' && item.status !== 'Dibatalkan')
+      .map((item) => ({ id: `s-${item.id}`, consultationId: item.consultationId, date: item.date, time: item.start, title: item.title.replace(/^Konsultasi\s+/, ''), method: 'Terjadwal' })),
+    ...consultations
+      .filter((item) => item.status === 'Dikonfirmasi')
+      .map((item) => ({ id: `k-${item.id}`, consultationId: item.id, date: item.rawDate, time: item.rawTime, title: item.name, method: item.method })),
+  ]
+    .filter((item, index, list) =>
+      item.date >= todayISO &&
+      list.findIndex((other) => other.consultationId && other.consultationId === item.consultationId) === index
+    )
+    .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
+    .slice(0, 3)
 
   return (
     <MitraLayout>
@@ -45,7 +54,7 @@ function MitraDashboard() {
 
           <div className="mitra-topbar-date">
             <span>◷</span>
-            12 November 2026
+            {todayLabel}
           </div>
         </header>
 
@@ -71,7 +80,7 @@ function MitraDashboard() {
               <span className="mitra-stat-icon purple">♡</span>
               <span className="mitra-stat-caption">Total konsultasi</span>
             </div>
-            <strong>24</strong>
+            <strong>{pad(consultations.length)}</strong>
             <p>Seluruh sesi konsultasi</p>
           </article>
 
@@ -80,7 +89,7 @@ function MitraDashboard() {
               <span className="mitra-stat-icon pink">◷</span>
               <span className="mitra-stat-caption">Menunggu</span>
             </div>
-            <strong>05</strong>
+            <strong>{pad(waitingCount)}</strong>
             <p>Perlu ditindaklanjuti</p>
           </article>
 
@@ -89,7 +98,7 @@ function MitraDashboard() {
               <span className="mitra-stat-icon blue">✓</span>
               <span className="mitra-stat-caption">Selesai</span>
             </div>
-            <strong>19</strong>
+            <strong>{pad(doneCount)}</strong>
             <p>Konsultasi telah selesai</p>
           </article>
 
@@ -98,7 +107,7 @@ function MitraDashboard() {
               <span className="mitra-stat-icon gold">★</span>
               <span className="mitra-stat-caption">Rating</span>
             </div>
-            <strong>4.9</strong>
+            <strong>{partner?.rating || '-'}</strong>
             <p>Penilaian pengguna</p>
           </article>
         </section>
@@ -115,8 +124,11 @@ function MitraDashboard() {
             </div>
 
             <div className="mitra-consultation-list">
-              {consultations.map((item, index) => (
-                <div className="mitra-consultation-row" key={index}>
+              {latest.length === 0 && (
+                <p className="mitra-empty-note">Belum ada pengajuan konsultasi.</p>
+              )}
+              {latest.map((item) => (
+                <div className="mitra-consultation-row" key={item.id}>
                   <div className="mitra-client-avatar">
                     {item.initials}
                   </div>
@@ -152,38 +164,24 @@ function MitraDashboard() {
               <span className="mitra-calendar-icon">▣</span>
             </div>
 
-            <div className="mitra-schedule-item">
-              <div className="mitra-schedule-date">
-                <strong>12</strong>
-                <span>NOV</span>
-              </div>
-              <div>
-                <strong>Alya Nuraini</strong>
-                <span>10.00 WIB · Online</span>
-              </div>
-            </div>
-
-            <div className="mitra-schedule-item">
-              <div className="mitra-schedule-date">
-                <strong>12</strong>
-                <span>NOV</span>
-              </div>
-              <div>
-                <strong>Rizky Firmansyah</strong>
-                <span>13.00 WIB · Online</span>
-              </div>
-            </div>
-
-            <div className="mitra-schedule-item">
-              <div className="mitra-schedule-date">
-                <strong>13</strong>
-                <span>NOV</span>
-              </div>
-              <div>
-                <strong>Dinda Safitri</strong>
-                <span>09.00 WIB · Online</span>
-              </div>
-            </div>
+            {upcoming.length === 0 && (
+              <p className="mitra-empty-note">Belum ada jadwal konsultasi mendatang.</p>
+            )}
+            {upcoming.map((item) => {
+              const date = new Date(`${item.date}T00:00:00`)
+              return (
+                <div className="mitra-schedule-item" key={item.id}>
+                  <div className="mitra-schedule-date">
+                    <strong>{pad(date.getDate())}</strong>
+                    <span>{MONTHS[date.getMonth()]}</span>
+                  </div>
+                  <div>
+                    <strong>{item.title}</strong>
+                    <span>{item.time.replace(':', '.')} WIB · {item.method}</span>
+                  </div>
+                </div>
+              )
+            })}
 
             <Link to="/mitra/jadwal" className="mitra-schedule-link">
               Lihat seluruh jadwal →

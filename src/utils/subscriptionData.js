@@ -1,15 +1,8 @@
 // Data Berlangganan dan Konsultasi Khusus CalmMind.
 // Paket dan layanan dikelola Admin, dipakai User, dan sesi dikerjakan Mitra.
-// Semua data masih disimpan di localStorage browser.
+// Data disimpan di database MySQL lewat REST API PHP (lihat src/api/store.js).
 
-import { readJSON, writeJSON } from './calmmindData'
-
-export const SUBSCRIPTION_KEYS = {
-  plans: 'calmmindPlans',
-  subscriptions: 'calmmindSubscriptions',
-  services: 'calmmindSpecialServices',
-  chats: 'calmmindConsultationChats',
-}
+import { addItem, getList, saveList, updateItem } from '../api/store'
 
 export const formatRupiah = (value) =>
   new Intl.NumberFormat('id-ID', {
@@ -24,69 +17,12 @@ const todayISO = () => new Date().toLocaleDateString('en-CA')
    PAKET LANGGANAN
 ========================================= */
 
-export const initialPlans = [
-  {
-    id: 'free',
-    name: 'CalmMind Basic',
-    price: 0,
-    periodMonths: 0,
-    periodLabel: 'selamanya',
-    description: 'Mulai mengenali diri dengan fitur dasar.',
-    features: [
-      'Mood Tracker dan Self Assessment',
-      'Artikel edukasi kesehatan mental',
-      'Community Support',
-    ],
-    sessionQuota: 0,
-    discount: 0,
-    recommended: false,
-    active: true,
-  },
-  {
-    id: 'grow',
-    name: 'CalmMind Grow',
-    price: 49000,
-    periodMonths: 1,
-    periodLabel: '/bulan',
-    description: 'Untuk kamu yang ingin rutin didampingi.',
-    features: [
-      'Semua fitur Basic',
-      '1 sesi Chat Konsultasi Khusus setiap periode',
-      'Diskon 10% Konsultasi Khusus',
-      'Latihan relaksasi dan jurnal terpandu',
-    ],
-    sessionQuota: 1,
-    discount: 10,
-    recommended: false,
-    active: true,
-  },
-  {
-    id: 'thrive',
-    name: 'CalmMind Thrive',
-    price: 150000,
-    periodMonths: 3,
-    periodLabel: '/3 bulan',
-    description: 'Pendampingan lebih lengkap dan hemat.',
-    features: [
-      'Semua fitur Grow',
-      '3 sesi Konsultasi Khusus setiap periode',
-      'Diskon 20% Konsultasi Khusus',
-      'Prioritas jadwal dengan psikolog',
-    ],
-    sessionQuota: 3,
-    discount: 20,
-    recommended: true,
-    active: true,
-  },
-]
-
 export function getPlans() {
-  const saved = readJSON(SUBSCRIPTION_KEYS.plans, null)
-  return Array.isArray(saved) ? saved : initialPlans
+  return getList('plans')
 }
 
 export function savePlans(plans) {
-  writeJSON(SUBSCRIPTION_KEYS.plans, plans)
+  return saveList('plans', plans)
 }
 
 export function getActivePlans() {
@@ -98,12 +34,11 @@ export function getActivePlans() {
 ========================================= */
 
 export function getSubscriptions() {
-  const saved = readJSON(SUBSCRIPTION_KEYS.subscriptions, [])
-  return Array.isArray(saved) ? saved : []
+  return getList('subscriptions')
 }
 
 export function saveSubscriptions(subscriptions) {
-  writeJSON(SUBSCRIPTION_KEYS.subscriptions, subscriptions)
+  return saveList('subscriptions', subscriptions)
 }
 
 export function isSubscriptionRunning(subscription) {
@@ -171,69 +106,19 @@ export function subscribe({ user, plan, paymentMethod }) {
 }
 
 export function updateSubscription(id, changes) {
-  saveSubscriptions(
-    getSubscriptions().map((item) => (item.id === id ? { ...item, ...changes } : item))
-  )
+  return updateItem('subscriptions', id, changes)
 }
 
 /* =========================================
    LAYANAN KONSULTASI KHUSUS
 ========================================= */
 
-export const initialServices = [
-  {
-    id: 'chat-3d',
-    name: 'Chat Intensif',
-    method: 'Chat',
-    duration: 'Chat 3 hari dengan psikolog',
-    price: 99000,
-    description:
-      'Bercerita lewat pesan teks kapan pun selama 3 hari. Cocok bila kamu lebih nyaman menulis.',
-    icon: '✉',
-    active: true,
-  },
-  {
-    id: 'voice-45',
-    name: 'Voice Call',
-    method: 'Voice Call',
-    duration: 'Panggilan suara 45 menit',
-    price: 120000,
-    description:
-      'Bicara langsung tanpa kamera. Nyaman untuk kamu yang ingin tetap privat.',
-    icon: '☏',
-    active: true,
-  },
-  {
-    id: 'video-60',
-    name: 'Video Call',
-    method: 'Video Call',
-    duration: 'Tatap muka online 60 menit',
-    price: 150000,
-    description:
-      'Sesi tatap muka online agar psikolog bisa memahami ceritamu lebih utuh.',
-    icon: '▶',
-    active: true,
-  },
-  {
-    id: 'video-pack-4',
-    name: 'Paket Pemulihan 4 Sesi',
-    method: 'Video Call',
-    duration: '4 sesi video call, 60 menit',
-    price: 520000,
-    description:
-      'Pendampingan berkelanjutan dengan psikolog yang sama. Sesi pertama dijadwalkan sekarang.',
-    icon: '✦',
-    active: true,
-  },
-]
-
 export function getServices() {
-  const saved = readJSON(SUBSCRIPTION_KEYS.services, null)
-  return Array.isArray(saved) ? saved : initialServices
+  return getList('services')
 }
 
 export function saveServices(services) {
-  writeJSON(SUBSCRIPTION_KEYS.services, services)
+  return saveList('services', services)
 }
 
 export const SPECIAL_TOPICS = [
@@ -278,16 +163,14 @@ export function calculateSpecialPrice(service, subscription) {
    RUANG CHAT KONSULTASI (User ↔ Mitra)
 ========================================= */
 
-export function getChatMessages(consultationId) {
-  const all = readJSON(SUBSCRIPTION_KEYS.chats, {})
-  return Array.isArray(all?.[consultationId]) ? all[consultationId] : []
-}
-
 export function sendChatMessage(consultationId, message) {
-  const all = readJSON(SUBSCRIPTION_KEYS.chats, {}) || {}
-  const list = Array.isArray(all[consultationId]) ? all[consultationId] : []
-  const entry = { id: `MSG-${Date.now()}`, at: new Date().toISOString(), ...message }
-  writeJSON(SUBSCRIPTION_KEYS.chats, { ...all, [consultationId]: [...list, entry] })
+  const entry = {
+    id: `MSG-${Date.now()}`,
+    consultationId,
+    at: new Date().toISOString(),
+    ...message,
+  }
+  addItem('chats', entry)
   return entry
 }
 

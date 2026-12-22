@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import UserLayout from '../User/UserLayout'
 import './Dashboard.css'
+import { getList } from '../api/store'
 
 const features = [
   {
@@ -45,19 +46,15 @@ const moodEmojis = {
 }
 
 function Dashboard() {
-  const [userName, setUserName] = useState('Pengguna CalmMind')
-  const [moodEntries, setMoodEntries] = useState([])
+  const [userName] = useState(
+    () => localStorage.getItem('calmmindUserName') || 'Pengguna CalmMind'
+  )
+  const [moodEntries, setMoodEntries] = useState(() => getList('moodEntries'))
 
+  // Segarkan catatan mood bila data dari server berubah.
   useEffect(() => {
-    const savedName = localStorage.getItem('calmmindUserName')
-    if (savedName) {
-      setUserName(savedName)
-    }
-
-    loadMoodEntries()
-
     const handleStorageChange = () => {
-      loadMoodEntries()
+      setMoodEntries(getList('moodEntries'))
     }
 
     window.addEventListener('storage', handleStorageChange)
@@ -66,21 +63,6 @@ function Dashboard() {
       window.removeEventListener('storage', handleStorageChange)
     }
   }, [])
-
-  const loadMoodEntries = () => {
-    const savedEntries = localStorage.getItem('calmmindMoodEntries')
-
-    if (savedEntries) {
-      try {
-        const parsedEntries = JSON.parse(savedEntries)
-        setMoodEntries(Array.isArray(parsedEntries) ? parsedEntries : [])
-      } catch {
-        setMoodEntries([])
-      }
-    } else {
-      setMoodEntries([])
-    }
-  }
 
   const latestMood = moodEntries.length > 0 ? moodEntries[0] : null
 

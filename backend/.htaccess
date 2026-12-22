@@ -1,0 +1,17 @@
+# Semua permintaan ke folder ini diteruskan ke index.php
+# (contoh: /calmmind-api/consultations/KNS001 -> index.php?route=consultations/KNS001)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.*)$ index.php?route=$1 [QSA,L]
+</IfModule>
+
+# Apache kadang membuang header Authorization; baris ini meneruskannya ke PHP.
+SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+
+# Folder database dan lib tidak boleh dibuka dari browser.
+<IfModule mod_alias.c>
+    RedirectMatch 404 ^.*/(database|lib)/.*$
+    RedirectMatch 404 ^.*/config\.php$
+</IfModule>

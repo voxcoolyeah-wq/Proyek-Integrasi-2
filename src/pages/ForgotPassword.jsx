@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import '../Auth.css'
-import { readJSON, writeJSON, STORAGE_KEYS } from '../utils/calmmindData'
+import { api } from '../api/client'
 import CalmMindLogo from '../components/CalmMindLogo'
 import {
   passwordStrength,
@@ -9,19 +9,16 @@ import {
   validatePassword,
 } from '../utils/validation'
 
-const RESET_KEY = 'calmmindPasswordReset'
-const CODE_LIFETIME_MS = 10 * 60 * 1000
 const STRENGTH_LABELS = ['Lemah', 'Cukup', 'Baik', 'Kuat']
 
-// Belum ada server pengirim email, jadi kode verifikasi dibuat di browser
-// dan ditampilkan di layar sebagai simulasi email masuk.
-function createResetCode(email) {
-  const code = String(Math.floor(100000 + Math.random() * 900000))
-  sessionStorage.setItem(
-    RESET_KEY,
-    JSON.stringify({ email, code, expiresAt: Date.now() + CODE_LIFETIME_MS })
-  )
-  return code
+// XAMPP tidak bisa mengirim email, jadi server mengirim balik kode verifikasi
+// dan kode ditampilkan di layar sebagai simulasi email masuk.
+async function requestResetCode(email) {
+  const result = await api('auth/forgot-password', {
+    method: 'POST',
+    body: { email },
+  })
+  return result.demoCode || ''
 }
 
 function ForgotPassword() {
@@ -34,10 +31,12 @@ function ForgotPassword() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [resetToken, setResetToken] = useState('')
 
   const normalizedEmail = email.trim().toLowerCase()
 
-  const handleSendCode = (event) => {
+  const handleSendCode = async (event) => {
     event.preventDefault()
     setError('')
 
@@ -47,56 +46,43 @@ function ForgotPassword() {
       return
     }
 
-    if (normalizedEmail === 'admin@calmmind.com') {
-      setError('Password akun Admin tidak dapat diatur ulang dari halaman ini.')
-      return
+    setBusy(true)
+    try {
+      setDemoCode(await requestResetCode(normalizedEmail))
+      setCode('')
+      setStep(2)
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setBusy(false)
     }
-
-    const accounts = readJSON(STORAGE_KEYS.accounts, [])
-    const exists =
-      Array.isArray(accounts) &&
-      accounts.some((account) => account.email.toLowerCase() === normalizedEmail)
-
-    if (!exists) {
-      setError('Email belum terdaftar di CalmMind. Periksa kembali atau daftar akun baru.')
-      return
-    }
-
-    setDemoCode(createResetCode(normalizedEmail))
-    setCode('')
-    setStep(2)
   }
 
-  const handleVerify = (event) => {
+  const handleVerify = async (event) => {
     event.preventDefault()
     setError('')
-
-    const saved = JSON.parse(sessionStorage.getItem(RESET_KEY) || 'null')
-
-    if (!saved || saved.email !== normalizedEmail) {
-      setError('Sesi atur ulang tidak ditemukan. Kirim ulang kode verifikasi.')
-      return
-    }
-
-    if (Date.now() > saved.expiresAt) {
-      setError('Kode verifikasi sudah kedaluwarsa. Kirim ulang kode baru.')
-      return
-    }
 
     if (!/^\d{6}$/.test(code.trim())) {
       setError('Kode verifikasi terdiri dari 6 angka.')
       return
     }
 
-    if (code.trim() !== saved.code) {
-      setError('Kode verifikasi tidak sesuai.')
-      return
+    setBusy(true)
+    try {
+      const result = await api('auth/verify-code', {
+        method: 'POST',
+        body: { email: normalizedEmail, code: code.trim() },
+      })
+      setResetToken(result.resetToken)
+      setStep(3)
+    } catch (verifyError) {
+      setError(verifyError.message)
+    } finally {
+      setBusy(false)
     }
-
-    setStep(3)
   }
 
-  const handleReset = (event) => {
+  const handleReset = async (event) => {
     event.preventDefault()
     setError('')
 
@@ -111,32 +97,28 @@ function ForgotPassword() {
       return
     }
 
-    const accounts = readJSON(STORAGE_KEYS.accounts, [])
-    const current = accounts.find(
-      (account) => account.email.toLowerCase() === normalizedEmail
-    )
-
-    if (current?.password === password) {
-      setError('Password baru tidak boleh sama dengan password lama.')
-      return
+    setBusy(true)
+    try {
+      await api('auth/reset-password', {
+        method: 'POST',
+        body: { email: normalizedEmail, resetToken, password },
+      })
+      setStep(4)
+    } catch (resetError) {
+      setError(resetError.message)
+    } finally {
+      setBusy(false)
     }
-
-    writeJSON(
-      STORAGE_KEYS.accounts,
-      accounts.map((account) =>
-        account.email.toLowerCase() === normalizedEmail
-          ? { ...account, password, passwordUpdatedAt: new Date().toISOString() }
-          : account
-      )
-    )
-    sessionStorage.removeItem(RESET_KEY)
-    setStep(4)
   }
 
-  const resendCode = () => {
-    setDemoCode(createResetCode(normalizedEmail))
-    setCode('')
+  const resendCode = async () => {
     setError('')
+    try {
+      setDemoCode(await requestResetCode(normalizedEmail))
+      setCode('')
+    } catch (requestError) {
+      setError(requestError.message)
+    }
   }
 
   const strength = passwordStrength(password)
@@ -234,7 +216,7 @@ function ForgotPassword() {
                     </div>
                   </div>
 
-                  <button type="submit" className="auth-submit">
+                  <button type="submit" className="auth-submit" disabled={busy}>
                     Kirim Kode Verifikasi
                     <span>→</span>
                   </button>
@@ -253,12 +235,18 @@ function ForgotPassword() {
                 </div>
 
                 <form onSubmit={handleVerify} className="auth-form" noValidate>
-                  <div className="auth-info">
-                    Mode demo: pengiriman email belum tersambung ke server.
-                    Kode verifikasimu
-                    <strong className="auth-code">{demoCode}</strong>
-                    berlaku 10 menit.
-                  </div>
+                  {demoCode ? (
+                    <div className="auth-info">
+                      Mode demo: XAMPP belum bisa mengirim email.
+                      Kode verifikasimu
+                      <strong className="auth-code">{demoCode}</strong>
+                      berlaku 10 menit.
+                    </div>
+                  ) : (
+                    <div className="auth-info">
+                      Kode verifikasi berlaku 10 menit.
+                    </div>
+                  )}
 
                   {error && (
                     <div className="auth-error" role="alert">
@@ -284,7 +272,7 @@ function ForgotPassword() {
                     </div>
                   </div>
 
-                  <button type="submit" className="auth-submit">
+                  <button type="submit" className="auth-submit" disabled={busy}>
                     Verifikasi Kode
                     <span>→</span>
                   </button>
@@ -374,7 +362,7 @@ function ForgotPassword() {
                     )}
                   </div>
 
-                  <button type="submit" className="auth-submit">
+                  <button type="submit" className="auth-submit" disabled={busy}>
                     Simpan Password Baru
                     <span>→</span>
                   </button>

@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import '../Auth.css'
 import { isValidEmail } from '../utils/validation'
 import CalmMindLogo from '../components/CalmMindLogo'
+import { login } from '../api/store'
 
 function Login() {
   const navigate = useNavigate()
@@ -14,7 +15,7 @@ function Login() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
 
@@ -30,54 +31,21 @@ function Login() {
 
     setLoading(true)
 
-    // Akun Admin untuk keperluan pengujian frontend
-    const adminAccount = {
-      email: 'admin@calmmind.com',
-      password: 'Admin123!',
-      role: 'admin',
-    }
+    try {
+      // Cek email dan password ke server (tabel users di MySQL).
+      const account = await login(email.toLowerCase().trim(), password)
 
-    // Cek akun Admin
-    if (
-      email.toLowerCase().trim() === adminAccount.email &&
-      password === adminAccount.password
-    ) {
-      localStorage.setItem('calmmindAdminLoggedIn', 'true')
-      localStorage.setItem('calmmindUserRole', 'admin')
-      localStorage.setItem('calmmindUserEmail', adminAccount.email)
-
-      navigate('/admin/dashboard')
-      return
-    }
-
-    // Ambil akun User dan Mitra yang sudah terdaftar
-    const registeredAccounts = JSON.parse(
-      localStorage.getItem('calmmindAccounts') || '[]'
-    )
-
-    const account = registeredAccounts.find(
-      (item) =>
-        item.email.toLowerCase() === email.toLowerCase().trim() &&
-        item.password === password
-    )
-
-    if (!account) {
-      setError('Email atau password tidak sesuai. Silakan periksa kembali.')
+      // Arahkan sesuai role akun
+      if (account.role === 'admin') {
+        navigate('/admin/dashboard')
+      } else if (account.role === 'mitra') {
+        navigate('/mitra/dashboard')
+      } else {
+        navigate('/dashboard')
+      }
+    } catch (loginError) {
+      setError(loginError.message)
       setLoading(false)
-      return
-    }
-
-    // Simpan status login dan role
-    localStorage.setItem('calmmindUserLoggedIn', 'true')
-    localStorage.setItem('calmmindUserRole', account.role)
-    localStorage.setItem('calmmindUserEmail', account.email)
-    localStorage.setItem('calmmindUserName', account.name)
-
-    // Arahkan sesuai role akun
-    if (account.role === 'mitra') {
-      navigate('/mitra/dashboard')
-    } else {
-      navigate('/dashboard')
     }
   }
 

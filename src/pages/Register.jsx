@@ -2,10 +2,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import '../Auth.css'
-import {
-  addAdminUserFromAccount,
-  addPartnerFromAccount,
-} from '../utils/calmmindData'
+import { api } from '../api/client'
 import CalmMindLogo from '../components/CalmMindLogo'
 import {
   passwordStrength,
@@ -20,6 +17,7 @@ function Register() {
   const navigate = useNavigate()
 
   const [role, setRole] = useState('user')
+  const [submitting, setSubmitting] = useState(false)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -27,7 +25,7 @@ function Register() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
 
@@ -49,43 +47,23 @@ function Register() {
       return
     }
 
-    const registeredAccounts = JSON.parse(
-      localStorage.getItem('calmmindAccounts') || '[]'
-    )
+    setSubmitting(true)
 
-    const emailExists = registeredAccounts.some(
-      (account) => account.email.toLowerCase() === email.toLowerCase().trim()
-    )
-
-    if (
-      email.toLowerCase().trim() === 'admin@calmmind.com' ||
-      emailExists
-    ) {
-      setError('Email sudah terdaftar. Silakan gunakan email lain.')
+    try {
+      // Simpan akun baru ke database. Akun Mitra otomatis masuk daftar konselor Admin.
+      await api('auth/register', {
+        method: 'POST',
+        body: {
+          name: name.trim(),
+          email: email.toLowerCase().trim(),
+          password,
+          role,
+        },
+      })
+    } catch (registerError) {
+      setError(registerError.message)
+      setSubmitting(false)
       return
-    }
-
-    const newAccount = {
-      id: `CM-${Date.now()}`,
-      name: name.trim(),
-      email: email.toLowerCase().trim(),
-      password,
-      role,
-      createdAt: new Date().toISOString(),
-    }
-
-    registeredAccounts.push(newAccount)
-
-    localStorage.setItem(
-      'calmmindAccounts',
-      JSON.stringify(registeredAccounts)
-    )
-
-    // Sambungkan akun baru ke data Admin.
-    if (role === 'mitra') {
-      addPartnerFromAccount(newAccount)
-    } else {
-      addAdminUserFromAccount(newAccount)
     }
 
     alert(
@@ -306,8 +284,8 @@ function Register() {
                 )}
               </div>
 
-              <button type="submit" className="auth-submit">
-                Buat Akun
+              <button type="submit" className="auth-submit" disabled={submitting}>
+                {submitting ? 'Memproses...' : 'Buat Akun'}
                 <span>→</span>
               </button>
             </form>

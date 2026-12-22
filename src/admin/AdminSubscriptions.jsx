@@ -1,17 +1,12 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import './AdminDashboard.css'
-import '../styles/Premium.css'
-import { getAllConsultations } from '../utils/calmmindData'
-import CalmMindLogo from '../components/CalmMindLogo'
+import { useState } from 'react'
+import AdminLayout from './AdminLayout'
+import SubscriberManager from './SubscriberManager'
+import { addItem, removeItem, updateItem } from '../api/store'
+import { useList, useRefresh } from '../api/useList'
 import {
   formatRupiah,
-  getPlans,
-  getServices,
   getSubscriptionStatus,
-  getSubscriptions,
   savePlans,
-  saveServices,
 } from '../utils/subscriptionData'
 
 const emptyPlan = {
@@ -39,42 +34,17 @@ const emptyService = {
 const periodLabel = (months) =>
   months === 0 ? 'selamanya' : months === 1 ? '/bulan' : months === 12 ? '/tahun' : `/${months} bulan`
 
-const statusClass = (status) => status.toLowerCase().replaceAll(' ', '-')
-
 function AdminSubscriptions() {
-  const navigate = useNavigate()
   const [tab, setTab] = useState('plans')
-  const [plans, setPlans] = useState(getPlans)
-  const [services, setServices] = useState(getServices)
-  const [subscriptions] = useState(getSubscriptions)
-  const [specialSessions] = useState(() =>
-    getAllConsultations().filter((item) => item.category === 'Khusus')
-  )
+  const plans = useList('plans')
+  const services = useList('services')
+  const subscriptions = useList('subscriptions')
+  const specialSessions = useList('consultations').filter((item) => item.category === 'Khusus')
+  useRefresh('plans,services,subscriptions,consultations')
 
   const [editing, setEditing] = useState(null) // { type: 'plan'|'service', id }
   const [form, setForm] = useState(emptyPlan)
   const [formError, setFormError] = useState('')
-
-  useEffect(() => {
-    if (localStorage.getItem('calmmindAdminLoggedIn') !== 'true') {
-      navigate('/login', { replace: true })
-    }
-  }, [navigate])
-
-  const updatePlans = (next) => {
-    setPlans(next)
-    savePlans(next)
-  }
-
-  const updateServices = (next) => {
-    setServices(next)
-    saveServices(next)
-  }
-
-  function handleLogout() {
-    localStorage.removeItem('calmmindAdminLoggedIn')
-    navigate('/login', { replace: true })
-  }
 
   const openPlanForm = (plan) => {
     setFormError('')
@@ -169,7 +139,7 @@ function AdminSubscriptions() {
         next = next.map((plan) => ({ ...plan, recommended: plan.id === targetId }))
       }
 
-      updatePlans(next)
+      savePlans(next)
     } else {
       const message = validateNumber(form.price, 'Harga', { min: 1000, max: 10000000 })
       if (message) {
@@ -191,21 +161,22 @@ function AdminSubscriptions() {
         active: form.active,
       }
 
-      updateServices(
-        editing.id
-          ? services.map((item) => (item.id === editing.id ? { ...item, ...data } : item))
-          : [...services, { id: `svc-${Date.now()}`, ...data }]
-      )
+      if (editing.id) updateItem('services', editing.id, data)
+      else addItem('services', { id: `svc-${Date.now()}`, ...data })
     }
 
     closeForm()
   }
 
-  const togglePlan = (id) =>
-    updatePlans(plans.map((plan) => (plan.id === id ? { ...plan, active: !plan.active } : plan)))
+  const togglePlan = (plan) => updateItem('plans', plan.id, { active: !plan.active })
 
-  const toggleService = (id) =>
-    updateServices(services.map((item) => (item.id === id ? { ...item, active: !item.active } : item)))
+  const toggleService = (item) => updateItem('services', item.id, { active: !item.active })
+
+  const deleteService = (item) => {
+    if (window.confirm(`Hapus layanan ${item.name}? Sesi yang sudah dipesan tetap tersimpan.`)) {
+      removeItem('services', item.id)
+    }
+  }
 
   const deletePlan = (plan) => {
     if (subscriptions.some((item) => item.planId === plan.id)) {
@@ -213,7 +184,7 @@ function AdminSubscriptions() {
       return
     }
     if (window.confirm(`Hapus paket ${plan.name}?`)) {
-      updatePlans(plans.filter((item) => item.id !== plan.id))
+      removeItem('plans', plan.id)
     }
   }
 
@@ -227,58 +198,12 @@ function AdminSubscriptions() {
       .reduce((sum, item) => sum + (item.price || 0), 0)
 
   return (
-    <div className="admin-shell">
-      <aside className="admin-sidebar">
-        <Link to="/admin/dashboard" className="admin-brand" aria-label="CalmMind Admin Panel">
-          <CalmMindLogo size={40} subtitle="Admin Panel" />
-        </Link>
-
-        <div className="admin-menu-label">MENU UTAMA</div>
-
-        <nav className="admin-nav">
-          <Link to="/admin/dashboard" className="admin-nav-link">
-            <span>▦</span> Dashboard
-          </Link>
-          <Link to="/admin/users" className="admin-nav-link">
-            <span>♙</span> Manajemen Pengguna
-          </Link>
-          <Link to="/admin/partners" className="admin-nav-link">
-            <span>✚</span> Manajemen Konselor
-          </Link>
-          <Link to="/admin/content" className="admin-nav-link">
-            <span>▤</span> Manajemen Konten
-          </Link>
-          <Link to="/admin/langganan" className="admin-nav-link active" aria-current="page">
-            <span>✦</span> Langganan & Layanan
-          </Link>
-        </nav>
-
-        <div className="admin-sidebar-bottom">
-          <div className="admin-profile">
-            <div className="admin-avatar">A</div>
-            <div>
-              <strong>Administrator</strong>
-              <small>Admin CalmMind</small>
-            </div>
-          </div>
-          <button type="button" className="admin-logout" onClick={handleLogout}>
-            <span>↪</span> Keluar
-          </button>
-        </div>
-      </aside>
-
-      <main className="admin-main">
-        <header className="admin-topbar">
-          <div>
-            <div className="admin-breadcrumb">CalmMind / Langganan & Layanan</div>
-            <h1>Langganan & Konsultasi Khusus</h1>
-            <p>Atur paket langganan, layanan Konsultasi Khusus, dan pantau pelanggan.</p>
-          </div>
-          <div className="admin-topbar-badge">
-            <span className="admin-online-dot" />
-            Administrator
-          </div>
-        </header>
+    <>
+      <AdminLayout
+        title="Langganan & Konsultasi Khusus"
+        breadcrumb="Langganan & Layanan"
+        subtitle="Atur paket langganan, layanan Konsultasi Khusus, dan pantau pelanggan."
+      >
 
         <section className="admin-stats-grid">
           <article className="admin-stat-card">
@@ -311,7 +236,7 @@ function AdminSubscriptions() {
           {[
             ['plans', 'Paket Langganan'],
             ['services', 'Layanan Konsultasi Khusus'],
-            ['subscribers', 'Pelanggan & Sesi'],
+            ['subscribers', 'Pelanggan'],
           ].map(([id, label]) => (
             <button
               type="button"
@@ -365,7 +290,7 @@ function AdminSubscriptions() {
                     <button type="button" className="pm-btn pm-btn-ghost" onClick={() => openPlanForm(plan)}>
                       Ubah
                     </button>
-                    <button type="button" className="pm-btn pm-btn-ghost" onClick={() => togglePlan(plan.id)}>
+                    <button type="button" className="pm-btn pm-btn-ghost" onClick={() => togglePlan(plan)}>
                       {plan.active ? 'Nonaktifkan' : 'Aktifkan'}
                     </button>
                     <button type="button" className="pm-btn pm-btn-danger" onClick={() => deletePlan(plan)} aria-label={`Hapus ${plan.name}`}>
@@ -420,8 +345,11 @@ function AdminSubscriptions() {
                           <button type="button" className="pm-btn pm-btn-ghost" onClick={() => openServiceForm(item)}>
                             Ubah
                           </button>
-                          <button type="button" className="pm-btn pm-btn-ghost" onClick={() => toggleService(item.id)}>
+                          <button type="button" className="pm-btn pm-btn-ghost" onClick={() => toggleService(item)}>
                             {item.active ? 'Nonaktifkan' : 'Aktifkan'}
+                          </button>
+                          <button type="button" className="pm-btn pm-btn-danger" onClick={() => deleteService(item)} aria-label={`Hapus ${item.name}`}>
+                            Hapus
                           </button>
                         </div>
                       </td>
@@ -433,115 +361,8 @@ function AdminSubscriptions() {
           </section>
         )}
 
-        {tab === 'subscribers' && (
-          <>
-            <section className="admin-panel">
-              <div className="admin-panel-heading">
-                <div>
-                  <h2>Pelanggan</h2>
-                  <p>Transaksi paket dari semua pengguna.</p>
-                </div>
-              </div>
-              {subscriptions.length === 0 ? (
-                <div className="pm-empty">Belum ada pengguna yang berlangganan.</div>
-              ) : (
-                <div className="pm-table-wrap">
-                  <table className="pm-table">
-                    <thead>
-                      <tr>
-                        <th>Pengguna</th>
-                        <th>Paket</th>
-                        <th>Periode</th>
-                        <th>Kuota terpakai</th>
-                        <th>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {subscriptions.map((item) => (
-                        <tr key={item.id}>
-                          <td>
-                            <strong>{item.userName}</strong>
-                            <small>{item.userEmail}</small>
-                          </td>
-                          <td>
-                            {item.planName}
-                            <small>{formatRupiah(item.price)} · {item.paymentMethod}</small>
-                          </td>
-                          <td>
-                            {item.startDate}
-                            <small>s.d. {item.endDate}</small>
-                          </td>
-                          <td>{item.quotaUsed} / {item.sessionQuota}</td>
-                          <td>
-                            <span className={`pm-badge ${statusClass(getSubscriptionStatus(item))}`}>
-                              {getSubscriptionStatus(item)}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-
-            <section className="admin-panel" style={{ marginTop: 20 }}>
-              <div className="admin-panel-heading">
-                <div>
-                  <h2>Sesi Konsultasi Khusus</h2>
-                  <p>Pemesanan dari pengguna, dikonfirmasi oleh mitra psikolog.</p>
-                </div>
-              </div>
-              {specialSessions.length === 0 ? (
-                <div className="pm-empty">Belum ada sesi Konsultasi Khusus.</div>
-              ) : (
-                <div className="pm-table-wrap">
-                  <table className="pm-table">
-                    <thead>
-                      <tr>
-                        <th>Pengguna</th>
-                        <th>Layanan</th>
-                        <th>Psikolog</th>
-                        <th>Jadwal</th>
-                        <th>Bayar</th>
-                        <th>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {specialSessions.map((item) => (
-                        <tr key={item.id}>
-                          <td>
-                            <strong>{item.userName}</strong>
-                            <small>{item.topic}</small>
-                          </td>
-                          <td>{item.serviceName}</td>
-                          <td>{item.counselorName}</td>
-                          <td>
-                            {item.date}
-                            <small>{item.time} WIB</small>
-                          </td>
-                          <td>
-                            {formatRupiah(item.price)}
-                            <small>{item.paymentMethod}</small>
-                          </td>
-                          <td>
-                            <span className={`pm-badge ${statusClass(item.status)}`}>{item.status}</span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-          </>
-        )}
-
-        <footer className="admin-footer">
-          © {new Date().getFullYear()} CalmMind Admin Panel
-          <span>Calmmind</span>
-        </footer>
-      </main>
+        {tab === 'subscribers' && <SubscriberManager />}
+      </AdminLayout>
 
       {editing && (
         <div className="pm-modal-overlay" onClick={closeForm}>
@@ -621,7 +442,7 @@ function AdminSubscriptions() {
           </div>
         </div>
       )}
-    </div>
+    </>
   )
 }
 

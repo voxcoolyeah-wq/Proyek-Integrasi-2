@@ -1,7 +1,10 @@
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import UserLayout from '../User/UserLayout'
 import './MoodTracker.css'
+import '../styles/Premium.css'
+import { addItem, removeItem, updateItem } from '../api/store'
+import { useList, useRefresh } from '../api/useList'
 
 const moodOptions = [
   { value: 'Senang', emoji: '😄', color: '#fff1c9' },
@@ -14,20 +17,11 @@ const moodOptions = [
 function MoodTracker() {
   const [selectedMood, setSelectedMood] = useState('')
   const [note, setNote] = useState('')
-  const [entries, setEntries] = useState([])
+  const [editingId, setEditingId] = useState(null)
+  const [showAll, setShowAll] = useState(false)
+  const entries = useList('moodEntries')
+  useRefresh('moodEntries')
   const [message, setMessage] = useState('')
-
-  useEffect(() => {
-    const savedEntries = localStorage.getItem('calmmindMoodEntries')
-
-    if (savedEntries) {
-      try {
-        setEntries(JSON.parse(savedEntries))
-      } catch {
-        setEntries([])
-      }
-    }
-  }, [])
 
   const today = new Date().toLocaleDateString('id-ID', {
     weekday: 'long',
@@ -36,7 +30,13 @@ function MoodTracker() {
     year: 'numeric',
   })
 
-  const saveMood = (event) => {
+  const resetForm = () => {
+    setEditingId(null)
+    setSelectedMood('')
+    setNote('')
+  }
+
+  const saveMood = async (event) => {
     event.preventDefault()
 
     if (!selectedMood) {
@@ -44,24 +44,24 @@ function MoodTracker() {
       return
     }
 
-    const newEntry = {
-      id: Date.now(),
-      mood: selectedMood,
-      note: note.trim(),
-      date: new Date().toISOString(),
-    }
+    const data = { mood: selectedMood, note: note.trim() }
+    const saving = editingId
+      ? updateItem('moodEntries', editingId, data)
+      : addItem('moodEntries', { id: Date.now(), ...data, date: new Date().toISOString() })
+    const successText = editingId
+      ? 'Catatan suasana hati berhasil diperbarui.'
+      : 'Catatan suasana hati berhasil disimpan.'
 
-    const updatedEntries = [newEntry, ...entries]
+    resetForm()
+    setMessage((await saving) ? successText : 'Catatan belum tersimpan. Coba lagi.')
+  }
 
-    setEntries(updatedEntries)
-    localStorage.setItem(
-      'calmmindMoodEntries',
-      JSON.stringify(updatedEntries)
-    )
-
-    setSelectedMood('')
-    setNote('')
-    setMessage('Catatan suasana hati berhasil disimpan.')
+  const startEdit = (entry) => {
+    setEditingId(entry.id)
+    setSelectedMood(entry.mood)
+    setNote(entry.note || '')
+    setMessage('')
+    document.querySelector('.mood-form-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
   const deleteEntry = (id) => {
@@ -71,13 +71,8 @@ function MoodTracker() {
 
     if (!confirmed) return
 
-    const updatedEntries = entries.filter((entry) => entry.id !== id)
-
-    setEntries(updatedEntries)
-    localStorage.setItem(
-      'calmmindMoodEntries',
-      JSON.stringify(updatedEntries)
-    )
+    if (editingId === id) resetForm()
+    removeItem('moodEntries', id)
   }
 
   const getMoodEmoji = (mood) => {
@@ -88,7 +83,7 @@ function MoodTracker() {
     return moodOptions.find((item) => item.value === mood)?.color || '#f5eff8'
   }
 
-  const recentEntries = entries.slice(0, 7)
+  const recentEntries = showAll ? entries : entries.slice(0, 7)
 
   const moodCounts = moodOptions.map((mood) => ({
     ...mood,
@@ -124,7 +119,7 @@ function MoodTracker() {
           <section className="mood-form-card">
             <div className="mood-card-heading">
               <div>
-                <h3>Ceritakan perasaanmu</h3>
+                <h3>{editingId ? 'Ubah catatan mood' : 'Ceritakan perasaanmu'}</h3>
                 <p>Tidak ada perasaan yang salah. Semua perasaan valid.</p>
               </div>
               <span className="mood-heading-heart">♡</span>
@@ -179,8 +174,19 @@ function MoodTracker() {
               )}
 
               <button type="submit" className="mood-save-button">
-                Simpan Catatan
+                {editingId ? 'Simpan Perubahan' : 'Simpan Catatan'}
               </button>
+
+              {editingId && (
+                <button
+                  type="button"
+                  className="pm-btn pm-btn-ghost pm-btn-block"
+                  style={{ marginTop: 10 }}
+                  onClick={resetForm}
+                >
+                  Batal Mengubah
+                </button>
+              )}
             </form>
           </section>
 
@@ -261,6 +267,15 @@ function MoodTracker() {
                   </div>
 
                   <button
+                    type="button"
+                    className="mood-delete-button"
+                    onClick={() => startEdit(entry)}
+                  >
+                    Ubah
+                  </button>
+
+                  <button
+                    type="button"
                     className="mood-delete-button"
                     onClick={() => deleteEntry(entry.id)}
                     aria-label="Hapus catatan"
@@ -271,6 +286,17 @@ function MoodTracker() {
                 </div>
               ))}
             </div>
+          )}
+
+          {entries.length > 7 && (
+            <button
+              type="button"
+              className="pm-btn pm-btn-ghost pm-btn-sm"
+              style={{ marginTop: 14 }}
+              onClick={() => setShowAll(!showAll)}
+            >
+              {showAll ? 'Tampilkan lebih sedikit' : `Tampilkan semua (${entries.length})`}
+            </button>
           )}
         </section>
 

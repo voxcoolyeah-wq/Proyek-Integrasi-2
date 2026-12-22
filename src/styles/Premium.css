@@ -1133,3 +1133,155 @@
     padding: 0;
   }
 }
+
+/* =====================================
+   TOMBOL & PANEL UNTUK KELOLA DATA (CRUD)
+===================================== */
+
+.pm-btn-sm {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+
+.pm-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pm-link-btn {
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--cm-purple-700);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pm-link-btn:hover {
+  text-decoration: underline;
+}
+
+.pm-link-btn.danger {
+  color: #b54747;
+}
+
+.pm-panel {
+  margin-top: 20px;
+  padding: 24px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius);
+  background: #fff;
+  box-shadow: var(--cm-shadow-sm);
+}
+
+.pm-panel h2 {
+  margin: 0 0 4px;
+  color: var(--cm-purple-800);
+  font-size: 17px;
+}
+
+.pm-panel > p {
+  margin: 0 0 14px;
+  color: var(--cm-text-muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.pm-panel .ks-form {
+  max-width: 460px;
+  margin-top: 0;
+}
+
+.pm-success-text {
+  margin: 0;
+  color: #2f7d55;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.pm-session-note {
+  margin-top: 10px;
+  padding: 10px 13px;
+  border-left: 3px solid var(--cm-purple-300);
+  border-radius: 0 10px 10px 0;
+  background: var(--cm-purple-50);
+  color: var(--cm-text);
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.pm-session-note strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--cm-purple-800);
+}
+
+.pm-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.pm-filters input,
+.pm-filters select {
+  min-height: 42px;
+  padding: 0 13px;
+  border: 1px solid var(--cm-purple-200);
+  border-radius: 11px;
+  background: #fff;
+  color: var(--cm-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.pm-filters input {
+  flex: 1 1 220px;
+}
+
+.pm-day-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.pm-day-list label {
+  display: inline-flex;
+  font-size: 12.5px;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.pm-day-list input[type='checkbox'] {
+  width: auto;
+  min-height: 0;
+}
+
+.chat-tools {
+  display: flex;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.chat-bubble.mine .chat-tools .pm-link-btn {
+  color: #fff;
+  opacity: 0.85;
+}
+
+.chat-editing {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 14px;
+  border-top: 1px solid var(--cm-border);
+  background: var(--cm-purple-50);
+  color: var(--cm-purple-700);
+  font-size: 12px;
+}
