@@ -3,7 +3,7 @@ import { useState } from 'react'
 import UserLayout from '../User/UserLayout'
 import './MoodTracker.css'
 import '../styles/Premium.css'
-import { addItem, removeItem, updateItem } from '../api/store'
+import { addItem, updateItem } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
 
 const moodOptions = [
@@ -62,17 +62,6 @@ function MoodTracker() {
     setNote(entry.note || '')
     setMessage('')
     document.querySelector('.mood-form-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  }
-
-  const deleteEntry = (id) => {
-    const confirmed = window.confirm(
-      'Apakah kamu yakin ingin menghapus catatan ini?'
-    )
-
-    if (!confirmed) return
-
-    if (editingId === id) resetForm()
-    removeItem('moodEntries', id)
   }
 
   const getMoodEmoji = (mood) => {
@@ -268,20 +257,10 @@ function MoodTracker() {
 
                   <button
                     type="button"
-                    className="mood-delete-button"
+                    className="mood-edit-button"
                     onClick={() => startEdit(entry)}
                   >
                     Ubah
-                  </button>
-
-                  <button
-                    type="button"
-                    className="mood-delete-button"
-                    onClick={() => deleteEntry(entry.id)}
-                    aria-label="Hapus catatan"
-                    title="Hapus catatan"
-                  >
-                    Hapus
                   </button>
                 </div>
               ))}

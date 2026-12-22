@@ -126,16 +126,6 @@ function Profile() {
     }
   }
 
-  const handleResetPhoto = () => {
-    setProfile((current) => ({
-      ...current,
-      photo: '',
-    }))
-
-    setNoticeType('success')
-    setNotice('Foto profil akan dihapus setelah disimpan.')
-  }
-
   return (
     <UserLayout>
       <div className="user-profile-page">
@@ -207,16 +197,6 @@ function Profile() {
                       onChange={handlePhotoChange}
                     />
                   </label>
-
-                  {profile.photo && (
-                    <button
-                      type="button"
-                      className="profile-remove-photo"
-                      onClick={handleResetPhoto}
-                    >
-                      Hapus Foto
-                    </button>
-                  )}
 
                 </div>
 
@@ -394,7 +374,7 @@ function Profile() {
 
         </form>
 
-        <AccountSettings />
+        <AccountSettings canDelete={false} />
       </div>
     </UserLayout>
   )
