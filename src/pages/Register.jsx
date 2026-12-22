@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { authLink, getNext } from '../api/guest'
-import AuthField, { PasswordToggle, RoleTabs } from '../components/AuthField'
+import AuthField, { PasswordToggle, RoleOptions } from '../components/AuthField'
 import AuthLayout from '../components/AuthLayout'
 import GoogleLogin from '../components/GoogleLogin'
 import {
@@ -84,8 +84,23 @@ function Register() {
   const strength = passwordStrength(form.password)
 
   return (
-    <AuthLayout title="Buat akun baru" subtitle="Silakan lengkapi data diri Anda di bawah ini" backTo="/login">
-      <RoleTabs
+    <AuthLayout
+      welcome={{
+        eyebrow: 'START YOUR JOURNEY',
+        title: ['Mulai perjalanan', 'lebih baik.'],
+        text: 'Bergabunglah bersama CalmMind. Temukan ruang aman untuk mengenali diri, berbagi cerita, dan mendapatkan dukungan yang kamu butuhkan.',
+        points: [
+          ['♡', 'Ruang aman dan nyaman untuk dirimu.'],
+          ['✧', 'Dukungan sesuai kebutuhanmu.'],
+          ['◎', 'Temani perjalanan kesehatan mentalmu.'],
+        ],
+        footer: 'A little step can make a big difference.',
+      }}
+      eyebrow="CREATE YOUR ACCOUNT"
+      title="Buat Akun CalmMind"
+      subtitle="Lengkapi informasi berikut untuk memulai."
+    >
+      <RoleOptions
         role={role}
         onChange={(value) => navigate(authLink('/register', next, value), { replace: true })}
       />
@@ -98,7 +113,7 @@ function Register() {
 
       <form onSubmit={handleSubmit} className="auth-form" noValidate>
         <AuthField {...field('name')} label="Nama Lengkap" icon="person" type="text" placeholder="Masukkan nama lengkap" autoComplete="name" />
-        <AuthField {...field('email')} label="E-mail" icon="mail" type="email" placeholder="nama@email.com" autoComplete="email" />
+        <AuthField {...field('email')} label="Alamat Email" icon="mail" type="email" placeholder="nama@email.com" autoComplete="email" />
 
         <div className="auth-row">
           <AuthField {...field('phone')} label="Nomor Telepon (opsional)" icon="phone" type="tel" placeholder="081234567890" autoComplete="tel" />
@@ -116,7 +131,7 @@ function Register() {
 
         <AuthField
           {...field('password')}
-          label="Kata Sandi ( Password )"
+          label="Password"
           icon="lock"
           type={showPassword ? 'text' : 'password'}
           placeholder="Minimal 8 karakter, huruf dan angka"
@@ -145,11 +160,12 @@ function Register() {
         {error && <div className="auth-error" role="alert"><span>!</span>{error}</div>}
 
         <button type="submit" className="auth-submit" disabled={submitting}>
-          {submitting ? 'Memproses...' : 'Daftar'}
+          {submitting ? 'Memproses...' : 'Buat Akun'}
+          <span aria-hidden="true">→</span>
         </button>
       </form>
 
-      <p className="auth-or">Atau daftar melalui</p>
+      <div className="auth-divider"><span>atau</span></div>
       <GoogleLogin role={role} />
 
       <p className="auth-switch">

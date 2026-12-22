@@ -83,3 +83,48 @@
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   }
 }
+
+/* Kolom isian Profil tetap memakai gaya Figma, berbeda dari halaman Masuk. */
+.profile-form .auth-field {
+  display: block;
+}
+
+.profile-form .auth-field label {
+  display: block;
+  margin: 0 0 8px 16px;
+  color: var(--cm-purple-700);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.profile-form .auth-input-wrapper {
+  gap: 14px;
+  min-height: 62px;
+  box-sizing: border-box;
+  padding: 0 20px;
+  border: 2px solid transparent;
+  border-radius: 24px;
+  background: var(--cm-purple-100);
+  color: #a88bc9;
+}
+
+.profile-form .auth-input-wrapper:focus-within {
+  border-color: var(--cm-purple-600);
+  box-shadow: none;
+}
+
+.profile-form .auth-input-wrapper input,
+.profile-form .auth-input-wrapper select {
+  height: 56px;
+  color: var(--cm-text);
+  font-size: 16px;
+}
+
+.profile-form .auth-input-wrapper svg {
+  width: 22px;
+  height: 22px;
+}
+
+.profile-form .auth-row {
+  gap: 22px;
+}

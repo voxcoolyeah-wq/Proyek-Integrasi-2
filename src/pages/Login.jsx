@@ -3,14 +3,15 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { isValidEmail } from '../utils/validation'
 import { afterLogin, authLink, getNext } from '../api/guest'
 import { login } from '../api/store'
-import AuthField, { PasswordToggle, RoleTabs } from '../components/AuthField'
+import AuthField, { PasswordToggle } from '../components/AuthField'
 import AuthLayout from '../components/AuthLayout'
 import GoogleLogin from '../components/GoogleLogin'
 
+// Satu halaman masuk untuk User, Mitra, dan Admin.
+// Peran dibaca dari akun di database, jadi tidak perlu dipilih di sini.
 function Login() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const role = params.get('role') === 'mitra' ? 'mitra' : 'user'
   const next = getNext(params)
 
   const [email, setEmail] = useState('')
@@ -36,8 +37,8 @@ function Login() {
     setLoading(true)
 
     try {
-      // Cek email dan password ke server (tabel users di MySQL).
-      // Halaman tujuan mengikuti peran akun, bukan tab yang dipilih.
+      // Cek email dan password ke server (tabel users di MySQL),
+      // lalu buka halaman sesuai peran akun.
       const account = await login(email.toLowerCase().trim(), password)
       navigate(afterLogin(account.role, next))
     } catch (loginError) {
@@ -47,18 +48,23 @@ function Login() {
   }
 
   return (
-    <AuthLayout title="Selamat datang kembali">
-      <RoleTabs
-        role={role}
-        onChange={(value) => navigate(authLink('/login', next, value), { replace: true })}
-      />
-
+    <AuthLayout
+      welcome={{
+        eyebrow: 'WELCOME BACK',
+        title: ['Selamat Datang', 'kembali.'],
+        text: 'Setiap langkah kecil untuk memahami dirimu adalah langkah menuju kehidupan yang lebih baik. Mari lanjutkan perjalanan kesehatan mentalmu bersama CalmMind.',
+        quote: 'Tidak apa-apa untuk beristirahat. Kamu tidak harus menyelesaikan semuanya hari ini.',
+      }}
+      eyebrow="YOUR JOURNEY CONTINUES"
+      title="Masuk ke CalmMind"
+      subtitle="Masukkan email dan password untuk mengakses akunmu."
+    >
       <form onSubmit={handleSubmit} className="auth-form" noValidate>
         {error && <div className="auth-error" role="alert"><span>!</span>{error}</div>}
 
         <AuthField
           id="login-email"
-          label="E-mail"
+          label="Alamat Email"
           icon="mail"
           type="email"
           placeholder="nama@email.com"
@@ -69,7 +75,7 @@ function Login() {
 
         <AuthField
           id="login-password"
-          label="Kata Sandi ( Password )"
+          label="Password"
           icon="lock"
           type={showPassword ? 'text' : 'password'}
           placeholder="Masukkan password"
@@ -77,22 +83,27 @@ function Login() {
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"
           action={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword(!showPassword)} />}
+          hint={<Link to="/forgot-password" className="auth-forgot">Lupa password?</Link>}
         />
 
-        <Link to="/forgot-password" className="auth-forgot">Lupa Password?</Link>
-
         <button type="submit" className="auth-submit" disabled={loading}>
-          {loading ? 'Memproses...' : 'Masuk Sekarang'}
+          {loading ? 'Memproses...' : 'Masuk ke Akun'}
+          <span aria-hidden="true">→</span>
         </button>
       </form>
 
-      <p className="auth-or">Atau masuk melalui</p>
+      <div className="auth-divider"><span>atau</span></div>
       <GoogleLogin />
 
       <p className="auth-switch">
-        Belum punya akun?{' '}
-        <Link to={authLink('/register', next, role)}>Daftar gratis di sini</Link>
+        Belum memiliki akun?{' '}
+        <Link to={authLink('/register', next, params.get('role'))}>Daftar sekarang</Link>
       </p>
+
+      <div className="auth-security">
+        <span aria-hidden="true">♡</span>
+        Privasi dan kenyamananmu adalah prioritas kami.
+      </div>
     </AuthLayout>
   )
 }

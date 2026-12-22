@@ -11,6 +11,12 @@ import {
 
 const STRENGTH_LABELS = ['Lemah', 'Cukup', 'Baik', 'Kuat']
 const STEP_TITLES = ['Lupa Password?', 'Verifikasi Email', 'Buat Password Baru', 'Password diperbarui']
+const STEP_TEXTS = [
+  'Masukkan email akunmu untuk menerima kode verifikasi.',
+  'Masukkan 6 angka kode verifikasimu.',
+  'Gunakan password yang belum pernah kamu pakai di CalmMind.',
+  'Silakan masuk kembali menggunakan password barumu.',
+]
 
 // XAMPP tidak bisa mengirim email, jadi server mengirim balik kode verifikasi
 // dan kode ditampilkan di layar sebagai simulasi email masuk.
@@ -129,9 +135,19 @@ function ForgotPassword() {
 
   return (
     <AuthLayout
+      welcome={{
+        eyebrow: 'ACCOUNT RECOVERY',
+        title: ['Lupa password?', 'Tidak apa-apa.'],
+        text: 'Kami bantu kamu kembali masuk dalam tiga langkah singkat: masukkan email, verifikasi kode, lalu buat password baru.',
+        points: [
+          ['1', 'Masukkan email akun CalmMind.'],
+          ['2', 'Masukkan kode verifikasi 6 angka.'],
+          ['3', 'Buat password baru yang aman.'],
+        ],
+      }}
+      eyebrow={step < 4 ? `LANGKAH ${step} DARI 3` : 'SELESAI'}
       title={STEP_TITLES[step - 1]}
-      icon={step === 4 ? 'check' : 'lock'}
-      backTo="/login"
+      subtitle={STEP_TEXTS[step - 1]}
     >
       {step < 4 && (
         <div className="auth-steps" aria-label={`Langkah ${step} dari 3`}>
@@ -145,7 +161,7 @@ function ForgotPassword() {
         <form onSubmit={handleSendCode} className="auth-form" noValidate>
           <AuthField
             id="forgot-email"
-            label="E-mail"
+            label="Alamat Email"
             icon="mail"
             type="email"
             placeholder="nama@email.com"
@@ -161,7 +177,7 @@ function ForgotPassword() {
       {step === 2 && (
         <form onSubmit={handleVerify} className="auth-form" noValidate>
           <p className="auth-subtitle">
-            Masukkan kode yang dikirim ke <strong>{normalizedEmail}</strong>.
+            Kode dikirim ke <strong>{normalizedEmail}</strong>.
           </p>
           <div className="auth-info">
             {demoCode ? (
@@ -210,7 +226,7 @@ function ForgotPassword() {
         <form onSubmit={handleReset} className="auth-form" noValidate>
           <AuthField
             id="forgot-password"
-            label="Kata Sandi Baru"
+            label="Password Baru"
             icon="lock"
             type={showPassword ? 'text' : 'password'}
             placeholder="Minimal 8 karakter, huruf dan angka"
@@ -227,7 +243,7 @@ function ForgotPassword() {
           />
           <AuthField
             id="forgot-confirm"
-            label="Konfirmasi Kata Sandi Baru"
+            label="Konfirmasi Password Baru"
             icon="shield"
             type={showPassword ? 'text' : 'password'}
             placeholder="Masukkan ulang password"
@@ -244,12 +260,9 @@ function ForgotPassword() {
       )}
 
       {step === 4 && (
-        <>
-          <p className="auth-subtitle">Silakan masuk kembali menggunakan password barumu.</p>
-          <button type="button" className="auth-submit" onClick={() => navigate('/login')}>
-            Masuk Sekarang
-          </button>
-        </>
+        <button type="button" className="auth-submit" onClick={() => navigate('/login')}>
+          Masuk Sekarang
+        </button>
       )}
 
       {step < 4 && (

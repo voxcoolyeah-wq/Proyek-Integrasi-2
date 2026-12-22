@@ -1,5 +1,5 @@
 
-import { BrowserRouter, Routes, Route, Link, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Link, Navigate, useLocation } from 'react-router-dom'
 import { CalmMindMark } from './components/CalmMindLogo'
 
 // Halaman utama dan autentikasi
@@ -85,7 +85,8 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/tentang" element={<About />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/admin/login" element={<Login />} />
+        {/* Alamat lama login Admin, sekarang satu pintu di /login */}
+        <Route path="/admin/login" element={<Navigate to="/login" replace />} />
         <Route path="/register" element={<Register />} />
 
         <Route path="/forgot-password" element={<ForgotPassword />} />
