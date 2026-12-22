@@ -885,6 +885,9 @@ function resources(): array
         ],
     ];
 
+    // Data program perusahaan dan sekolah (lib/organizations.php).
+    $resources += organization_resources();
+
     return $resources;
 }
 

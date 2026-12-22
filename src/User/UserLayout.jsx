@@ -32,6 +32,7 @@ function UserLayout({ children }) {
     { path: '/self-assessment', icon: '☑', label: 'Self Assessment' },
     { path: '/konsultasi', icon: '☏', label: 'Konsultasi' },
     { path: '/konsultasi-khusus', icon: '✚', label: 'Konsultasi Khusus' },
+    { path: '/program-instansi', icon: '▣', label: 'Program Instansi' },
     { path: '/artikel', icon: '▤', label: 'Artikel & Edukasi' },
     { path: '/community', icon: '♧', label: 'Community Support' },
     { path: '/berlangganan', icon: '✦', label: 'Berlangganan' },

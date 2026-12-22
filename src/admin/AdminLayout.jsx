@@ -10,6 +10,7 @@ const menuItems = [
   { path: '/admin/users', icon: '♙', label: 'Manajemen Pengguna' },
   { path: '/admin/partners', icon: '✚', label: 'Manajemen Konselor' },
   { path: '/admin/konsultasi', icon: '☏', label: 'Manajemen Konsultasi' },
+  { path: '/admin/instansi', icon: '▣', label: 'Program Instansi' },
   { path: '/admin/content', icon: '▤', label: 'Manajemen Konten' },
   { path: '/admin/community', icon: '♧', label: 'Moderasi Komunitas' },
   { path: '/admin/langganan', icon: '✦', label: 'Langganan & Layanan' },
