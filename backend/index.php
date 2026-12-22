@@ -16,6 +16,8 @@ require __DIR__ . '/lib/core.php';
 require __DIR__ . '/lib/resources.php';
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/community.php';
+require __DIR__ . '/lib/midtrans.php';
+require __DIR__ . '/lib/payments.php';
 
 try {
     handle_cors();
@@ -97,6 +99,11 @@ try {
         handle_community($method, $id, $parts[2], isset($parts[3]) ? urldecode($parts[3]) : null);
     }
 
+    // Pembayaran Midtrans: /payments, /payments/subscription, /payments/{id}/sync, dst.
+    if ($name === 'payments') {
+        handle_payments($method, $id, $parts[2] ?? '');
+    }
+
     // CRUD umum untuk setiap resource.
     resource($name);
     $me = current_user();
@@ -147,6 +154,8 @@ function booked_slots(): array
         "SELECT counselor_email, date, time FROM consultations
          WHERE status IN ('Menunggu Konfirmasi', 'Dikonfirmasi') AND date >= UTC_DATE()"
     )->fetchAll();
+    // Jam yang sedang menunggu pembayaran juga tidak bisa dipilih.
+    $rows = array_merge($rows, held_slots());
     return array_map(fn($row) => [
         'counselorEmail' => $row['counselor_email'],
         'date' => $row['date'],

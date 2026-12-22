@@ -19,6 +19,11 @@ function config(string $key)
     static $config = null;
     if ($config === null) {
         $config = require __DIR__ . '/../config.php';
+        // Key rahasia (Midtrans) disimpan terpisah agar tidak masuk GitHub.
+        $local = __DIR__ . '/../config.local.php';
+        if (is_file($local)) {
+            $config = array_merge($config, (array) require $local);
+        }
     }
     return $config[$key] ?? null;
 }

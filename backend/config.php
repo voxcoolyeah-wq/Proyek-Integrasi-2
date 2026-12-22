@@ -31,4 +31,7 @@ return [
     // Password awal untuk akun yang dibuat Admin dari panel.
     'default_user_password' => 'User123!',
     'default_mitra_password' => 'Mitra123!',
+
+    // Key Midtrans TIDAK diisi di sini, melainkan di config.local.php
+    // (salin dari config.local.example.php).
 ];

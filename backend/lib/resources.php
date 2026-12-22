@@ -51,7 +51,7 @@ function require_free_slot(array $item, ?array $old): void
         'SELECT id FROM consultations WHERE counselor_email = ? AND date = ? AND time = ? AND status IN (?, ?) AND id <> ?',
         [$item['counselorEmail'], $item['date'], $item['time'], ...ACTIVE_BOOKING, ...[(string) ($old['id'] ?? '')]]
     )->fetch();
-    if ($taken) {
+    if ($taken || slot_held($item['counselorEmail'], $item['date'], $item['time'])) {
         throw new ApiError('Jadwal tersebut sudah tidak tersedia. Pilih waktu lain.', 409);
     }
 }
@@ -397,6 +397,17 @@ function resources(): array
                     }
                     $owner = $old ? null : user_account($item['userEmail'] ?? '');
                 } else {
+                    // Konsultasi Khusus dipesan lewat /payments/consultation, jadi
+                    // data harga dan pembayaran dari browser tidak dipakai di sini.
+                    $item = array_intersect_key($item, array_flip(
+                        ['id', 'counselorEmail', 'date', 'time', 'method', 'topic', 'description', 'screening', 'createdAt']
+                    ));
+                    $item += [
+                        'counselorId' => $counselor['email'],
+                        'counselorName' => $counselor['name'],
+                        'specialty' => $counselor['specialization'],
+                        'price' => (int) $counselor['price'],
+                    ];
                     $item['status'] = 'Menunggu Konfirmasi';
                     $item['counselorNote'] = '';
                     $owner = $me;
@@ -639,7 +650,8 @@ function resources(): array
                 if (is_role($me, 'user')) return ['user_id = ? AND hidden_by_user = 0', [$me['id']]];
                 return null;
             },
-            'canCreate' => fn($me) => is_role($me, 'user', 'admin'),
+            // User membeli paket lewat /payments/subscription.
+            'canCreate' => fn($me) => is_role($me, 'admin'),
             'canUpdate' => fn($me, $old) => is_role($me, 'admin')
                 || (is_role($me, 'user') && $old['userEmail'] === $me['email']),
             'canDelete' => fn($me, $old) => is_role($me, 'admin')
@@ -661,14 +673,8 @@ function resources(): array
                         $next['quotaUsed'] = max(0, min((int) $next['quotaUsed'], (int) $next['sessionQuota']));
                         return $next;
                     }
-                    // User hanya boleh mengubah perpanjangan, pembatalan, dan pemakaian kuota.
-                    $next = $old;
-                    foreach (['autoRenew', 'quotaUsed', 'replacedAt'] as $key) {
-                        if (array_key_exists($key, $item)) $next[$key] = $item[$key];
-                    }
-                    if (($item['status'] ?? '') === 'Dibatalkan') $next['status'] = 'Dibatalkan';
-                    $next['quotaUsed'] = max(0, min((int) $next['quotaUsed'], (int) $next['sessionQuota']));
-                    return $next;
+                    // User hanya boleh mengatur pengingat perpanjangan. Kuota dihitung server.
+                    return array_merge($old, ['autoRenew' => !empty($item['autoRenew'])]);
                 }
                 $plan = query('SELECT * FROM plans WHERE id = ? AND active = 1', [$item['planId'] ?? ''])->fetch();
                 if (!$plan) {
@@ -677,7 +683,7 @@ function resources(): array
                 if (empty($item['paymentMethod'])) {
                     throw new ApiError('Pilih metode pembayaran terlebih dahulu.');
                 }
-                $owner = is_role($me, 'admin') ? user_account($item['userEmail'] ?? '') : $me;
+                $owner = user_account($item['userEmail'] ?? '');
                 // Harga dan kuota selalu diambil dari paket di database.
                 $start = gmdate('Y-m-d');
                 $months = max(1, (int) $plan['period_months']);
@@ -696,7 +702,7 @@ function resources(): array
                 ]);
             },
             'extraInsert' => fn($me, $item) => [
-                'user_id' => is_role($me, 'admin') ? user_account($item['userEmail'])['id'] : $me['id'],
+                'user_id' => user_account($item['userEmail'])['id'],
             ],
         ],
 

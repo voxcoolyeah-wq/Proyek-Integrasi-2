@@ -4,16 +4,16 @@ import { createPortal } from 'react-dom'
 import UserLayout from '../User/UserLayout'
 import '../styles/Premium.css'
 import {
-  PAYMENT_METHODS,
   formatRupiah,
   getActivePlans,
   getActiveSubscription,
   getSubscriptionStatus,
-  subscribe,
   updateSubscription,
 } from '../utils/subscriptionData'
-import { removeItem } from '../api/store'
+import { getList, removeItem } from '../api/store'
 import { useList, useRefresh } from '../api/useList'
+import { usePayments } from '../api/payments'
+import PendingPayments from '../components/PendingPayments'
 
 const formatDate = (value) =>
   new Date(`${value}T00:00:00`).toLocaleDateString('id-ID', {
@@ -22,21 +22,27 @@ const formatDate = (value) =>
     year: 'numeric',
   })
 
+const daysUntil = (value) =>
+  Math.ceil((new Date(`${value}T23:59:59`) - new Date()) / 86400000)
+
 const statusClass = (status) => status.toLowerCase().replaceAll(' ', '-')
 
 function Berlangganan() {
   const userEmail = (localStorage.getItem('calmmindUserEmail') || '').toLowerCase()
-  const userName = localStorage.getItem('calmmindUserName') || 'Pengguna CalmMind'
 
   const [plans] = useState(getActivePlans)
   const history = useList('subscriptions')
   const active = getActiveSubscription(userEmail)
   useRefresh('subscriptions')
   const [checkoutPlan, setCheckoutPlan] = useState(null)
-  const [paymentMethod, setPaymentMethod] = useState('')
   const [agreed, setAgreed] = useState(false)
   const [error, setError] = useState('')
   const [paidSubscription, setPaidSubscription] = useState(null)
+
+  const payments = usePayments('Langganan', (payment) => {
+    const subscription = getList('subscriptions').find((item) => item.id === payment.referenceId)
+    if (subscription) setPaidSubscription(subscription)
+  })
 
   const deleteHistory = (item) => {
     if (window.confirm(`Hapus transaksi ${item.planName} dari riwayatmu?`)) {
@@ -46,7 +52,6 @@ function Berlangganan() {
 
   const openCheckout = (plan) => {
     setCheckoutPlan(plan)
-    setPaymentMethod('')
     setAgreed(false)
     setError('')
     setPaidSubscription(null)
@@ -57,37 +62,27 @@ function Berlangganan() {
     setPaidSubscription(null)
   }
 
-  const handlePay = (event) => {
+  const handlePay = async (event) => {
     event.preventDefault()
 
-    if (!paymentMethod) {
-      setError('Pilih metode pembayaran terlebih dahulu.')
-      return
-    }
-
     if (!agreed) {
-      setError('Centang persetujuan syarat berlangganan untuk melanjutkan.')
+      setError('Centang persetujuan pembayaran untuk melanjutkan.')
       return
     }
 
-    const subscription = subscribe({
-      user: { email: userEmail, name: userName },
-      plan: checkoutPlan,
-      paymentMethod,
-    })
-
-    setPaidSubscription(subscription)
+    setError('')
+    try {
+      await payments.checkout('subscription', { planId: checkoutPlan.id })
+      // Bila lunas, jendela sukses dibuka oleh usePayments. Bila belum,
+      // tagihannya tampil di bagian Menunggu pembayaran.
+      setCheckoutPlan(null)
+    } catch (payError) {
+      setError(payError.message)
+    }
   }
 
-  const toggleAutoRenew = () => {
+  const toggleReminder = () => {
     if (!active) return
-
-    if (active.autoRenew) {
-      const confirmed = window.confirm(
-        `Hentikan perpanjangan otomatis? Paket ${active.planName} tetap aktif sampai ${formatDate(active.endDate)}.`
-      )
-      if (!confirmed) return
-    }
 
     updateSubscription(active.id, { autoRenew: !active.autoRenew })
   }
@@ -115,13 +110,13 @@ function Berlangganan() {
           <span className="pm-eyebrow">Investasi kecil untuk dirimu</span>
           <h2>Rawat kesehatan mentalmu secara rutin, bukan hanya saat sedang berat.</h2>
           <p>
-            Semua paket bisa dihentikan kapan saja. Paket tetap berjalan sampai
-            akhir periode yang sudah kamu bayar.
+            Bayar sekali untuk satu periode. Paket berjalan sampai akhir periode
+            yang sudah kamu bayar, tanpa tagihan otomatis.
           </p>
           <div className="pm-hero-stats">
             <span>✓ Psikolog terverifikasi</span>
             <span>✓ Kuota sesi tiap periode</span>
-            <span>✓ Bisa berhenti kapan saja</span>
+            <span>✓ Tanpa tagihan otomatis</span>
           </div>
         </section>
 
@@ -135,10 +130,15 @@ function Berlangganan() {
               <p>
                 Berlaku {formatDate(active.startDate)} sampai{' '}
                 {formatDate(active.endDate)}.{' '}
-                {active.autoRenew
-                  ? 'Paket akan diperpanjang otomatis.'
-                  : 'Paket tidak akan diperpanjang.'}
+                Paket tidak diperpanjang otomatis, jadi tidak ada tagihan tanpa
+                persetujuanmu.
               </p>
+              {active.autoRenew && daysUntil(active.endDate) <= 7 && (
+                <p>
+                  <strong>Pengingat:</strong> paketmu berakhir dalam {daysUntil(active.endDate)} hari.
+                  Setelah berakhir, kamu bisa membeli paket lagi di halaman ini.
+                </p>
+              )}
               <div className="pm-status-meta">
                 <span className="pm-chip">
                   ◷ Sisa kuota sesi: {quotaLeft} dari {active.sessionQuota}
@@ -153,10 +153,10 @@ function Berlangganan() {
               </Link>
               <button
                 type="button"
-                className={`pm-btn ${active.autoRenew ? 'pm-btn-danger' : 'pm-btn-ghost'}`}
-                onClick={toggleAutoRenew}
+                className="pm-btn pm-btn-ghost"
+                onClick={toggleReminder}
               >
-                {active.autoRenew ? 'Hentikan Perpanjangan' : 'Aktifkan Perpanjangan'}
+                {active.autoRenew ? 'Matikan Pengingat' : 'Aktifkan Pengingat'}
               </button>
             </div>
           </section>
@@ -172,6 +172,8 @@ function Berlangganan() {
             </div>
           </section>
         )}
+
+        <PendingPayments payments={payments} />
 
         <section className="pm-section">
           <div className="pm-section-title">
@@ -307,21 +309,22 @@ function Berlangganan() {
               </p>
             </details>
             <details>
-              <summary>Bisakah saya berhenti berlangganan?</summary>
+              <summary>Apakah paket diperpanjang otomatis?</summary>
               <p>
-                Bisa. Tekan Hentikan Perpanjangan; paket tetap aktif sampai akhir
-                periode dan tidak ditagih lagi.
+                Tidak. Paket berhenti sendiri di akhir periode. Aktifkan pengingat
+                bila ingin diberi tahu di halaman ini saat paket hampir berakhir.
               </p>
             </details>
           </div>
         </section>
 
         <div className="pm-note">
-          <strong>Mode demo.</strong> Pembayaran masih simulasi dan tidak menarik
-          dana sungguhan. Harga dan fasilitas paket diatur oleh Admin CalmMind.
+          <strong>Pembayaran.</strong> Diproses oleh Midtrans lewat transfer bank,
+          e-wallet, QRIS, atau kartu. Harga dan fasilitas paket diatur oleh Admin
+          CalmMind.
         </div>
 
-        {checkoutPlan && createPortal(
+        {(checkoutPlan || paidSubscription) && createPortal(
           <div className="pm-modal-overlay" onClick={closeCheckout}>
             <div
               className="pm-modal"
@@ -383,30 +386,10 @@ function Berlangganan() {
                     </p>
                   )}
 
-                  <div className="ks-form" style={{ marginTop: 6 }}>
-                    <label>Metode pembayaran</label>
-                  </div>
-                  <div className="pm-option-list" role="radiogroup">
-                    {PAYMENT_METHODS.map((method) => (
-                      <label
-                        key={method.id}
-                        className={`pm-option ${paymentMethod === method.id ? 'selected' : ''}`}
-                      >
-                        <input
-                          type="radio"
-                          name="payment"
-                          value={method.id}
-                          checked={paymentMethod === method.id}
-                          onChange={() => {
-                            setPaymentMethod(method.id)
-                            setError('')
-                          }}
-                        />
-                        <span className="pm-option-icon">{method.icon}</span>
-                        {method.label}
-                      </label>
-                    ))}
-                  </div>
+                  <p className="ks-hint">
+                    Pilih cara bayar (transfer bank, e-wallet, QRIS, atau kartu) di
+                    jendela Midtrans setelah menekan Bayar.
+                  </p>
 
                   <label className="pm-check">
                     <input
@@ -417,8 +400,8 @@ function Berlangganan() {
                         setError('')
                       }}
                     />
-                    Saya setuju paket diperpanjang otomatis setiap periode dan
-                    dapat dihentikan kapan saja dari halaman ini.
+                    Saya setuju membayar paket ini untuk satu periode. Paket tidak
+                    diperpanjang otomatis.
                   </label>
 
                   {error && (
@@ -427,8 +410,8 @@ function Berlangganan() {
                     </p>
                   )}
 
-                  <button type="submit" className="pm-btn pm-btn-primary pm-btn-block">
-                    Bayar {formatRupiah(checkoutPlan.price)}
+                  <button type="submit" className="pm-btn pm-btn-primary pm-btn-block" disabled={payments.busy}>
+                    {payments.busy ? 'Memproses...' : `Bayar ${formatRupiah(checkoutPlan.price)}`}
                   </button>
                 </form>
               )}

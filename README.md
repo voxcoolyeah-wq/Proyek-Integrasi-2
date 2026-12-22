@@ -76,7 +76,7 @@ MySQL XAMPP   (database "calmmind")
 Buka <http://localhost/calmmind-api> di browser. Bila berhasil akan tampil:
 
 ```json
-{"ok":true,"message":"API CalmMind berjalan dan terhubung ke database.","tables":17}
+{"ok":true,"message":"API CalmMind berjalan dan terhubung ke database.","tables":18}
 ```
 
 ### 6. Jalankan frontend React
@@ -96,6 +96,45 @@ Buka <http://localhost/calmmind-api> di browser. Bila berhasil akan tampil:
    ```
 
 3. Buka <http://localhost:5173> di browser.
+
+### 7. Pasang pembayaran Midtrans (Sandbox)
+
+Pembayaran di **Berlangganan** dan **Konsultasi Khusus** memakai Midtrans. Mode **Sandbox**
+hanya untuk uji coba, tanpa uang sungguhan.
+
+1. Masuk ke <https://dashboard.midtrans.com>, lalu pilih mode **Sandbox**.
+2. Buka **Settings → Access Keys**, tab **Payment**:
+   - **Client Key**: klik ikon mata, lalu salin.
+   - **Server Key**: klik **Generate server key**. Beri izin **Snap Checkout: Write** dan
+     **Cancel transaction: Write**, lalu klik **Generate** dan salin.
+     Server Key hanya ditampilkan **satu kali**, jadi simpan sebelum menutup jendelanya.
+3. Di folder `backend`, salin file **`config.local.example.php`** lalu beri nama
+   **`config.local.php`**. Isi kedua key di antara tanda kutip:
+
+   ```php
+   'midtrans_client_key' => 'isi Client Key',
+   'midtrans_server_key' => 'isi Server Key',
+   ```
+
+4. Salin isi folder `backend` ke `C:\xampp\htdocs\calmmind-api` (pilih **Replace** bila ditanya).
+
+`config.local.php` tidak ikut terkirim ke GitHub. **Jangan** menulis Server Key di file lain,
+di kode React, atau di chat. Bila Server Key pernah bocor, buat yang baru di dashboard dan
+hapus yang lama.
+
+Tabel `payments` dibuat otomatis, jadi database lama **tidak perlu** diimpor ulang.
+
+**Mencoba bayar di Sandbox** (jangan memakai uang atau kartu sungguhan):
+
+| Cara bayar | Langkah |
+| --- | --- |
+| Kartu | Nomor `4811 1111 1111 1114`, tanggal kedaluwarsa bebas di masa depan, CVV `123`, OTP `112233` |
+| Virtual Account BCA | Salin nomor VA ke <https://simulator.sandbox.midtrans.com/bca/va/index> |
+| QRIS / GoPay | Salin alamat gambar QR ke <https://simulator.sandbox.midtrans.com/v2/qris/index> |
+
+Midtrans tidak bisa mengirim notifikasi ke `localhost`. Karena itu backend menanyakan status
+langsung ke Midtrans saat halaman dibuka dan setiap 8 detik selama ada tagihan. Setelah website
+online, isi **Payment Notification URL** di dashboard dengan `https://alamat-api-kamu/payments/notification`.
 
 Selesai. Semua data (akun, konsultasi, jadwal, chat, langganan, artikel, mood, dan lainnya)
 sekarang tersimpan di database MySQL, bukan lagi di browser.
@@ -134,7 +173,8 @@ Catatan:
 | User & Mitra | Pesan chat | ✓ | ✓ | pesan sendiri | pesan sendiri |
 | User | Postingan, komentar, balasan | ✓ | ✓ | milik sendiri | milik sendiri |
 | User | Laporan komunitas | ✓ | ✓ | sebelum ditinjau | sebelum ditinjau |
-| User | Langganan | ✓ | ✓ | perpanjangan otomatis | riwayat yang sudah berakhir |
+| User | Langganan | setelah membayar | ✓ | pengingat perpanjangan | riwayat yang sudah berakhir |
+| User | Tagihan Midtrans | ✓ | ✓ | lanjutkan pembayaran | batalkan |
 | User | Artikel tersimpan | ✓ | ✓ | - | ✓ |
 | User & Mitra | Akun sendiri | daftar | ✓ | profil & password | ✓ |
 | Mitra | Konsultasi masuk | dari User | ✓ | terima, tolak, selesai, batalkan | - |
@@ -160,6 +200,9 @@ Catatan:
 | Login gagal dengan pesan **"Alamat API tidak ditemukan"** atau error 404 | `.htaccess` tidak terbaca. Pastikan file `.htaccess` ikut tersalin (file ini tersembunyi di beberapa pengaturan Windows). Sebagai jalan pintas, ubah `.env` menjadi `VITE_API_URL=http://localhost/calmmind-api/index.php`. |
 | Browser menampilkan error **CORS** | Frontend dibuka dari alamat selain `localhost:5173`. Tambahkan alamat itu ke `allowed_origins` di `config.php`. |
 | Pesan **"Unknown column ..."** setelah memperbarui kode | Struktur database berubah. Salin ulang folder `backend` ke `htdocs`, lalu impor ulang `calmmind.sql` (langkah 4). |
+| **"Pembayaran Midtrans belum diatur"** | File `config.local.php` belum ada di `C:\xampp\htdocs\calmmind-api`, atau key-nya masih kosong (langkah 7). |
+| **"Midtrans menolak key"** | Server Key salah salin, berasal dari mode Production, atau belum diberi izin **Snap Checkout: Write**. Buat Server Key baru di Sandbox. |
+| **"Tidak bisa terhubung ke Midtrans: SSL certificate problem"** | Di XAMPP klik **Config** pada Apache → `php.ini`, isi `curl.cainfo="C:\xampp\apache\bin\curl-ca-bundle.crt"`, simpan, lalu Restart Apache. |
 | Password MySQL root tidak kosong | Isi `db_pass` di `config.php` dengan password MySQL-mu. |
 | Perubahan `.env` tidak berpengaruh | Hentikan `npm run dev` (Ctrl + C) lalu jalankan lagi. |
 
@@ -171,15 +214,19 @@ Catatan:
 backend/                  ← disalin ke C:\xampp\htdocs\calmmind-api
   index.php               router REST API
   config.php              pengaturan database, CORS, dan mode demo
+  config.local.php        key Midtrans (dibuat sendiri, tidak masuk GitHub)
   .htaccess               mengarahkan semua alamat ke index.php
   lib/core.php            koneksi PDO, JSON, CORS, token login
   lib/auth.php            daftar, masuk, keluar, profil, lupa password
   lib/resources.php       tabel & aturan akses setiap data (CRUD)
+  lib/midtrans.php        penghubung ke Midtrans
+  lib/payments.php        tagihan, cek status, dan pengaktifan pembelian
   lib/community.php       suka, komentar, dan balasan di Community
   database/calmmind.sql   skema tabel + data awal
 src/
   api/client.js           fetch ke API (memakai VITE_API_URL)
   api/store.js            data di memori yang tersambung ke API
+  api/payments.js         membuka jendela pembayaran Midtrans
   api/useList.js          hook useList('nama') agar halaman ikut berubah saat data berubah
   components/DataGate.jsx memuat data sebelum halaman tampil
   pages/, User/, Mitra/, admin/   halaman User, Mitra, dan Admin
@@ -218,6 +265,11 @@ header `Authorization: Bearer <token>` dari hasil login.
 | PUT | `/communityPosts/{id}/like` | Suka / batal suka (`liked`) |
 | POST | `/communityPosts/{id}/comments` | Tambah komentar, atau balasan bila ada `parentId` |
 | PUT, DELETE | `/communityPosts/{id}/comments/{idKomentar}` | Ubah / hapus komentar atau balasan |
+| GET | `/payments` | Tagihan milik User, status diperiksa ke Midtrans |
+| POST | `/payments/subscription` | Buat tagihan paket (`planId`) |
+| POST | `/payments/consultation` | Pesan Konsultasi Khusus, atau langsung terkirim bila memakai kuota |
+| POST | `/payments/{id}/sync`, `/payments/{id}/cancel` | Periksa status / batalkan tagihan |
+| POST | `/payments/notification` | Webhook Midtrans |
 | GET, POST | `/{data}` | Daftar / tambah data |
 | GET, PUT, DELETE | `/{data}/{id}` | Lihat / ubah / hapus satu data |
 

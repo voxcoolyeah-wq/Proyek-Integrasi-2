@@ -49,11 +49,10 @@ export function isSubscriptionRunning(subscription) {
   )
 }
 
-// Status untuk tampilan: Aktif, Tidak Diperpanjang, Berakhir, Dibatalkan.
+// Status untuk tampilan: Aktif, Berakhir, Dibatalkan.
 export function getSubscriptionStatus(subscription) {
   if (subscription.status === 'Dibatalkan') return 'Dibatalkan'
-  if (subscription.endDate < todayISO()) return 'Berakhir'
-  return subscription.autoRenew ? 'Aktif' : 'Tidak Diperpanjang'
+  return subscription.endDate < todayISO() ? 'Berakhir' : 'Aktif'
 }
 
 export function getActiveSubscription(userEmail) {
@@ -63,46 +62,6 @@ export function getActiveSubscription(userEmail) {
       (item) => item.userEmail === email && isSubscriptionRunning(item)
     ) || null
   )
-}
-
-function addMonths(dateISO, months) {
-  const date = new Date(`${dateISO}T00:00:00`)
-  date.setMonth(date.getMonth() + months)
-  return date.toLocaleDateString('en-CA')
-}
-
-export function subscribe({ user, plan, paymentMethod }) {
-  const email = user.email.toLowerCase()
-  const start = todayISO()
-
-  // Paket lama yang masih berjalan digantikan paket baru.
-  const others = getSubscriptions().map((item) =>
-    item.userEmail === email && isSubscriptionRunning(item)
-      ? { ...item, status: 'Dibatalkan', autoRenew: false, replacedAt: start }
-      : item
-  )
-
-  const subscription = {
-    id: `SUB-${Date.now()}`,
-    userEmail: email,
-    userName: user.name,
-    planId: plan.id,
-    planName: plan.name,
-    price: plan.price,
-    periodLabel: plan.periodLabel,
-    sessionQuota: plan.sessionQuota,
-    discount: plan.discount,
-    quotaUsed: 0,
-    startDate: start,
-    endDate: addMonths(start, plan.periodMonths || 1),
-    paymentMethod,
-    autoRenew: true,
-    status: 'Aktif',
-    createdAt: new Date().toISOString(),
-  }
-
-  saveSubscriptions([subscription, ...others])
-  return subscription
 }
 
 export function updateSubscription(id, changes) {
@@ -174,6 +133,7 @@ export function sendChatMessage(consultationId, message) {
   return entry
 }
 
+// Dipakai Admin saat mencatat langganan secara manual.
 export const PAYMENT_METHODS = [
   { id: 'Transfer Bank', label: 'Transfer Bank (Virtual Account)', icon: '▣' },
   { id: 'E-Wallet', label: 'E-Wallet', icon: '◈' },

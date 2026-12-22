@@ -227,7 +227,7 @@ function SubscriberManager() {
                     checked={form.autoRenew}
                     onChange={(event) => setForm({ ...form, autoRenew: event.target.checked })}
                   />
-                  Perpanjang otomatis
+                  Pengingat saat paket hampir berakhir
                 </label>
               </>
             )}

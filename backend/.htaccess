@@ -13,5 +13,5 @@ SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
 # Folder database dan lib tidak boleh dibuka dari browser.
 <IfModule mod_alias.c>
     RedirectMatch 404 ^.*/(database|lib)/.*$
-    RedirectMatch 404 ^.*/config\.php$
+    RedirectMatch 404 ^.*/config(\.local)?(\.example)?\.php$
 </IfModule>
