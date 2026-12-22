@@ -137,6 +137,31 @@ Midtrans tidak bisa mengirim notifikasi ke `localhost`. Karena itu backend menan
 langsung ke Midtrans saat halaman dibuka dan setiap 8 detik selama ada tagihan. Setelah website
 online, isi **Payment Notification URL** di dashboard dengan `https://alamat-api-kamu/payments/notification`.
 
+### 8. Coba video call konsultasi
+
+Ruang video call terbuka untuk konsultasi bermetode **Video Call** yang sudah **Dikonfirmasi** Mitra.
+Di dalamnya ada kamera, mikrofon, berbagi layar, chat, dan angkat tangan.
+
+1. Salin ulang isi folder `backend` ke `C:\xampp\htdocs\calmmind-api`. Tabel `call_participants` dan
+   `call_signals` dibuat otomatis, jadi database **tidak perlu** diimpor ulang.
+2. Masuk sebagai **User** di jendela Chrome biasa, dan sebagai **Mitra** di jendela **Incognito**
+   (Ctrl + Shift + N). Dua akun tidak bisa masuk bersamaan di jendela yang sama.
+3. User: **Konsultasi → Riwayat Konsultasi → Masuk Video Call**. Mitra: **Konsultasi → Masuk Video Call**.
+4. Izinkan kamera dan mikrofon, lalu klik **Gabung sekarang** di kedua jendela.
+   Pakai earphone atau matikan satu mikrofon, karena dua jendela di satu laptop akan berdengung.
+
+Browser hanya mengizinkan kamera di `localhost` atau alamat **HTTPS**. Untuk memakai dua perangkat,
+website dan API harus online dengan HTTPS. Gambar dan suara mengalir langsung antar-browser dan tidak
+direkam. Bila video call tidak tersambung di sebagian jaringan (misalnya Wi-Fi kampus), sewa server TURN
+lalu tambahkan di `config.local.php`:
+
+```php
+'ice_servers' => [
+    ['urls' => 'stun:stun.l.google.com:19302'],
+    ['urls' => 'turn:alamat-server:3478', 'username' => '...', 'credential' => '...'],
+],
+```
+
 Selesai. Semua data (akun, konsultasi, jadwal, chat, langganan, artikel, mood, dan lainnya)
 sekarang tersimpan di database MySQL, bukan lagi di browser.
 
@@ -204,6 +229,8 @@ Catatan:
 | **"Pembayaran Midtrans belum diatur"** | File `config.local.php` belum ada di `C:\xampp\htdocs\calmmind-api`, atau key-nya masih kosong (langkah 7). |
 | **"Midtrans menolak key"** | Server Key salah salin, berasal dari mode Production, atau belum diberi izin **Snap Checkout: Write**. Buat Server Key baru di Sandbox. |
 | **"Tidak bisa terhubung ke Midtrans: SSL certificate problem"** | Di XAMPP klik **Config** pada Apache → `php.ini`, isi `curl.cainfo="C:\xampp\apache\bin\curl-ca-bundle.crt"`, simpan, lalu Restart Apache. |
+| Video call: **"Backend belum memuat fitur video call"** | Folder `backend` di `htdocs` masih versi lama. Salin ulang (langkah 8). |
+| Video call: **"Kamera sedang dipakai aplikasi atau browser lain"** | Tutup Zoom, Meet, atau browser lain yang memakai kamera, lalu klik tombol kamera lagi. Kamu juga bisa bergabung tanpa kamera. |
 | Password MySQL root tidak kosong | Isi `db_pass` di `config.php` dengan password MySQL-mu. |
 | Perubahan `.env` tidak berpengaruh | Hentikan `npm run dev` (Ctrl + C) lalu jalankan lagi. |
 
@@ -222,6 +249,7 @@ backend/                  ← disalin ke C:\xampp\htdocs\calmmind-api
   lib/resources.php       tabel & aturan akses setiap data (CRUD)
   lib/midtrans.php        penghubung ke Midtrans
   lib/payments.php        tagihan, cek status, dan pengaktifan pembelian
+  lib/calls.php           ruang video call: kehadiran dan penghubung antar-browser
   lib/community.php       suka, komentar, dan balasan di Community
   database/calmmind.sql   skema tabel + data awal
 src/
@@ -230,6 +258,7 @@ src/
   api/payments.js         membuka jendela pembayaran Midtrans
   api/useList.js          hook useList('nama') agar halaman ikut berubah saat data berubah
   components/DataGate.jsx memuat data sebelum halaman tampil
+  call/                   ruang video call (WebRTC)
   pages/, User/, Mitra/, admin/   halaman User, Mitra, dan Admin
   utils/                  logika konsultasi, jadwal, langganan
 ```
@@ -271,6 +300,7 @@ header `Authorization: Bearer <token>` dari hasil login.
 | POST | `/payments/consultation` | Pesan konsultasi (`serviceId` untuk Konsultasi Khusus). Langsung terkirim bila memakai kuota atau tarifnya 0 |
 | POST | `/payments/{id}/sync`, `/payments/{id}/cancel` | Periksa status / batalkan tagihan |
 | POST | `/payments/notification` | Webhook Midtrans |
+| POST | `/calls/{idKonsultasi}` | Ruang video call (`action`: `join`, `poll`, `leave`) |
 | GET, POST | `/{data}` | Daftar / tambah data |
 | GET, PUT, DELETE | `/{data}/{id}` | Lihat / ubah / hapus satu data |
 

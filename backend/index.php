@@ -18,6 +18,7 @@ require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/community.php';
 require __DIR__ . '/lib/midtrans.php';
 require __DIR__ . '/lib/payments.php';
+require __DIR__ . '/lib/calls.php';
 
 try {
     handle_cors();
@@ -75,6 +76,9 @@ try {
         if (!$only || in_array('bookmarks', $only, true)) {
             $collections['bookmarks'] = $me ? bookmark_ids($me) : [];
         }
+        if ($me && (!$only || in_array('activeCalls', $only, true))) {
+            $collections['activeCalls'] = active_calls($me);
+        }
         send_json([
             'user' => $me ? public_user($me) : null,
             'collections' => $collections,
@@ -102,6 +106,11 @@ try {
     // Pembayaran Midtrans: /payments, /payments/subscription, /payments/{id}/sync, dst.
     if ($name === 'payments') {
         handle_payments($method, $id, $parts[2] ?? '');
+    }
+
+    // Ruang video call: /calls/{idKonsultasi}
+    if ($name === 'calls' && $id !== null) {
+        handle_calls($method, $id);
     }
 
     // CRUD umum untuk setiap resource.

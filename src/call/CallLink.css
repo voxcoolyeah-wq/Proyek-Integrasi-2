@@ -1,0 +1,41 @@
+.call-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+}
+
+.call-link-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4fd18b;
+  animation: call-link-pulse 1.4s ease-in-out infinite;
+}
+
+.mc-call-link {
+  margin: 0 8px 6px 0;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: var(--cm-gradient);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mc-call-block {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+@keyframes call-link-pulse {
+  50% { box-shadow: 0 0 0 5px rgba(79, 209, 139, 0.25); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .call-link-dot { animation: none; }
+}

@@ -13,9 +13,10 @@ const formatTime = (iso) =>
     minute: '2-digit',
   })
 
-// Ruang chat sederhana antara User dan Mitra untuk satu sesi konsultasi.
+// Isi percakapan satu sesi konsultasi: daftar pesan dan kolom tulis.
+// Dipakai di jendela chat dan di dalam ruang video call.
 // Pesan disimpan di database dan diperbarui otomatis setiap beberapa detik.
-function ConsultationChat({ consultation, role, senderName, partnerName, onClose }) {
+export function ChatThread({ consultation, role, senderName }) {
   const allMessages = useList('chats')
   // Pesan lama di atas, pesan terbaru di bawah.
   const messages = allMessages
@@ -68,6 +69,63 @@ function ConsultationChat({ consultation, role, senderName, partnerName, onClose
     removeItem('chats', message.id)
   }
 
+  return (
+    <>
+      <div className="chat-body" ref={bodyRef}>
+        <div className="chat-system">
+          Percakapan ini bersifat rahasia antara kamu dan {role === 'user' ? 'psikolog' : 'klien'}.
+        </div>
+
+        {messages.length === 0 && (
+          <div className="chat-system">
+            {canChat ? 'Belum ada pesan. Mulai sapa terlebih dahulu.' : 'Chat dibuka setelah sesi dikonfirmasi.'}
+          </div>
+        )}
+
+        {messages.map((message) => (
+          <div key={message.id} className={`chat-bubble ${message.from === role ? 'mine' : ''}`}>
+            {message.text}
+            <small>
+              {message.from === role ? 'Kamu' : message.name} · {formatTime(message.at)}
+              {message.edited ? ' · diubah' : ''}
+            </small>
+            {message.from === role && canChat && (
+              <div className="chat-tools">
+                <button type="button" className="pm-link-btn" onClick={() => startEdit(message)}>Ubah</button>
+                <button type="button" className="pm-link-btn" onClick={() => handleDelete(message)}>Hapus</button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {editingId && (
+        <div className="chat-editing">
+          Mengubah pesan
+          <button type="button" className="pm-link-btn" onClick={cancelEdit}>Batal</button>
+        </div>
+      )}
+
+      <form className="chat-form" onSubmit={handleSend}>
+        <input
+          type="text"
+          placeholder={canChat ? 'Tulis pesan...' : 'Menunggu konfirmasi sesi'}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          disabled={!canChat}
+          maxLength={1000}
+          aria-label="Tulis pesan"
+        />
+        <button type="submit" className="pm-btn pm-btn-primary" disabled={!canChat || !text.trim()}>
+          {editingId ? 'Simpan' : 'Kirim'}
+        </button>
+      </form>
+    </>
+  )
+}
+
+// Jendela chat antara User dan Mitra untuk satu sesi konsultasi.
+function ConsultationChat({ consultation, role, senderName, partnerName, onClose }) {
   // Dirender ke body agar overlay tidak ikut animasi/transform konten halaman.
   return createPortal(
     <div className="pm-modal-overlay" onClick={onClose}>
@@ -89,55 +147,7 @@ function ConsultationChat({ consultation, role, senderName, partnerName, onClose
           </small>
         </div>
 
-        <div className="chat-body" ref={bodyRef}>
-          <div className="chat-system">
-            Percakapan ini bersifat rahasia antara kamu dan {role === 'user' ? 'psikolog' : 'klien'}.
-          </div>
-
-          {messages.length === 0 && (
-            <div className="chat-system">
-              {canChat ? 'Belum ada pesan. Mulai sapa terlebih dahulu.' : 'Chat dibuka setelah sesi dikonfirmasi.'}
-            </div>
-          )}
-
-          {messages.map((message) => (
-            <div key={message.id} className={`chat-bubble ${message.from === role ? 'mine' : ''}`}>
-              {message.text}
-              <small>
-                {message.from === role ? 'Kamu' : message.name} · {formatTime(message.at)}
-                {message.edited ? ' · diubah' : ''}
-              </small>
-              {message.from === role && canChat && (
-                <div className="chat-tools">
-                  <button type="button" className="pm-link-btn" onClick={() => startEdit(message)}>Ubah</button>
-                  <button type="button" className="pm-link-btn" onClick={() => handleDelete(message)}>Hapus</button>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-
-        {editingId && (
-          <div className="chat-editing">
-            Mengubah pesan
-            <button type="button" className="pm-link-btn" onClick={cancelEdit}>Batal</button>
-          </div>
-        )}
-
-        <form className="chat-form" onSubmit={handleSend}>
-          <input
-            type="text"
-            placeholder={canChat ? 'Tulis pesan...' : 'Menunggu konfirmasi sesi'}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            disabled={!canChat}
-            maxLength={1000}
-            aria-label="Tulis pesan"
-          />
-          <button type="submit" className="pm-btn pm-btn-primary" disabled={!canChat || !text.trim()}>
-            {editingId ? 'Simpan' : 'Kirim'}
-          </button>
-        </form>
+        <ChatThread consultation={consultation} role={role} senderName={senderName} />
       </div>
     </div>,
     document.body

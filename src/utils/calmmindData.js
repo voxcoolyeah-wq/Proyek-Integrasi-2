@@ -137,6 +137,16 @@ export function updateConsultationStatus(id, mitraStatus) {
 }
 
 /* =========================================
+   VIDEO CALL
+========================================= */
+
+export const CALL_METHOD = 'Video Call'
+
+// Ruang video call hanya dibuka untuk sesi Video Call yang sudah dikonfirmasi.
+export const canJoinCall = (consultation) =>
+  consultation?.method === CALL_METHOD && consultation.status === 'Dikonfirmasi'
+
+/* =========================================
    JADWAL (diatur Mitra, dipakai User saat booking)
 ========================================= */
 

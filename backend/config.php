@@ -32,6 +32,13 @@ return [
     'default_user_password' => 'User123!',
     'default_mitra_password' => 'Mitra123!',
 
+    // Server bantu agar dua browser di jaringan berbeda bisa saling terhubung
+    // saat video call. STUN di bawah ini gratis. Bila video call gagal tersambung
+    // di jaringan kampus/kantor, tambahkan server TURN lewat config.local.php.
+    'ice_servers' => [
+        ['urls' => 'stun:stun.l.google.com:19302'],
+    ],
+
     // Key Midtrans TIDAK diisi di sini, melainkan di config.local.php
     // (salin dari config.local.example.php).
 ];
