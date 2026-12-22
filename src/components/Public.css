@@ -59,24 +59,6 @@
   background: var(--cm-purple-100);
 }
 
-.pub-nav-sos {
-  display: grid;
-  justify-items: center;
-  margin-left: auto;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.pub-nav-sos:hover {
-  background: rgba(255, 255, 255, 0.16);
-}
-
 .pub-nav-toggle {
   display: none;
   padding: 8px;
@@ -119,10 +101,6 @@
   }
 
   .pub-nav-login + .pub-nav-toggle,
-  .pub-nav-sos + .pub-nav-toggle {
-    margin-left: 0;
-  }
-
   .pub-nav-links {
     display: none;
   }
